@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 
@@ -18,6 +18,25 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        // Librerías grandes en ficheros aparte: el navegador las conserva en caché
+        // entre despliegues y solo vuelve a bajar el código de la app.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          datos: ['@tanstack/react-query', 'axios', 'i18next', 'react-i18next'],
+          graficas: ['chart.js', 'react-chartjs-2'],
+          rejilla: ['react-grid-layout'],
+        },
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.ts',
+    restoreMocks: true,
   },
   server: {
     port: 5173,
