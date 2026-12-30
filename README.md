@@ -1,124 +1,94 @@
-# Jodrix Finance — Frontend
+# YouFinance · Frontend
 
-Frontend en **React + TypeScript + Vite** para el backend Spring Boot `finanzas`.
-Réplica del dashboard HTML con un **panel de widgets modulares** (mover, redimensionar,
-ocultar y añadir a tu gusto). El layout se guarda en tu navegador.
+[![Tests](https://github.com/Jodrix15/youFinance-front/actions/workflows/tests.yml/badge.svg)](https://github.com/Jodrix15/youFinance-front/actions/workflows/tests.yml)
+![React](https://img.shields.io/badge/React_18-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![React Query](https://img.shields.io/badge/React_Query-FF4154?style=flat-square&logo=reactquery&logoColor=white)
+![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?style=flat-square&logo=chartdotjs&logoColor=white)
+
+Frontend en **React + TypeScript + Vite** de YouFinance, una aplicación de finanzas personales.
+Dashboard con widgets que se mueven, redimensionan, ocultan y añaden; la disposición se guarda en la
+cuenta de cada usuario.
+
+> [!NOTE]
+> El backend está en **[youfinance-back](https://github.com/Jodrix15/youfinance-back)**.
 
 ## Requisitos
 
-- **Node.js 18+** (recomendado 20+) y npm. Comprueba con `node -v`.
-- El **backend Spring** (`finanzas`) corriendo en `http://localhost:8080`
-  (con MySQL activo, según tu `application.yaml`).
-
-## Instalación
-
-```bash
-cd finanzas-front
-npm install
-```
-
-Esto instala todas las dependencias:
-
-| Paquete | Para qué |
-|---|---|
-| `react`, `react-dom` | Base de la UI |
-| `react-router-dom` | Rutas / navegación entre páginas |
-| `@tanstack/react-query` | Estado del servidor (fetch, caché, refetch) |
-| `axios` | Cliente HTTP con interceptor JWT |
-| `react-grid-layout` | Rejilla de widgets arrastrables y redimensionables |
-| `chart.js` + `react-chartjs-2` | Gráficas (igual que el HTML) |
+- **Node.js 22.13+** y npm. Comprueba con `node -v`.
+- El **backend Spring** (`youFinance-back`) corriendo en `http://localhost:8080`, con MySQL activo.
 
 ## Arrancar en desarrollo
 
 ```bash
+npm install
 npm run dev
 ```
 
-Abre `http://localhost:5173`.
-
-### Login
-
-El backend autentica por **usuario** (no email). Usuarios semilla (`DataInitializer`):
-
-- **admin / admin123** → `ROLE_ADMIN` (necesario: todos los `/api/**` exigen ADMIN)
-- usuario / user123 → `ROLE_USER`
-
-El botón **"Entrar con cuenta demo"** usa `admin` directamente.
-
-## CORS (importante)
-
-El backend **no tiene CORS configurado**. Para evitarlo en desarrollo, Vite **proxea**
-`/api` → `http://localhost:8080` (ver `vite.config.ts`). Por eso las peticiones salen
-desde el mismo origen y no hay problema de CORS.
-
-Si más adelante despliegas el front en otro dominio, tendrás que añadir CORS en Spring:
-
-```java
-@Configuration
-public class CorsConfig implements WebMvcConfigurer {
-    @Override public void addCorsMappings(CorsRegistry r) {
-        r.addMapping("/api/**")
-         .allowedOrigins("http://localhost:5173")
-         .allowedMethods("GET","POST","PUT","PATCH","DELETE");
-    }
-}
-```
-
-...y definir `VITE_API_BASE_URL` en un `.env` (ver `.env.example`).
+Abre `http://localhost:5173`. Usa `localhost` y no `127.0.0.1`: es el origen que admite el backend.
+Las variables opcionales están explicadas en `.env.example`; ponlas en `.env.local`, que git ignora.
 
 ## Scripts
 
-- `npm run dev` — servidor de desarrollo con hot-reload
-- `npm run build` — chequeo de tipos (`tsc`) + build de producción en `dist/`
-- `npm run preview` — sirve el build de producción
+- `npm run dev`: servidor de desarrollo con recarga en caliente.
+- `npm run build`: comprobación de tipos (`tsc`) y build de producción en `dist/`.
+- `npm run preview`: sirve el build de producción.
+- `npm test`: tests con Vitest y Testing Library. `npm run test:watch` los repite al guardar.
+- `npm run lint`: ESLint.
+
+## Sesión y peticiones
+
+- La sesión es un JWT en una **cookie httpOnly**: el JavaScript no puede leerlo y no se guarda en
+  `localStorage`. Ahí solo se cachean datos no sensibles del perfil, para pintar la interfaz al instante.
+- Las peticiones que cambian datos llevan la cabecera `X-XSRF-TOKEN`, leída de la cookie `XSRF-TOKEN`
+  (`src/lib/api.ts`).
+- Cualquier usuario autenticado puede usar la app; solo Incidencias exige `ROLE_ADMIN`.
+- En desarrollo, Vite redirige `/api` al backend (`vite.config.ts`). Publicado en otro dominio, define
+  `VITE_API_BASE_URL` y añade ese dominio a los orígenes permitidos del backend.
 
 ## Estructura
 
 ```
 src/
-  main.tsx                 Punto de entrada (providers: query, tema, auth, router)
-  App.tsx                  Rutas y guard de autenticación
-  styles/
-    tokens.css             Variables de tema (dark/light) portadas del HTML
-    global.css             Estilos base + overrides de react-grid-layout
-  lib/
-    api.ts                 Instancia axios + interceptor JWT + manejo de errores
-    finance.ts             Llamadas a los endpoints (/api/auth, /api/cuenta, ...)
-    format.ts              Formato € y %
-    chartSetup.ts          Registro de Chart.js + paleta de marca
-  context/
-    AuthContext.tsx        Sesión, login/register/logout, token en localStorage
-    ThemeContext.tsx       Tema claro/oscuro (data-theme en <html>)
-  hooks/useFinance.ts      Hooks react-query (cuentas, inversiones, deudas, ...)
+  main.tsx            Punto de entrada (caché, tema, sesión, router)
+  App.tsx             Rutas, cada página cargada bajo demanda
+  pages/              Una página por sección
   components/
-    layout/                AppShell + Topbar (navbar, tema, menú de perfil)
-    widgets/               Un archivo por widget + WidgetFrame + registry
-  pages/
-    Login.tsx              Pantalla de acceso (login / registro / demo)
-    Dashboard.tsx          Rejilla de widgets (mover/redimensionar/ocultar/añadir)
-    Placeholder.tsx        Resto de secciones (pendientes de portar)
-  types/api.ts             Tipos espejo de los DTOs del backend
+    layout/           Estructura común, barra superior y menú
+    ui/               Piezas compartidas: Modal, Select, MoneyInput, Tabs, StatCard...
+    widgets/          Widgets del dashboard y su registro (registry.tsx)
+    cuentas/ deudas/ inversiones/ ajustes/
+  hooks/useFinance.ts Consultas y mutaciones (React Query), con lo que invalida cada una
+  lib/                API, formato, fechas, cálculos y exportación a CSV
+  i18n/locales/       Textos en es, ca y en: una clave nueva va en los tres
+  types/api.ts        Tipos espejo de los DTO del backend
+  test/               Configuración y ayudas de los tests
 ```
 
-## El sistema de widgets
+## Añadir un widget
 
-Cada widget vive en `src/components/widgets/` y se declara en `registry.tsx`
-(id, título, componente y layout por defecto). Para **añadir uno nuevo**:
+1. Crea el componente en `src/components/widgets/`.
+2. Regístralo en `WIDGETS`, dentro de `registry.tsx`, con su tamaño por defecto.
+3. Añade su título a `widgets` en los tres idiomas.
 
-1. Crea el componente (p. ej. `MiWidget.tsx`).
-2. Regístralo en `WIDGETS` dentro de `registry.tsx` con su tamaño por defecto.
+Aparece solo en el menú **"+ Añadir widget"** del dashboard.
 
-Aparecerá automáticamente en el menú **"+ Añadir widget"** del dashboard.
+## Tests
 
-Widgets incluidos: Resumen (KPIs), Distribución del patrimonio, Inversiones por
-categoría, Gastos recurrentes, Deudas activas y Cuentas.
+Los ficheros `*.test.ts(x)` van junto a lo que prueban. Comprueban cálculos y comportamiento (entrar,
+añadir y editar un movimiento, pagar una deuda), no el aspecto, para que un cambio de diseño no los
+rompa sin motivo.
 
-## Estado actual
+## Entornos
 
-- ✅ Login/registro + sesión JWT contra `/api/auth`
-- ✅ Layout, navbar, tema claro/oscuro, menú de perfil
-- ✅ Dashboard de widgets modulares conectado a la API real
-- ⏳ Pendiente de portar: Movimientos, Nóminas, Recurrentes, Suscripciones,
-  Deudas e Inversiones (páginas completas). El backend **no** expone aún un
-  endpoint de dashboard (el controller está vacío) ni importe en gastos
-  recurrentes; esas métricas se calculan en el cliente con lo disponible.
+| Rama | Entorno | Dónde |
+|---|---|---|
+| `develop` | Pruebas (UAT) | Vercel, vista previa |
+| `main` | Producción | [you-finance.vercel.app](https://you-finance.vercel.app) |
+
+`vercel.json` envía `/api` al backend de cada entorno y pone las cabeceras de seguridad.
+
+---
+
+🤖 Desarrollado con ayuda de [Claude](https://claude.ai) como asistente de programación.
