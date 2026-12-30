@@ -34,6 +34,8 @@ const en = {
     dark: 'dark',
     logout: 'Log out',
     profile: 'Profile',
+    addMovement: 'Add transaction',
+    movement: 'Transaction',
   },
   login: {
     welcome: 'Welcome back',
@@ -45,6 +47,8 @@ const en = {
     user: 'Username',
     userPlaceholder: 'your username',
     password: 'Password',
+    invitationCode: 'Invitation code',
+    invitationPlaceholder: 'ask whoever runs the app',
     enter: 'Enter',
     demo: 'Enter with demo account (admin)',
     footer: 'YouFinance · Personal finance dashboard',
@@ -78,6 +82,7 @@ const en = {
     cuentas: 'Accounts',
     'top-meses-gasto': 'Top 5 highest-spending months',
     inversiones: 'Investments by category',
+    'ingresos-familia': 'Income by family',
   },
   metrics: {
     patrimonioNeto: 'Net worth',

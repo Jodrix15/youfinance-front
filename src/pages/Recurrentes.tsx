@@ -17,6 +17,7 @@ import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { chartTheme } from '@/lib/chartSetup'
+import { hoyISO } from '@/lib/fecha'
 import { formatEur, currencySymbol } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/api'
 import Select from '@/components/ui/Select'
@@ -29,7 +30,7 @@ import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import s from './Recurrentes.module.css'
 
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => hoyISO()
 
 /** Id del formulario del modal: permite que el botón de guardar viva en el footer. */
 const FORM_ID = 'form-recurrente'

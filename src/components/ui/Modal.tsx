@@ -90,11 +90,14 @@ export default function Modal({
     const onKeyDown = (e: KeyboardEvent) => handleKeyRef.current(e)
     document.addEventListener('keydown', onKeyDown, true)
 
-    // Enfocar el primer elemento útil del panel (o el panel).
+    // Enfocar el campo marcado con data-autofocus, si lo hay; si no, el primer
+    // elemento útil del panel (o el panel).
     const raf = requestAnimationFrame(() => {
       const panel = panelRef.current
       if (!panel) return
-      const focusable = panel.querySelector<HTMLElement>(FOCUSABLE)
+      const focusable =
+        panel.querySelector<HTMLElement>('[data-autofocus]') ??
+        panel.querySelector<HTMLElement>(FOCUSABLE)
       ;(focusable ?? panel).focus()
     })
 

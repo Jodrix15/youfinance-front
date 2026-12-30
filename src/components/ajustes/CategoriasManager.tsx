@@ -78,7 +78,8 @@ export default function CategoriasManager() {
   const [editCat, setEditCat] = useState<CategoriaResponse | null>(null)
   const [nombre, setNombre] = useState('')
   const [tipo, setTipo] = useState<TipoMovimiento>('GASTO')
-  const [origen, setOrigen] = useState<OrigenIngreso>('ACTIVO')
+  const [origen, setOrigen] = useState<OrigenIngreso | ''>('ACTIVO')
+  const [origenErr, setOrigenErr] = useState(false)
   // null = sin elegir: el backend asigna un color libre del grupo.
   const [color, setColor] = useState<string | null>(null)
 
@@ -112,6 +113,7 @@ export default function CategoriasManager() {
     setNombre('')
     setTipo('GASTO')
     setOrigen('ACTIVO')
+    setOrigenErr(false)
     setColor(null)
     setFormOpen(true)
   }
@@ -121,7 +123,10 @@ export default function CategoriasManager() {
     setNombre(c.nombre)
     // El tipo de una categoría no se cambia desde aquí: se conserva el suyo.
     setTipo(c.tipo)
-    setOrigen(c.origenIngreso ?? 'ACTIVO')
+    // Sin clasificar: se deja vacío para que la familia la elija la persona, en
+    // vez de guardarla como Activo sin que se dé cuenta.
+    setOrigen(c.origenIngreso ?? '')
+    setOrigenErr(false)
     setColor(c.color)
     setFormOpen(true)
   }
@@ -137,7 +142,11 @@ export default function CategoriasManager() {
     e.preventDefault()
     const n = nombre.trim()
     if (!n) return
-    const origenIngreso = tipo === 'INGRESO' ? origen : undefined
+    if (tipo === 'INGRESO' && !origen) {
+      setOrigenErr(true)
+      return
+    }
+    const origenIngreso = tipo === 'INGRESO' && origen ? origen : undefined
     try {
       if (editCat) {
         await actualizar.mutateAsync({
@@ -305,12 +314,20 @@ export default function CategoriasManager() {
           {tipo === 'INGRESO' && (
             <div className={s.modalField}>
               <label>Familia del ingreso</label>
-              <Select
+              <Select<OrigenIngreso | ''>
                 value={origen}
                 options={FAMILIA_OPTIONS}
-                onChange={setOrigen}
+                placeholder="Elige una familia"
+                invalid={origenErr}
+                onChange={(v) => {
+                  setOrigen(v)
+                  setOrigenErr(false)
+                }}
                 ariaLabel="Familia del ingreso"
               />
+              {origenErr && (
+                <div className={s.error}>Elige la familia para poder guardar la categoría.</div>
+              )}
             </div>
           )}
           <div className={s.modalField}>

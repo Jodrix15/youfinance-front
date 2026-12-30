@@ -44,6 +44,7 @@
     position: static;
   }
   .mainInner {
-    padding: 1.25rem 1rem 3rem;
+    /* Abajo, hueco para que el botón flotante no tape lo último de la página. */
+    padding: 1.25rem 1rem 5.5rem;
   }
 }

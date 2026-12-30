@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react'
 import s from './Select.module.css'
 
 export interface SelectOption<T extends string> {
@@ -37,6 +45,7 @@ export default function Select<T extends string>({
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const [enModal, setEnModal] = useState<CSSProperties>()
   const autoId = useId()
   const fieldId = id ?? autoId
 
@@ -51,6 +60,36 @@ export default function Select<T extends string>({
     }
     document.addEventListener('mousedown', onDoc)
     return () => document.removeEventListener('mousedown', onDoc)
+  }, [open])
+
+  // Dentro de un modal el panel se saca del flujo (position: fixed): el cuerpo
+  // del modal tiene scroll propio y lo cortaría. Se abre hacia arriba si debajo
+  // no cabe y arriba hay más sitio.
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current
+    if (!open || !wrap?.closest('[role="dialog"]')) return
+    function colocar() {
+      const r = wrap!.getBoundingClientRect()
+      const abajo = window.innerHeight - r.bottom - 12
+      const arriba = r.top - 12
+      const subir = abajo < 200 && arriba > abajo
+      setEnModal({
+        position: 'fixed',
+        left: r.left,
+        right: 'auto',
+        width: r.width,
+        top: subir ? 'auto' : r.bottom + 6,
+        bottom: subir ? window.innerHeight - r.top + 6 : 'auto',
+        maxHeight: Math.min(260, subir ? arriba : abajo),
+      })
+    }
+    colocar()
+    window.addEventListener('scroll', colocar, true)
+    window.addEventListener('resize', colocar)
+    return () => {
+      window.removeEventListener('scroll', colocar, true)
+      window.removeEventListener('resize', colocar)
+    }
   }, [open])
 
   useEffect(() => {
@@ -118,7 +157,7 @@ export default function Select<T extends string>({
       </button>
 
       {open && (
-        <ul className={s.panel} role="listbox">
+        <ul className={s.panel} style={enModal} role="listbox">
           {options.map((o, i) => (
             <li
               key={o.value}

@@ -53,6 +53,7 @@ export interface LoginRequest {
 export interface RegisterRequest {
   username: string
   password: string
+  invitationCode: string
 }
 
 export interface LoginResponse {
@@ -130,6 +131,16 @@ export interface MovimientosPage {
   gastos: number
   inversiones: number
   diferencia: number
+  // Totales de los días que asoman en la página, completos aunque el día siga en
+  // otra. Vacío si no se ordena por fecha; ausente con un back anterior.
+  dias?: TotalDia[]
+}
+
+export interface TotalDia {
+  fecha: string
+  movimientos: number
+  // Ingresos menos gastos; null si ese día solo hay transferencias.
+  total: number | null
 }
 
 // ── Resúmenes (KPIs agregados calculados en el backend) ──
@@ -222,6 +233,15 @@ export interface InversionResponse {
   porcentajePlusvalia: number
 }
 
+export type TipoDeuda =
+  | 'HIPOTECA'
+  | 'PRESTAMO_PERSONAL'
+  | 'COCHE'
+  | 'ESTUDIOS'
+  | 'TARJETA'
+  | 'FAMILIAR'
+  | 'OTRO'
+
 export interface DeudaResponse {
   id: number
   nombreDeuda: string
@@ -235,6 +255,8 @@ export interface DeudaResponse {
   interes: number
   fechaInicio: string | null
   fechaVencimiento: string | null
+  /** null en las deudas anteriores a este campo. */
+  tipo: TipoDeuda | null
 }
 
 export interface DeudaDTO {
@@ -247,6 +269,24 @@ export interface DeudaDTO {
   interes?: number
   fechaInicio?: string | null
   fechaVencimiento?: string | null
+  tipo?: TipoDeuda | null
+}
+
+/** Pago de una deuda desde una cuenta: crea el gasto y suma a lo pagado. */
+export interface PagoDeudaDTO {
+  cuentaId: number
+  categoriaId: number
+  importe: number
+  fecha: string
+}
+
+/** Cifras de la tarjeta de resumen del dashboard. */
+export interface ResumenDashboard {
+  patrimonioNeto: number
+  capitalCuentas: number
+  capitalInversion: number
+  capitalDeuda: number
+  gastoFijoProximoMes: number
 }
 
 export interface RecurrentePrecioResponse {

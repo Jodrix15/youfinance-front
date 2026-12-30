@@ -98,7 +98,7 @@ const NAV = [
   { to: '/logros', key: 'logros', icon: ICONS.logros },
 ]
 
-export default function Topbar() {
+export default function Topbar({ onNuevoMovimiento }: { onNuevoMovimiento: () => void }) {
   const { user, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const { t } = useTranslation()
@@ -220,6 +220,17 @@ export default function Topbar() {
           </svg>
         </button>
 
+        <button
+          type="button"
+          className={s.addBtn}
+          onClick={onNuevoMovimiento}
+          aria-label={t('menu.addMovement')}
+          title={collapsed ? t('menu.addMovement') : undefined}
+        >
+          <span aria-hidden="true">+</span>
+          <span className={s.navLabel}>{t('menu.movement')}</span>
+        </button>
+
         <div className={s.scrollArea}>
           <nav className={s.nav}>{navLinks()}</nav>
           <div className={s.footerNav}>
@@ -306,6 +317,15 @@ export default function Topbar() {
           {avatarContent}
         </button>
       </div>
+
+      <button
+        type="button"
+        className={s.addFloat}
+        onClick={onNuevoMovimiento}
+        aria-label={t('menu.addMovement')}
+      >
+        + {t('menu.movement')}
+      </button>
 
       {navOpen && (
         <div className={s.drawerOverlay} onClick={() => setNavOpen(false)}>

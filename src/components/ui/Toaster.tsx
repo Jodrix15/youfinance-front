@@ -9,6 +9,7 @@ export default function AppToaster() {
     <Toaster
       position="bottom-right"
       gutter={10}
+      containerClassName="app-toaster"
       toastOptions={{
         duration: 4500,
         style: {

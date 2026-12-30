@@ -14,7 +14,7 @@ import { DonutChart } from '@/components/ui/DonutChart'
 import { chartTheme, crosshairPlugin, hoverIndex, puntoHover, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur, formatPct } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/api'
-import type { OrigenIngreso } from '@/types/api'
+import type { EvolucionIngresoResponse, OrigenIngreso } from '@/types/api'
 import s from './Ingresos.module.css'
 
 // Metadatos de cada familia (orden, etiqueta y color). null = ingresos cuya
@@ -126,8 +126,7 @@ export default function Ingresos() {
   else if (range === '5A') evoStart = new Date(NOW.getFullYear(), NOW.getMonth() - 59, 1)
   // Máx: desde el primer mes con ingresos.
   else evoStart = primerMes ?? evoEnd
-  const evoVacio = { total: 0, activo: 0, pasivo: 0, inversion: 0, sinClasificar: 0 }
-  const evoFiltrada: (typeof evoVacio & { mes: string })[] = []
+  const evoFiltrada: EvolucionIngresoResponse[] = []
   const evoCur = new Date(evoStart)
   while (evoCur <= evoEnd) {
     const k = monthKey(evoCur)

@@ -117,7 +117,6 @@ export default function Dashboard() {
     }
     // Ya hidratado para este usuario: a partir de aquí se puede guardar.
     hydratedUserRef.current = username
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username, configQuery.isLoading, configQuery.data])
 
   // Guardado con debounce. Solo si (a) ya hidratamos a este usuario y (b) la

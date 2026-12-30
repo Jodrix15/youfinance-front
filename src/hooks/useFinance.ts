@@ -23,6 +23,7 @@ import type {
   InversionResponse,
   RetiradaDTO,
   NuevoPrecioRequest,
+  PagoDeudaDTO,
   PresupuestoDTO,
   TipoPago,
   TransaccionDTO,
@@ -46,6 +47,22 @@ function invalidarEfectivo(qc: QC) {
   qc.invalidateQueries({ queryKey: ['transacciones'] })
   qc.invalidateQueries({ queryKey: ['movimientos'] })
   qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
+}
+
+/** Todo lo que se calcula a partir del patrimonio: dashboard, histórico, logros y rango. */
+export function invalidarPatrimonio(qc: QC) {
+  qc.invalidateQueries({ queryKey: ['dashboard'] })
+  qc.invalidateQueries({ queryKey: ['patrimonioHistorico'] })
+  qc.invalidateQueries({ queryKey: ['logros'] })
+  qc.invalidateQueries({ queryKey: ['rango'] })
+}
+
+/** Lo que cambia al añadir, editar o borrar movimientos de una cuenta. */
+export function invalidarMovimientos(qc: QC) {
+  invalidarEfectivo(qc)
+  qc.invalidateQueries({ queryKey: ['inversionResumen'] })
+  qc.invalidateQueries({ queryKey: ['ingresos'] })
+  invalidarPatrimonio(qc)
 }
 
 // Cuentas de inversión con los totales de sus posiciones (tarjetas).
@@ -77,7 +94,7 @@ export function useActualizarCuenta() {
     onSuccess: () => {
       invalidarEfectivo(qc)
       qc.invalidateQueries({ queryKey: ['inversiones'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -117,7 +134,7 @@ export function useRetirarDeCuenta() {
       invalidarEfectivo(qc)
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -177,7 +194,12 @@ export function useRecurrentes() {
 }
 
 export function useCategorias() {
-  return useQuery({ queryKey: ['categorias'], queryFn: financeApi.categorias })
+  // Cambian poco y las mutaciones ya las invalidan: se reutilizan 5 minutos.
+  return useQuery({
+    queryKey: ['categorias'],
+    queryFn: financeApi.categorias,
+    staleTime: 5 * 60_000,
+  })
 }
 
 // Config del dashboard del usuario autenticado. Se namespacea por username para
@@ -332,34 +354,12 @@ export function useGastosFijosMes(anio: number, mes: number) {
   })
 }
 
-// KPIs del dashboard calculados en el backend (una query por métrica, todas
-// namespaceadas bajo ['dashboard'] para invalidarlas juntas).
+// KPIs del dashboard calculados en el backend, en una sola petición.
 export function useResumenDashboard() {
-  const neto = useQuery({
-    queryKey: ['dashboard', 'patrimonioNeto'],
-    queryFn: financeApi.patrimonioNeto,
+  return useQuery({
+    queryKey: ['dashboard', 'resumen'],
+    queryFn: financeApi.dashboardResumen,
   })
-  const cuentas = useQuery({
-    queryKey: ['dashboard', 'capitalCuentas'],
-    queryFn: financeApi.capitalCuentas,
-  })
-  const inversion = useQuery({
-    queryKey: ['dashboard', 'capitalInversion'],
-    queryFn: financeApi.capitalInversion,
-  })
-  const deuda = useQuery({
-    queryKey: ['dashboard', 'capitalDeuda'],
-    queryFn: financeApi.capitalDeuda,
-  })
-  return {
-    patrimonioNeto: neto.data ?? 0,
-    capitalCuentas: cuentas.data ?? 0,
-    capitalInversion: inversion.data ?? 0,
-    capitalDeuda: deuda.data ?? 0,
-    isLoading:
-      neto.isLoading || cuentas.isLoading || inversion.isLoading || deuda.isLoading,
-    isError: neto.isError || cuentas.isError || inversion.isError || deuda.isError,
-  }
 }
 
 // ── Presupuestos ──
@@ -409,8 +409,7 @@ export function useCrearCuenta() {
       qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
       qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -424,8 +423,7 @@ export function useEliminarCuenta() {
       qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
       qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -436,17 +434,7 @@ export function useCrearTransaccion() {
   return useMutation({
     mutationFn: ({ cuentaId, ...body }: { cuentaId: number } & TransaccionDTO) =>
       financeApi.crearTransaccion(cuentaId, body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['movimientos'] })
-      qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
-      qc.invalidateQueries({ queryKey: ['transacciones'] })
-      qc.invalidateQueries({ queryKey: ['cuentas'] })
-      qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
-      qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
-      qc.invalidateQueries({ queryKey: ['inversionResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
-    },
+    onSuccess: () => invalidarMovimientos(qc),
   })
 }
 
@@ -455,17 +443,7 @@ export function useEliminarTransaccion() {
   return useMutation({
     mutationFn: ({ cuentaId, id }: { cuentaId: number; id: number }) =>
       financeApi.eliminarTransaccion(cuentaId, id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['movimientos'] })
-      qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
-      qc.invalidateQueries({ queryKey: ['transacciones'] })
-      qc.invalidateQueries({ queryKey: ['cuentas'] })
-      qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
-      qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
-      qc.invalidateQueries({ queryKey: ['inversionResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
-    },
+    onSuccess: () => invalidarMovimientos(qc),
   })
 }
 
@@ -474,17 +452,7 @@ export function useActualizarTransaccion() {
   return useMutation({
     mutationFn: ({ cuentaId, id, ...body }: { cuentaId: number; id: number } & TransaccionDTO) =>
       financeApi.actualizarTransaccion(cuentaId, id, body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['movimientos'] })
-      qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
-      qc.invalidateQueries({ queryKey: ['transacciones'] })
-      qc.invalidateQueries({ queryKey: ['cuentas'] })
-      qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
-      qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
-      qc.invalidateQueries({ queryKey: ['inversionResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
-    },
+    onSuccess: () => invalidarMovimientos(qc),
   })
 }
 export function useCrearInversion() {
@@ -495,8 +463,7 @@ export function useCrearInversion() {
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
       invalidarEfectivo(qc)
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -510,8 +477,7 @@ export function useActualizarInversion() {
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
       invalidarEfectivo(qc)
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -537,8 +503,7 @@ export function useEliminarInversion() {
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
       invalidarEfectivo(qc)
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -558,10 +523,14 @@ export function useActualizarCategoria() {
       financeApi.actualizarCategoria(id, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['categorias'] })
-      // El nombre de la categoría se muestra en movimientos e inversiones.
+      // El nombre, el color y la familia de la categoría salen en todas estas vistas.
       qc.invalidateQueries({ queryKey: ['movimientos'] })
       qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
+      qc.invalidateQueries({ queryKey: ['transacciones'] })
       qc.invalidateQueries({ queryKey: ['inversiones'] })
+      qc.invalidateQueries({ queryKey: ['recurrentes'] })
+      qc.invalidateQueries({ queryKey: ['ingresos'] })
+      qc.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
@@ -581,8 +550,7 @@ export function useCrearDeuda() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['deudas'] })
       qc.invalidateQueries({ queryKey: ['deudaResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -595,8 +563,21 @@ export function useActualizarDeuda() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['deudas'] })
       qc.invalidateQueries({ queryKey: ['deudaResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
+    },
+  })
+}
+
+/** Paga una deuda desde una cuenta: cambian la deuda, la cuenta y sus movimientos. */
+export function usePagarDeuda() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number } & PagoDeudaDTO) =>
+      financeApi.pagarDeuda(id, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['deudas'] })
+      qc.invalidateQueries({ queryKey: ['deudaResumen'] })
+      invalidarMovimientos(qc)
     },
   })
 }
@@ -621,8 +602,7 @@ export function useEliminarDeuda() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['deudas'] })
       qc.invalidateQueries({ queryKey: ['deudaResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -634,8 +614,7 @@ export function useCrearRecurrente() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
       qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -648,8 +627,7 @@ export function useActualizarRecurrente() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
       qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -662,8 +640,7 @@ export function useNuevoPrecioRecurrente() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
       qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -688,8 +665,7 @@ export function useEliminarRecurrente() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
       qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['logros'] })
+      invalidarPatrimonio(qc)
     },
   })
 }

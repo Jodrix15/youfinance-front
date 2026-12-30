@@ -23,7 +23,9 @@ import { formatEur, formatPct } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/api'
 import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
-import type { DeudaResponse, Frecuencia } from '@/types/api'
+import { TIPOS_DEUDA, tipoDeudaLabel } from '@/lib/tiposDeuda'
+import PagarDeudaModal from '@/components/deudas/PagarDeudaModal'
+import type { DeudaResponse, Frecuencia, TipoDeuda } from '@/types/api'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import s from './Deudas.module.css'
 
@@ -42,6 +44,7 @@ const EMPTY = {
   frecuencia: 'MENSUAL',
   inicio: '',
   vencimiento: '',
+  tipo: '',
 }
 
 export default function Deudas() {
@@ -57,6 +60,8 @@ export default function Deudas() {
   const [formOpen, setFormOpen] = useState(false)
   const [editId, setEditId] = useState<number | null>(null)
   const [form, setForm] = useState({ ...EMPTY })
+  // Deuda que se está pagando desde una cuenta (null = modal cerrado).
+  const [pagando, setPagando] = useState<DeudaResponse | null>(null)
   const [err, setErr] = useState<{ field: string; msg: string } | null>(null)
   const fieldErr = (f: string) =>
     err?.field === f ? <div className={s.fieldError}>{err.msg}</div> : null
@@ -80,6 +85,7 @@ export default function Deudas() {
       frecuencia: d.frecuencia ?? 'MENSUAL',
       inicio: d.fechaInicio ?? '',
       vencimiento: d.fechaVencimiento ?? '',
+      tipo: d.tipo ?? '',
     })
     setErr(null)
     setFormOpen(true)
@@ -200,6 +206,7 @@ export default function Deudas() {
       interes: Number.isNaN(interesPct) ? undefined : interesPct,
       fechaInicio: form.inicio || null,
       fechaVencimiento: form.vencimiento || null,
+      tipo: (form.tipo || null) as TipoDeuda | null,
     }
 
     try {
@@ -318,7 +325,9 @@ export default function Deudas() {
                   <div className={s.debtTop}>
                     <div>
                       <div className={s.debtName}>{d.nombreDeuda}</div>
-                      <div className={s.debtAcreedor}>{d.acreedor}</div>
+                      <div className={s.debtAcreedor}>
+                        {[tipoDeudaLabel(d.tipo), d.acreedor].filter(Boolean).join(' · ')}
+                      </div>
                     </div>
                     {d.interes != null && (
                       <span className={s.badge}>{formatPct(d.interes)} TAE</span>
@@ -336,6 +345,17 @@ export default function Deudas() {
                     <span>Total {formatEur(totalDeuda)}</span>
                   </div>
                   <div className="card-actions">
+                    {Number(d.cantidadPendiente) > 0 && (
+                      <button
+                        type="button"
+                        className="btn-card"
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={() => setPagando(d)}
+                        disabled={saving}
+                      >
+                        Pagar
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn-card"
@@ -361,6 +381,8 @@ export default function Deudas() {
           </div>
         )}
       </div>
+
+      <PagarDeudaModal deuda={pagando} onClose={() => setPagando(null)} />
 
       <Modal
         open={formOpen}
@@ -437,6 +459,15 @@ export default function Deudas() {
                 placeholder="0,00"
                 value={form.pagada}
                 onChange={(e) => set('pagada', e.target.value)}
+              />
+            </div>
+            <div className={s.field}>
+              <label>Tipo de deuda</label>
+              <Select
+                value={form.tipo}
+                options={[{ value: '', label: 'Sin clasificar' }, ...TIPOS_DEUDA]}
+                onChange={(v) => set('tipo', v)}
+                ariaLabel="Tipo de deuda"
               />
             </div>
           </div>

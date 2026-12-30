@@ -99,6 +99,33 @@
   fill: currentColor;
 }
 
+/* «+ Movimiento»: fuera de la zona desplazable para que esté siempre a la vista. */
+.addBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin: 4px 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.addBtn:hover {
+  opacity: 0.88;
+}
+/* En móvil es un botón flotante, al alcance del pulgar. */
+.addFloat {
+  display: none;
+}
+
 /* Zona superior desplazable: nav principal + configuración justo debajo. */
 .scrollArea {
   flex: 1;
@@ -556,5 +583,22 @@
   }
   .mobileTopbar .brand {
     flex: 1;
+  }
+  .addFloat {
+    display: block;
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    /* Por debajo del menú (300) y de los modales. */
+    z-index: 90;
+    padding: 13px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 4px 16px var(--shadow);
+    cursor: pointer;
   }
 }

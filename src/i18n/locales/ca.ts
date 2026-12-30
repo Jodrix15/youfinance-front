@@ -34,6 +34,8 @@ const ca = {
     dark: 'fosc',
     logout: 'Tanca la sessió',
     profile: 'Perfil',
+    addMovement: 'Afegir moviment',
+    movement: 'Moviment',
   },
   login: {
     welcome: 'Benvingut de nou',
@@ -45,6 +47,8 @@ const ca = {
     user: 'Usuari',
     userPlaceholder: 'el teu usuari',
     password: 'Contrasenya',
+    invitationCode: 'Codi d’invitació',
+    invitationPlaceholder: 'demana’l a qui administra l’app',
     enter: 'Entra',
     demo: 'Entra amb el compte demo (admin)',
     footer: 'YouFinance · Tauler financer personal',
@@ -78,6 +82,7 @@ const ca = {
     cuentas: 'Comptes',
     'top-meses-gasto': 'Top 5 mesos amb més despesa',
     inversiones: 'Inversions per categoria',
+    'ingresos-familia': 'Ingressos per família',
   },
   metrics: {
     patrimonioNeto: 'Patrimoni net',

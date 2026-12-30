@@ -26,8 +26,4 @@ export const nombreActivo = (i: { id: number; nombre: string | null; categoriaNo
 
 export const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
 
-export const hoyISO = () => {
-  const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
+export { hoyISO } from '@/lib/fecha'

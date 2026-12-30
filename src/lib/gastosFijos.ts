@@ -1,3 +1,4 @@
+import { hoyISO } from '@/lib/fecha'
 import type { DeudaResponse, GastoRecurrenteResponse } from '@/types/api'
 
 const sum = (arr: number[]) => arr.reduce((a, b) => a + Number(b || 0), 0)
@@ -39,10 +40,11 @@ export function calcularGastosFijos(
   const recurrentesMensuales = sum(
     activos.filter((r) => r.tipoPago === 'RECURRENTE').map(mensualRecurrente),
   )
-  // Solo deudas ya iniciadas y no vencidas (fechas ISO: se comparan como string).
-  const hoy = new Date().toISOString().slice(0, 10)
+  // Solo deudas ya iniciadas, no vencidas y con algo por pagar (fechas ISO: se comparan como string).
+  const hoy = hoyISO()
   const cuotasDeuda = sum(
     (deudas ?? [])
+      .filter((d) => Number(d.cantidadPendiente ?? 0) > 0)
       .filter((d) => !d.fechaInicio || d.fechaInicio <= hoy)
       .filter((d) => !d.fechaVencimiento || d.fechaVencimiento >= hoy)
       .map(mensualDeuda),

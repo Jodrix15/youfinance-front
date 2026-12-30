@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +7,7 @@ import { useLogros } from '@/hooks/useFinance'
 import { notifyOk } from '@/lib/notify'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import PullToRefresh from '@/components/ui/PullToRefresh'
+import MovimientoModal from '@/components/cuentas/MovimientoModal'
 import Topbar from './Topbar'
 import s from './AppShell.module.css'
 
@@ -14,6 +15,11 @@ export default function AppShell() {
   const queryClient = useQueryClient()
   const { t } = useTranslation()
   const { pathname } = useLocation()
+
+  // «+ Movimiento», disponible en todas las pantallas. Dentro de una cuenta, el
+  // formulario se abre con esa cuenta ya elegida.
+  const [nuevoMovimiento, setNuevoMovimiento] = useState(false)
+  const cuentaAbierta = pathname.match(/^\/(?:inversiones\/)?cuentas\/(\d+)/)?.[1]
 
   // Título + subtítulo de cada sección para el encabezado global. Las rutas no
   // listadas (p. ej. el detalle de una cuenta) conservan su propia cabecera.
@@ -121,7 +127,7 @@ export default function AppShell() {
   return (
     <div className={s.shell}>
       <PullToRefresh onRefresh={refrescar} />
-      <Topbar />
+      <Topbar onNuevoMovimiento={() => setNuevoMovimiento(true)} />
       <main className={s.main}>
         {meta && (
           <header className={s.pageHeader}>
@@ -137,6 +143,12 @@ export default function AppShell() {
           </ErrorBoundary>
         </div>
       </main>
+      {nuevoMovimiento && (
+        <MovimientoModal
+          cuentaId={cuentaAbierta ? Number(cuentaAbierta) : undefined}
+          onClose={() => setNuevoMovimiento(false)}
+        />
+      )}
     </div>
   )
 }

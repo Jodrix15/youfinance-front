@@ -31,6 +31,7 @@ import type {
   Movimiento,
   MovimientosPage,
   NuevoPrecioRequest,
+  PagoDeudaDTO,
   PatrimonioSnapshot,
   PresupuestoDTO,
   PresupuestoResponse,
@@ -38,6 +39,7 @@ import type {
   RangoResponse,
   RegisterRequest,
   ResumenCuenta,
+  ResumenDashboard,
   ResumenDeuda,
   ResumenInversion,
   ResumenRecurrente,
@@ -152,6 +154,8 @@ export const financeApi = {
     api.post<DeudaResponse>('/api/deuda', body).then((r) => r.data),
   actualizarDeuda: (id: number, body: DeudaDTO) =>
     api.put<DeudaResponse>(`/api/deuda/${id}`, body).then((r) => r.data),
+  pagarDeuda: (id: number, body: PagoDeudaDTO) =>
+    api.post<DeudaResponse>(`/api/deuda/${id}/pago`, body).then((r) => r.data),
   eliminarDeuda: (id: number) =>
     api.delete<void>(`/api/deuda/${id}`).then((r) => r.data),
   recurrentes: () =>
@@ -185,14 +189,9 @@ export const financeApi = {
     api
       .get<DistribucionPatrimonioResponse[]>('/api/dashboard/distribucion-patrimonio')
       .then((r) => r.data),
-  patrimonioNeto: () =>
-    api.get<number>('/api/dashboard/patrimonio-neto').then((r) => r.data),
-  capitalCuentas: () =>
-    api.get<number>('/api/dashboard/capital-cuentas').then((r) => r.data),
-  capitalInversion: () =>
-    api.get<number>('/api/dashboard/capital-inversion').then((r) => r.data),
-  capitalDeuda: () =>
-    api.get<number>('/api/dashboard/capital-deuda').then((r) => r.data),
+  // Todas las cifras de la tarjeta de resumen en una sola petición.
+  dashboardResumen: () =>
+    api.get<ResumenDashboard>('/api/dashboard/resumen').then((r) => r.data),
   flujoCaja: (anio: number) =>
     api
       .get<FlujoCajaMesResponse[]>('/api/dashboard/flujo-caja', { params: { anio } })

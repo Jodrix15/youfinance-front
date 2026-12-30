@@ -4,16 +4,18 @@ import { userApi } from '@/lib/finance'
 import i18n from '@/i18n'
 import { useAuth } from '@/context/AuthContext'
 import { apiErrorMessage } from '@/lib/api'
+import { MIN_CONTRASENA } from '@/lib/contrasena'
 import { notifyOk, notifyError } from '@/lib/notify'
 import Skeleton from '@/components/ui/Skeleton'
 import Select from '@/components/ui/Select'
 import CategoriasManager from '@/components/ajustes/CategoriasManager'
+import UsuariosManager from '@/components/ajustes/UsuariosManager'
 import type { Moneda } from '@/types/api'
 import s from './Ajustes.module.css'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-type Seccion = 'datos' | 'seguridad' | 'cuenta' | 'categorias'
+type Seccion = 'datos' | 'seguridad' | 'cuenta' | 'categorias' | 'usuarios'
 
 const ICONS: Record<Seccion, JSX.Element> = {
   datos: (
@@ -28,6 +30,9 @@ const ICONS: Record<Seccion, JSX.Element> = {
   categorias: (
     <path d="M2 2a1 1 0 0 1 1-1h4.586a1 1 0 0 1 .707.293l7 7a1 1 0 0 1 0 1.414l-4.586 4.586a1 1 0 0 1-1.414 0l-7-7A1 1 0 0 1 2 6.586zm3.5 4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3" />
   ),
+  usuarios: (
+    <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m5 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M1 13s-1 0-1-1 1-3.5 6-3.5S12 11 12 12s-1 1-1 1zm12 0h2s1 0 1-1-1-3-4.5-3q-.4 0-.8.1C12.300 9.900 13 11 13 12z" />
+  ),
 }
 
 const NAV: { id: Seccion; label: string }[] = [
@@ -36,6 +41,7 @@ const NAV: { id: Seccion; label: string }[] = [
   { id: 'cuenta', label: 'Configuración de la cuenta' },
   { id: 'categorias', label: 'Gestión de categorías' },
 ]
+const NAV_ADMIN: typeof NAV = [...NAV, { id: 'usuarios', label: 'Usuarios' }]
 
 const MONEDAS: { value: Moneda; label: string }[] = [
   { value: 'EUR', label: '€ Euro (EUR)' },
@@ -61,7 +67,8 @@ function fileToDataUrl(file: File): Promise<string> {
 }
 
 export default function Ajustes() {
-  const { applyProfile } = useAuth()
+  const { user, applyProfile } = useAuth()
+  const esAdmin = user?.role === 'ROLE_ADMIN'
   const { t } = useTranslation()
 
   const [seccion, setSeccion] = useState<Seccion>('datos')
@@ -172,7 +179,8 @@ export default function Ajustes() {
     e.preventDefault()
     const errs: typeof passwordErrors = {}
     if (!currentPassword) errs.currentPassword = 'Introduce tu contraseña actual'
-    if (newPassword.length < 6) errs.newPassword = 'Mínimo 6 caracteres'
+    if (newPassword.length < MIN_CONTRASENA)
+      errs.newPassword = `Mínimo ${MIN_CONTRASENA} caracteres`
     if (confirmPassword !== newPassword)
       errs.confirmPassword = 'No coincide con la nueva contraseña'
     setPasswordErrors(errs)
@@ -214,7 +222,7 @@ export default function Ajustes() {
 
       <div className={s.layout}>
         <nav className={s.sidebar}>
-          {NAV.map((item) => (
+          {(esAdmin ? NAV_ADMIN : NAV).map((item) => (
             <button
               key={item.id}
               className={`${s.navItem} ${seccion === item.id ? s.navActive : ''}`}
@@ -231,6 +239,8 @@ export default function Ajustes() {
         <div className={s.panel}>
           {seccion === 'categorias' ? (
             <CategoriasManager />
+          ) : seccion === 'usuarios' && esAdmin ? (
+            <UsuariosManager />
           ) : loading ? (
             <div className={s.card}>
               <Skeleton width={180} height={20} />
@@ -351,7 +361,7 @@ export default function Ajustes() {
                     <input
                       type="password"
                       autoComplete="new-password"
-                      placeholder="Mínimo 6 caracteres"
+                      placeholder={`Mínimo ${MIN_CONTRASENA} caracteres`}
                       value={newPassword}
                       aria-invalid={!!passwordErrors.newPassword}
                       onChange={(e) => {
@@ -381,6 +391,9 @@ export default function Ajustes() {
                       <div className={s.fieldError}>{passwordErrors.confirmPassword}</div>
                     )}
                   </div>
+                </div>
+                <div className={s.hint}>
+                  Al cambiarla se cierra tu sesión en los demás dispositivos.
                 </div>
                 <div className={s.actions}>
                   <button className={s.btn} type="submit" disabled={savingPassword}>

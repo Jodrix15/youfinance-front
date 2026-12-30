@@ -260,6 +260,12 @@ textarea:focus-visible {
 
 /* ── Móvil (≤ 768px) ── */
 @media (max-width: 768px) {
+  /* Los avisos salen por encima del botón flotante «+ Movimiento». Con
+     !important porque la librería fija la posición en línea. */
+  .app-toaster {
+    bottom: 80px !important;
+  }
+
   .card {
     padding: 0.85rem 0.9rem;
   }
