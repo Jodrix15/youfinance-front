@@ -1,0 +1,208 @@
+/* Los colores salen de las variables --p-* que ponen .claro y .oscuro en
+   Portada.module.css. No usan data-theme: la portada enseña los dos temas a la vez. */
+.icono {
+  fill: currentColor;
+  flex: none;
+}
+
+.marca {
+  --lado: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--p-app);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--p-tx1);
+}
+.marcaMini {
+  --lado: 26px;
+  font-size: 16px;
+}
+.marcaIcono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lado);
+  height: var(--lado);
+  border-radius: 25%;
+  background: #2f81f7;
+}
+.marcaIcono svg {
+  width: 56%;
+  height: 56%;
+  fill: #fff;
+}
+.marcaColor {
+  color: var(--p-marca);
+}
+
+.fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--p-border);
+}
+.fila:last-child {
+  border-bottom: 0;
+}
+.filaTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.filaDetalle,
+.nota {
+  font-size: 12px;
+  color: var(--p-tx2);
+}
+.filaValor {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.suave {
+  color: var(--p-tx2);
+}
+.up {
+  color: var(--p-up);
+}
+.down {
+  color: var(--p-down);
+}
+
+.widget {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--p-bg1);
+  border: 1px solid var(--p-border);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.widgetTitulo {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--p-border);
+  font-weight: 600;
+}
+.widgetCuerpo {
+  flex: 1;
+  padding: 12px;
+}
+
+.barra {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--p-bg3);
+  overflow: hidden;
+}
+.barra > div {
+  height: 100%;
+  border-radius: 99px;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--p-tx2);
+}
+.leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.leyenda i {
+  width: 12px;
+  height: 10px;
+}
+
+.rosco {
+  display: block;
+  flex: none;
+}
+
+.categorias {
+  flex: 1 1 210px;
+  font-size: 13px;
+}
+.categoria {
+  display: grid;
+  grid-template-columns: 1fr max-content 34px;
+  gap: 12px;
+  padding: 5px 0;
+}
+.categoria strong {
+  font-weight: 600;
+}
+.categoriaNombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.categoriaNombre i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.categoriaPeso {
+  text-align: right;
+  color: var(--p-tx2);
+}
+.categoriaTotal {
+  padding-top: 9px;
+  margin-top: 5px;
+  border-top: 1px solid var(--p-border);
+  font-weight: 700;
+}
+
+.flujo {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  border-bottom: 1px solid var(--p-border);
+}
+.flujo > div {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+}
+.flujo i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+}
+.meses {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+  font-size: 11px;
+  color: var(--p-tx2);
+}
+.meses span {
+  flex: 1;
+  text-align: center;
+}
+
+.deuda {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.deuda strong {
+  font-weight: 600;
+}
+.entre {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}

@@ -1,31 +1,31 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/context/AuthContext'
 import { apiErrorMessage } from '@/lib/api'
+import { MIN_CONTRASENA } from '@/lib/contrasena'
 import { LogoIcon } from '@/components/ui/LogoIcon'
 import s from './Login.module.css'
 
 type Tab = 'signin' | 'signup'
 
-// El acceso rápido con la cuenta de demostración (admin/admin123) solo debe
-// existir en desarrollo y en UAT, nunca en producción.
-//   - `vite dev` en local  -> import.meta.env.DEV es true, se ve sin configurar nada.
-//   - UAT (preview Vercel) -> definir VITE_DEMO_LOGIN=true en el entorno Preview.
-//   - PRO                  -> no definir la variable; queda oculto por defecto.
-// El valor por defecto es "oculto" a propósito: si algún día se despliega un
-// entorno nuevo sin configurar, el botón no aparece.
-const DEMO_LOGIN_ENABLED =
-  import.meta.env.DEV || import.meta.env.VITE_DEMO_LOGIN === 'true'
+// Acceso rápido con la cuenta de demostración. Solo aparece si se definen las dos
+// variables: en local van en .env.local, que git ignora. Todo lo que empieza por
+// VITE_ acaba en el JavaScript público, así que en producción no se definen.
+const DEMO_USER = import.meta.env.VITE_DEMO_USER ?? ''
+const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD ?? ''
 
 export default function Login() {
   const { login, register } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
 
-  const [tab, setTab] = useState<Tab>('signin')
+  // «Tengo un código», en la portada, enlaza a /login?registro.
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(params.has('registro') ? 'signup' : 'signin')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [invitationCode, setInvitationCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -37,7 +37,7 @@ export default function Login() {
       if (tab === 'signin') {
         await login({ username, password })
       } else {
-        await register({ username, password })
+        await register({ username, password, invitationCode })
       }
       navigate('/', { replace: true })
     } catch (err) {
@@ -51,7 +51,7 @@ export default function Login() {
     setError(null)
     setLoading(true)
     try {
-      await login({ username: 'admin', password: 'admin123' })
+      await login({ username: DEMO_USER, password: DEMO_PASSWORD })
       navigate('/', { replace: true })
     } catch (err) {
       setError(apiErrorMessage(err))
@@ -63,14 +63,14 @@ export default function Login() {
   return (
     <div className={s.screen}>
       <div className={s.card}>
-        <div className={s.logo}>
+        <Link className={s.logo} to="/" aria-label="YouFinance: volver a la portada">
           <div className={s.logoIcon}>
             <LogoIcon />  
           </div>
           <div className={s.brand}>
             You<span>Finance</span>
           </div>
-        </div>
+        </Link>
 
         <div className={s.title}>
           {tab === 'signin' ? t('login.welcome') : t('login.createAccount')}
@@ -113,19 +113,32 @@ export default function Login() {
             <input
               type="password"
               autoComplete={tab === 'signin' ? 'current-password' : 'new-password'}
-              placeholder={tab === 'signup' ? 'Mínimo 6 caracteres' : '••••••••'}
+              placeholder={tab === 'signup' ? `Mínimo ${MIN_CONTRASENA} caracteres` : '••••••••'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              minLength={tab === 'signup' ? 6 : undefined}
+              minLength={tab === 'signup' ? MIN_CONTRASENA : undefined}
               required
             />
           </div>
+          {tab === 'signup' && (
+            <div className={s.field}>
+              <label>{t('login.invitationCode')}</label>
+              <input
+                type="text"
+                autoComplete="off"
+                placeholder={t('login.invitationPlaceholder')}
+                value={invitationCode}
+                onChange={(e) => setInvitationCode(e.target.value)}
+                required
+              />
+            </div>
+          )}
           <button className={s.btn} type="submit" disabled={loading}>
             {loading ? t('common.loading') : tab === 'signin' ? t('login.enter') : t('login.createAccount')}
           </button>
         </form>
 
-        {DEMO_LOGIN_ENABLED && (
+        {DEMO_USER && DEMO_PASSWORD && (
           <>
             <div className={s.divider}>o</div>
             <button type="button" className={s.demo} onClick={demo} disabled={loading}>

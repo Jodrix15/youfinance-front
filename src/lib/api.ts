@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios'
+import { USER_KEY } from './sesion'
 
 // Autenticación por cookie httpOnly:
 //  - `withCredentials` hace que el navegador envíe la cookie de sesión (el JWT,
@@ -45,6 +46,8 @@ api.interceptors.response.use(
       const url = error.config?.url ?? ''
       const isAuthRequest = url.includes('/api/auth/')
       if (!isAuthRequest && !window.location.pathname.startsWith('/login')) {
+        // Sin esto el login vería el perfil guardado y volvería a mandar al inicio.
+        localStorage.removeItem(USER_KEY)
         window.location.assign('/login')
       }
     }

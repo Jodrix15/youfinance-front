@@ -1,14 +1,16 @@
-import { lazy, type ReactElement } from 'react'
+import { lazy, Suspense, type ReactElement } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { setActiveCurrency } from '@/lib/format'
 import i18n, { normalizarIdioma } from '@/i18n'
 import AppShell from '@/components/layout/AppShell'
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import Login from '@/pages/Login'
-import Dashboard from '@/pages/Dashboard'
 
-// Páginas secundarias cargadas bajo demanda (code-splitting): reducen el bundle
+// Páginas cargadas bajo demanda (code-splitting): reducen el bundle
 // inicial; el Suspense/ErrorBoundary del AppShell cubre su carga.
+const Portada = lazy(() => import('@/pages/Portada'))
+const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Inversiones = lazy(() => import('@/pages/Inversiones'))
 const InversionCuentaDetalle = lazy(() => import('@/pages/InversionCuentaDetalle'))
 const Deudas = lazy(() => import('@/pages/Deudas'))
@@ -16,6 +18,7 @@ const Suscripciones = lazy(() => import('@/pages/Suscripciones'))
 const Recurrentes = lazy(() => import('@/pages/Recurrentes'))
 const Cuentas = lazy(() => import('@/pages/Cuentas'))
 const CuentaMovimientos = lazy(() => import('@/pages/CuentaMovimientos'))
+const ImportarMovimientos = lazy(() => import('@/pages/ImportarMovimientos'))
 const Ingresos = lazy(() => import('@/pages/Ingresos'))
 const Presupuestos = lazy(() => import('@/pages/Presupuestos'))
 const Ajustes = lazy(() => import('@/pages/Ajustes'))
@@ -51,6 +54,19 @@ export default function App() {
         path="/login"
         element={isAuthenticated ? <Navigate to="/" replace /> : <Login />}
       />
+      {/* Sin sesión, la raíz es la página pública; con sesión, el dashboard. */}
+      {!isAuthenticated && (
+        <Route
+          path="/"
+          element={
+            <ErrorBoundary>
+              <Suspense fallback={null}>
+                <Portada />
+              </Suspense>
+            </ErrorBoundary>
+          }
+        />
+      )}
       <Route
         element={
           <RequireAuth>
@@ -61,6 +77,7 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/cuentas" element={<Cuentas />} />
         <Route path="/cuentas/:id" element={<CuentaMovimientos />} />
+        <Route path="/cuentas/:id/importar" element={<ImportarMovimientos />} />
         <Route path="/ingresos" element={<Ingresos />} />
         <Route path="/recurrentes" element={<Recurrentes />} />
         <Route path="/suscripciones" element={<Suscripciones />} />

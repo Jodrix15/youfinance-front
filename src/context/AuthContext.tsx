@@ -10,6 +10,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { authApi, userApi } from '@/lib/finance'
 import { clearRangoCache } from '@/lib/rangoCache'
+import { USER_KEY } from '@/lib/sesion'
 import type {
   LoginRequest,
   Moneda,
@@ -40,7 +41,6 @@ interface AuthContextValue {
 // El JWT vive en una cookie httpOnly (no accesible desde JS). En localStorage
 // solo cacheamos datos NO sensibles del perfil para hidratar la UI al instante;
 // la fuente de verdad de la sesión es la cookie, que se valida con /me al arrancar.
-const USER_KEY = 'jodrix.user'
 
 function loadUser(): SessionUser | null {
   const raw = localStorage.getItem(USER_KEY)

@@ -1,0 +1,33 @@
+.fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--tx1);
+}
+.fila button {
+  flex-shrink: 0;
+}
+.texto {
+  margin-bottom: 1rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+.contrasena {
+  margin-bottom: 1rem;
+  padding: 14px;
+  font-family: ui-monospace, monospace;
+  font-size: 20px;
+  text-align: center;
+  color: var(--tx1);
+  background: var(--bg2);
+  border-radius: var(--r-md);
+  user-select: all;
+}
