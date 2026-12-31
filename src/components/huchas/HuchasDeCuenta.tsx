@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useHuchas } from '@/hooks/useFinance'
 import { formatEur } from '@/lib/format'
-import type { CuentaHuchas, Hucha } from '@/types/api'
+import type { Hucha } from '@/types/api'
 import AsignarModal from './AsignarModal'
 import { dibujoDe } from './Dibujo'
 import { Barra } from './FilaHucha'
@@ -11,27 +11,23 @@ import s from './Huchas.module.css'
 const GRIS = '#8b949e'
 const Punto = ({ color }: { color: string }) => <i className={s.punto} style={{ background: color }} />
 
-/** Las huchas de una cuenta, plegables debajo de su fila en Cuentas. */
-export function HuchasPlegadas({ cuenta, huchas }: { cuenta: CuentaHuchas; huchas: Hucha[] }) {
-  const [abierto, setAbierto] = useState(true)
+/** Las huchas de una cuenta, debajo de su fila en Cuentas. Al pulsar una se abre su panel. */
+export function HuchasPlegadas({ huchas, elegida, onElegir }: { huchas: Hucha[]; elegida?: number; onElegir: (id: number) => void }) {
   return (
     <div className={s.plegadas}>
-      <button type="button" aria-expanded={abierto} aria-label={`Huchas de ${cuenta.nombre}`} onClick={() => setAbierto((v) => !v)}>
-        {huchas.length} {huchas.length === 1 ? 'hucha' : 'huchas'} · {formatEur(Number(cuenta.libre))} libres<i aria-hidden="true">›</i>
-      </button>
-      {abierto && huchas.map((h) => (
-        <Link key={h.id} to={`/huchas/${h.id}`}>
+      {huchas.map((h) => (
+        <button key={h.id} type="button" aria-pressed={h.id === elegida} onClick={() => onElegir(h.id)}>
           <span><Punto color={dibujoDe(h.imagen).fondo} /><b>{h.nombre}</b></span>
           {h.meta != null ? <Barra de={h} /> : <span />}
           <span>{formatEur(Number(h.disponible))}</span>
-        </Link>
+        </button>
       ))}
     </div>
   )
 }
 
 /** En la ficha de la cuenta: cuánto está libre y cuánto en cada hucha. */
-export default function HuchasDeCuenta({ cuentaId }: { cuentaId: number }) {
+export default function HuchasDeCuenta({ cuentaId, elegida, onElegir }: { cuentaId: number; elegida?: number; onElegir: (id: number) => void }) {
   const { data } = useHuchas()
   const [asignando, setAsignando] = useState(false)
   const cuenta = data?.cuentas.find((c) => c.id === cuentaId)
@@ -67,12 +63,12 @@ export default function HuchasDeCuenta({ cuentaId }: { cuentaId: number }) {
           <small>Lo que no está en huchas</small>
         </div>
         {suyas.map((h) => (
-          <Link key={h.id} to={`/huchas/${h.id}`} className={s.parte}>
+          <button key={h.id} type="button" className={s.parte} aria-pressed={h.id === elegida} onClick={() => onElegir(h.id)}>
             <span><Punto color={dibujoDe(h.imagen).fondo} />{h.nombre}</span>
             <b data-mal={Number(h.disponible) < 0 || undefined}>{formatEur(Number(h.disponible))}</b>
             <Barra de={h} />
             <small>{h.meta != null ? `Meta: ${formatEur(Number(h.meta))}` : 'Sin meta'}</small>
-          </Link>
+          </button>
         ))}
         {!toda && nueva}
       </div>

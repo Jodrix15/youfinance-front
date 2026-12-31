@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCategorias, useCuentas, useHuchas } from '@/hooks/useFinance'
 import Select from '@/components/ui/Select'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
@@ -87,6 +88,14 @@ export default function ImportarMovimientos() {
   const saldoFinal = Number(cuenta.saldo) + sumar(elegidos.filter((m) => !deHucha(m)))
   const aHuchas = -sumar(elegidos.filter(deHucha))
   const ocupado = leer.isPending || importar.isPending
+  const cifra = (nombre: string, antes: number, despues: number) => (
+    <StatCard
+      label={nombre}
+      value={formatEur(despues)}
+      hint={Math.abs(despues - antes) < 0.005 ? 'sin cambios' : `antes, ${formatEur(antes)}`}
+      color={despues < 0 ? 'var(--down)' : undefined}
+    />
+  )
 
   async function elegirArchivo(e: ChangeEvent<HTMLInputElement>) {
     const input = e.target
@@ -181,6 +190,17 @@ export default function ImportarMovimientos() {
       </div>
 
       {lectura && (
+        <StatGrid>
+          {cifra('Saldo', Number(cuenta.saldo), saldoFinal)}
+          {repartida && huchas.length > 0 && (
+            <>
+              {cifra('Libre', Number(repartida.libre), saldoFinal - Number(repartida.enHuchas) - aHuchas)}
+              {cifra('En huchas', Number(repartida.enHuchas), Number(repartida.enHuchas) + aHuchas)}
+            </>
+          )}
+        </StatGrid>
+      )}
+      {lectura && (
         <div className={`card ${mov.cardBlock}`}>
           <div className={s.bar}>
             <div className={s.field}>
@@ -196,19 +216,6 @@ export default function ImportarMovimientos() {
               <div>
                 <strong>{elegidos.length}</strong> de {visibles.length} con destino
               </div>
-              <div>
-                Saldo: {formatEur(Number(cuenta.saldo))} → <strong>{formatEur(saldoFinal)}</strong>
-              </div>
-              {repartida && huchas.length > 0 && (
-                <>
-                  <div>
-                    En huchas: {formatEur(Number(repartida.enHuchas))} → <strong>{formatEur(Number(repartida.enHuchas) + aHuchas)}</strong>
-                  </div>
-                  <div>
-                    Libre: {formatEur(Number(repartida.libre))} → <strong>{formatEur(saldoFinal - Number(repartida.enHuchas) - aHuchas)}</strong>
-                  </div>
-                </>
-              )}
             </div>
             <button
               type="button"

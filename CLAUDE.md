@@ -36,7 +36,7 @@ Lo mismo se hace igual en todas las secciones. Hay pantallas anteriores a estas 
 
 ### Ver y editar
 - Pulsar un elemento de una lista o tabla abre su detalle en `PanelLateral`, con la lista a la vista. No en una ventana.
-- Si el elemento tiene página propia (una cuenta, una categoría), se abre esa página.
+- Si el elemento tiene página propia (una cuenta, una categoría), se abre esa página. Excepción: las huchas en Cuentas abren su panel, con un enlace a la página.
 - En las tablas de movimientos, los campos se editan en la propia fila, y cada fila tiene su papelera.
 - Las ventanas (`Modal`) son para dar de alta, para confirmar y para ver un conjunto, como los pagos de un mes. No se despliega contenido en medio de la página.
 - Inversiones es la excepción: también el alta, comprar y vender van en el panel lateral.
@@ -72,7 +72,7 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - Inversiones se abre desde fuera con `/inversiones?cuenta=ID` o `?posicion=ID`.
 - El valor de una posición con cantidad lo calcula el back (cantidad × precio): no se escribe.
 - Una hucha está en una sola cuenta corriente y no cambia su saldo: es una parte de él. Lo libre y lo que hay en cada una lo calcula el back. `vistaPrevia`, en `components/huchas/comun.ts`, repite su cuenta solo para el alta.
-- Las huchas se gestionan en Huchas (`/huchas`, ficha en `/huchas/ID`, alta desde una cuenta con `/huchas?nueva=ID`). En Cuentas se ven y se enlazan.
+- Las huchas se gestionan en Huchas (`/huchas`, ficha en `/huchas/ID`, alta desde una cuenta con `/huchas?nueva=ID`). En Cuentas y en la ficha de la cuenta, pulsar una abre su `PanelHucha` (meter, sacar, editar), sin salir de la página.
 - El dinero que va a una hucha no es un movimiento: no sale en Movimientos. Un gasto pagado con una hucha sí, con «con {hucha}».
 - Al importar un CSV, la hucha la elige siempre el usuario. No se propone ni se recuerda.
 - Un recurrente solo sale como pagado si está enlazado con su movimiento. Lo pasado sin enlazar es «Sin enlazar», nunca impagado. El enlace lo hace o lo confirma siempre el usuario.

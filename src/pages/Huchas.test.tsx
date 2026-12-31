@@ -6,13 +6,24 @@ import { ConfirmProvider } from '@/components/ui/ConfirmProvider'
 import { huchasApi } from '@/lib/finance'
 import { renderApp } from '@/test/render'
 import type { Hucha } from '@/types/api'
+import Cuentas from './Cuentas'
 import HuchaFicha from './HuchaFicha'
 import Huchas from './Huchas'
 
 vi.mock('@/lib/finance', () => ({
   authApi: {},
   userApi: {},
-  financeApi: { deudas: async () => [] },
+  financeApi: {
+    deudas: async () => [],
+    patrimonio: async () => ({
+      grupos: [{ clave: 'CORRIENTE', id: null, titulo: 'Cuentas corrientes', deDeudas: false }],
+      elementos: [{
+        clave: 'c-1', id: 1, clase: 'CORRIENTE', nombre: 'Diario', grupo: 'CORRIENTE', plataforma: null, tipoDeuda: null,
+        acreedor: null, valor: 900, actualizado: null, oculta: false, excluida: false, cerradaEl: null,
+      }],
+    }),
+    patrimonioEvolucion: async () => ({ fechas: [], total: [], cuentas: [], grupos: [], elementos: [], faltan: [], completoDesde: null }),
+  },
   huchasApi: {
     resumen: vi.fn(), actividad: vi.fn(), crear: vi.fn(), ordenar: vi.fn(), asignar: vi.fn(), archivar: vi.fn(),
     borrarMovimiento: vi.fn(), usarCuenta: vi.fn(),
@@ -64,6 +75,7 @@ const abrir = (ruta = '/huchas') =>
   renderApp(
     <ConfirmProvider>
       <Routes>
+        <Route path="/cuentas" element={<Cuentas />} />
         <Route path="/huchas" element={<Huchas />} />
         <Route path="/huchas/:id" element={<HuchaFicha />} />
       </Routes>
@@ -184,5 +196,37 @@ describe('ficha', () => {
     await user.click(screen.getByRole('button', { name: 'Gráfico: Evolución' }))
     await user.click(screen.getByRole('button', { name: /Aportaciones/ }))
     expect(screen.getByTestId('barras')).toBeInTheDocument()
+  })
+})
+
+describe('Huchas en Cuentas', () => {
+  it('abre la hucha en un panel, deja sacar dinero y no sale de Cuentas', async () => {
+    abrir('/cuentas')
+    await userEvent.click(await screen.findByRole('button', { name: /Viaje/ }))
+    const p = await screen.findByRole('dialog', { name: 'Detalle de la hucha' })
+    expect(texto(p)).toContain('250,00 €')
+    expect(screen.getByRole('link', { name: 'Diario' })).toBeInTheDocument()
+    await userEvent.click(within(p).getByRole('button', { name: 'Sacar' }))
+    const v = await screen.findByRole('dialog', { name: 'Asignar dinero' })
+    escribir(within(v).getByLabelText('Importe'), '20')
+    await userEvent.click(within(v).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(api.asignar).toHaveBeenCalled())
+    expect(api.asignar.mock.calls[0][0]).toMatchObject({ desdeHuchaId: 1, aHuchaId: null, importe: 20 })
+  })
+
+  it('enseña un movimiento en el mismo panel y vuelve a la hucha', async () => {
+    abrir('/cuentas')
+    await userEvent.click(await screen.findByRole('button', { name: /Viaje/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Hotel/ }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Detalle del movimiento' })).getByRole('button', { name: 'Volver' }))
+    expect(await screen.findByRole('dialog', { name: 'Detalle de la hucha' })).toBeInTheDocument()
+  })
+
+  it('recoge las huchas desde la fila de la cuenta', async () => {
+    abrir('/cuentas')
+    const boton = await screen.findByRole('button', { name: 'Huchas de Diario' })
+    expect(texto(boton)).toContain('2 huchas · 570,00 € libres')
+    await userEvent.click(boton)
+    expect(screen.queryByRole('button', { name: /Viaje/ })).not.toBeInTheDocument()
   })
 })

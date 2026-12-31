@@ -81,6 +81,9 @@ export function importeDe(v: string): number | null {
   return Number.isFinite(n) && n >= 0 ? redondear(n) : NaN
 }
 
+export const claveApunte = (a: Pick<ApunteHucha, 'movimientoId' | 'transaccionId'>) =>
+  a.movimientoId != null ? `m${a.movimientoId}` : `t${a.transaccionId}`
+
 export function tituloApunte(a: ApunteHucha): string {
   const entra = Number(a.importe) > 0
   if (a.transaccionId != null) return a.descripcion || a.categoria || 'Transferencia'

@@ -19,15 +19,16 @@ type Lado = { clave: string; nombre: string; cuentaId: number; cuenta?: CuentaHu
 
 interface Props {
   resumen: ResumenHuchas
-  /** Con ella ya elegida como destino. */
+  /** Con ella ya elegida como destino, o como origen si es para sacar. */
   huchaId?: number
+  sacar?: boolean
   /** Con lo libre de esa cuenta ya elegido como origen. */
   cuentaId?: number
   onClose: () => void
 }
 
 /** Pasa dinero de lo libre a una hucha, al revés o entre dos huchas de la misma cuenta. */
-export default function AsignarModal({ resumen, huchaId, cuentaId, onClose }: Props) {
+export default function AsignarModal({ resumen, huchaId, sacar, cuentaId, onClose }: Props) {
   const activas = resumen.huchas.filter((h) => !h.archivadaEl && !h.todaLaCuenta)
   const conToda = new Set(resumen.huchas.filter((h) => !h.archivadaEl && h.todaLaCuenta).map((h) => h.cuentaId))
   const lados: Lado[] = [
@@ -36,8 +37,10 @@ export default function AsignarModal({ resumen, huchaId, cuentaId, onClose }: Pr
   ]
   const deHucha = activas.find((h) => h.id === huchaId)
   const inicial = deHucha?.cuentaId ?? cuentaId
-  const [desde, setDesde] = useState(inicial ? `c${inicial}` : '')
-  const [a, setA] = useState(deHucha ? `h${deHucha.id}` : '')
+  const libre = inicial ? `c${inicial}` : ''
+  const suya = deHucha ? `h${deHucha.id}` : ''
+  const [desde, setDesde] = useState(sacar ? suya : libre)
+  const [a, setA] = useState(sacar ? libre : suya)
   const [importe, setImporte] = useState('')
   const [fecha, setFecha] = useState(hoyISO)
   const [enPresupuesto, setEnPresupuesto] = useState(true)

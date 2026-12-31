@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import PagarDeudaModal from '@/components/deudas/PagarDeudaModal'
 import HuchasDeCuenta from '@/components/huchas/HuchasDeCuenta'
+import PanelHucha from '@/components/huchas/PanelHucha'
 import { nombreActivo } from '@/components/inversiones/common'
 import CambioTexto from '@/components/patrimonio/CambioTexto'
 import CorregirMesesModal from '@/components/patrimonio/CorregirMesesModal'
@@ -22,6 +23,7 @@ import Skeleton from '@/components/ui/Skeleton'
 import {
   useCambiosDeuda,
   useDeudas,
+  useHuchas,
   useInversiones,
   useMovimientosDeHuchas,
   useMovimientosPaginados,
@@ -33,6 +35,7 @@ import { apiErrorMessage } from '@/lib/api'
 import { formatEur, formatPct } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
 import type { DeudaResponse, ElementoPatrimonio, RangoPatrimonio } from '@/types/api'
+import panel from '@/components/inversiones/Cartera.module.css'
 import s from './Cuentas.module.css'
 
 const ULTIMOS = 10
@@ -46,6 +49,9 @@ export default function CuentaFicha() {
   const { data, isLoading, isError, error } = usePatrimonio()
   const reabrir = useReabrirCuenta()
   const [editar, setEditar] = useState(false)
+  /** La hucha que enseña el panel y, si se ha pulsado uno, su movimiento. */
+  const [vista, setVista] = useState<{ hucha: number; apunte?: string } | null>(null)
+  const { data: enHuchas } = useHuchas()
   const elemento = data?.elementos.find((e) => e.clave === clave)
 
   if (isLoading) return <Skeleton height={420} radius="var(--r-lg)" />
@@ -53,6 +59,7 @@ export default function CuentaFicha() {
   if (!data || !elemento)
     return <p style={{ color: 'var(--tx2)' }}>No existe esa cuenta. <Link to="/cuentas">Volver a Cuentas</Link></p>
 
+  const hucha = enHuchas?.huchas.find((h) => h.id === vista?.hucha && h.cuentaId === elemento.id)
   const grupos = ordenarGrupos(data.grupos)
   const color = grupos.find((g) => g.clave === elemento.grupo)?.color ?? '#2f81f7'
 
@@ -74,16 +81,29 @@ export default function CuentaFicha() {
         )}
         {elemento.id != null && <button type="button" className={s.suave} onClick={() => setEditar(true)}>Editar</button>}
       </div>
-      <div className="pantalla-scroll">
+      <div className={`${panel.cuerpo} pantalla-cuerpo`} data-panel={hucha ? true : undefined}>
+      <div className={`${panel.zona} pantalla-scroll`}>
         <Valor elemento={elemento} color={color} />
-        {elemento.clase === 'CORRIENTE' && elemento.id != null && <HuchasDeCuenta cuentaId={elemento.id} />}
-        <div className={s.columnas}>
+        {elemento.clase === 'CORRIENTE' && elemento.id != null && (
+          <HuchasDeCuenta cuentaId={elemento.id} elegida={hucha?.id} onElegir={(id) => setVista({ hucha: id })} />
+        )}
+        <div className={s.columnas} data-panel={hucha ? true : undefined}>
           <div>
             {elemento.clase === 'INVERSION' && <Posiciones elemento={elemento} />}
-            {elemento.clase === 'DEUDA' ? <Pagos id={elemento.id as number} /> : elemento.id != null && <Movimientos id={elemento.id} conHuchas={elemento.clase === 'CORRIENTE'} />}
+            {elemento.clase === 'DEUDA' ? <Pagos id={elemento.id as number} /> : elemento.id != null && (
+              <Movimientos
+                id={elemento.id}
+                conHuchas={elemento.clase === 'CORRIENTE'}
+                onHucha={(h, apunte) => setVista({ hucha: h, apunte })}
+              />
+            )}
           </div>
-          <Datos elemento={elemento} />
+          {!hucha && <Datos elemento={elemento} />}
         </div>
+      </div>
+      {hucha && (
+        <PanelHucha key={`${hucha.id}${vista?.apunte ?? ''}`} resumen={enHuchas!} hucha={hucha} apunte={vista?.apunte} onClose={() => setVista(null)} />
+      )}
       </div>
       {editar && (
         <EditarModal elemento={elemento} grupos={grupos} onClose={() => setEditar(false)} onEliminada={() => navigate('/cuentas')} />
@@ -161,7 +181,7 @@ function Posiciones({ elemento }: { elemento: ElementoPatrimonio }) {
   )
 }
 
-function Movimientos({ id, conHuchas }: { id: number; conHuchas: boolean }) {
+function Movimientos({ id, conHuchas, onHucha }: { id: number; conHuchas: boolean; onHucha: (hucha: number, apunte: string) => void }) {
   const { data, isError, error } = useMovimientosPaginados({ page: 0, size: ULTIMOS, sort: 'fechaTransaccion,desc', cuentaId: [id] })
   const { data: deHuchas } = useMovimientosDeHuchas(id, conHuchas)
   // Los de huchas no cambian el saldo: van en gris y no están en Movimientos.
@@ -182,10 +202,10 @@ function Movimientos({ id, conHuchas }: { id: number; conHuchas: boolean }) {
           const entraEnHucha = Number(h.importe) > 0
           const texto = `${entraEnHucha ? 'A' : 'De'} la hucha ${h.huchaNombre}`
           return (
-            <Link key={`h${h.id}`} to={`/huchas/${h.huchaId}`} className={s.apunte}>
+            <button key={`h${h.id}`} type="button" className={s.apunte} onClick={() => onHucha(h.huchaId, `m${h.id}`)}>
               <span>{h.descripcion || texto}<small>{[fechaCorta(h.fecha), h.descripcion && texto, h.desde && `desde ${h.desde}`, 'no cambia el saldo'].filter(Boolean).join(' · ')}</small></span>
               <b className={s.neutro}>{formatEur(Math.abs(Number(h.importe)))}</b>
-            </Link>
+            </button>
           )
         }
         const transferencia = m.tipoMovimiento === 'TRANSFERENCIA'

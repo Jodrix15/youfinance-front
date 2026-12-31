@@ -1,6 +1,7 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HuchasPlegadas } from '@/components/huchas/HuchasDeCuenta'
+import PanelHucha from '@/components/huchas/PanelHucha'
 import AnadirModal from '@/components/patrimonio/AnadirModal'
 import CambioTexto from '@/components/patrimonio/CambioTexto'
 import EditarModal from '@/components/patrimonio/EditarModal'
@@ -39,6 +40,7 @@ import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
 import type { ElementoPatrimonio, RangoPatrimonio } from '@/types/api'
+import panel from '@/components/inversiones/Cartera.module.css'
 import s from './Cuentas.module.css'
 
 type Orden = 'normal' | 'mayor' | 'menor'
@@ -58,6 +60,9 @@ export default function Cuentas() {
   const [editando, setEditando] = useState(false)
   const [verOcultas, setVerOcultas] = useState(false)
   const [ventana, setVentana] = useState<Ventana | null>(null)
+  /** Cuentas con sus huchas recogidas. */
+  const [recogidas, setRecogidas] = useState<number[]>([])
+  const [huchaId, setHuchaId] = useState<number | null>(null)
   const cerrar = () => setVentana(null)
 
   const { data, isLoading, isError, error } = usePatrimonio()
@@ -98,6 +103,7 @@ export default function Cuentas() {
       </div>
     )
 
+  const hucha = enHuchas?.huchas.find((h) => h.id === huchaId && !h.archivadaEl)
   const ev = evolucion.data
   const frase = RANGOS.find((r) => r.value === rango)?.frase ?? ''
   const valoresDe = (clave: string) => ev?.elementos.find((x) => x.clave === clave)?.valores
@@ -145,14 +151,32 @@ export default function Cuentas() {
       : <CambioTexto cambio={cambio(ev, valores, frase)} deuda={g.deDeudas} />
     const cuenta = e.clase === 'CORRIENTE' ? enHuchas?.cuentas.find((c) => c.id === e.id) : undefined
     const huchas = cuenta ? enHuchas!.huchas.filter((h) => h.cuentaId === cuenta.id && !h.archivadaEl) : []
+    const conHuchas = !!cuenta && huchas.length > 0
+    const recogida = conHuchas && recogidas.includes(cuenta.id)
+    const detalle = <small>{detalleElemento(e)}{e.excluida && ' · no cuenta en el patrimonio'}</small>
     return (
-      <Fragment key={e.clave}>
+      <div key={e.clave} className={s.entera}>
       <div className={s.cuenta}>
         <Icono clase={e.clase} color={g.color} />
-        <Link className={s.nombre} to={`/cuentas/${e.clave}`}>
-          <span>{nombreElemento(e)}</span>
-          <small>{detalleElemento(e)}{e.excluida && ' · no cuenta en el patrimonio'}</small>
-        </Link>
+        {conHuchas ? (
+          <div className={s.conHuchas}>
+            <Link className={s.nombre} to={`/cuentas/${e.clave}`}><span>{nombreElemento(e)}</span></Link>
+            <button
+              type="button"
+              aria-expanded={!recogida}
+              aria-label={`Huchas de ${cuenta.nombre}`}
+              onClick={() => setRecogidas((l) => (recogida ? l.filter((x) => x !== cuenta.id) : [...l, cuenta.id]))}
+            >
+              {huchas.length} {huchas.length === 1 ? 'hucha' : 'huchas'}<span> · {formatEur(Number(cuenta.libre))} libres</span><i aria-hidden="true">›</i>
+            </button>
+            {detalle}
+          </div>
+        ) : (
+          <Link className={s.nombre} to={`/cuentas/${e.clave}`}>
+            <span>{nombreElemento(e)}</span>
+            {detalle}
+          </Link>
+        )}
         <span className={s.delta}>{delta}</span>
         <span className={s.mini}><Minigrafico valores={valores} color={g.color} /></span>
         <span className={s.valor}>
@@ -171,8 +195,8 @@ export default function Cuentas() {
           </button>
         )}
       </div>
-      {cuenta && huchas.length > 0 && <HuchasPlegadas cuenta={cuenta} huchas={huchas} />}
-      </Fragment>
+      {conHuchas && !recogida && <HuchasPlegadas huchas={huchas} elegida={hucha?.id} onElegir={setHuchaId} />}
+      </div>
     )
   }
 
@@ -187,7 +211,8 @@ export default function Cuentas() {
         <button type="button" className={s.btn} onClick={() => setVentana({ tipo: 'anadir' })}>+ Añadir cuenta</button>
       </div>
 
-      <div className="pantalla-scroll">
+      <div className={`${panel.cuerpo} pantalla-cuerpo`} data-panel={hucha ? true : undefined}>
+      <div className={`${panel.zona} pantalla-scroll`}>
         <section className={`card ${s.patrimonio}`} aria-label="Patrimonio neto">
           <div className={s.patrimonioArriba}>
             <div>
@@ -245,7 +270,7 @@ export default function Cuentas() {
           )}
         </section>
 
-        <div className={s.columnas}>
+        <div className={s.columnas} data-panel={hucha ? true : undefined}>
           <div>
             <div className={s.barraLista}>
               <h2>{visibles.length} {visibles.length === 1 ? 'cuenta' : 'cuentas'}</h2>
@@ -333,8 +358,10 @@ export default function Cuentas() {
               </section>
             )}
           </div>
-          <Resumen grupos={grupos} elementos={elegidos} subtotal={subtotal} />
+          {!hucha && <Resumen grupos={grupos} elementos={elegidos} subtotal={subtotal} />}
         </div>
+      </div>
+      {hucha && <PanelHucha key={hucha.id} resumen={enHuchas!} hucha={hucha} onClose={() => setHuchaId(null)} />}
       </div>
 
       {ventana?.tipo === 'anadir' && <AnadirModal onClose={cerrar} />}
