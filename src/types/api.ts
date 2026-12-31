@@ -76,6 +76,8 @@ export interface CuentaResponse {
   color: string | null
   cuentaVinculadaId: number | null
   cuentaVinculadaNombre: string | null
+  /** Día en que se cerró; null si está abierta. */
+  cerradaEl: string | null
 }
 
 export interface CuentaDTO {
@@ -211,14 +213,6 @@ export interface ResumenDeuda {
   totalConIntereses: number
   gastoMensualEstimado: number
   numeroDeudas: number
-}
-
-export interface ResumenCuenta {
-  totalCuentas: number
-  ingresos: number
-  gastos: number
-  diferencia: number
-  numeroCuentas: number
 }
 
 export interface InversionResponse {
@@ -432,15 +426,6 @@ export interface EvolucionIngresoResponse {
   sinClasificar: number
 }
 
-// Foto mensual del patrimonio (mes = primer día del mes, 'YYYY-MM-DD')
-export interface PatrimonioSnapshot {
-  mes: string
-  patrimonioNeto: number
-  cuentas: number
-  inversiones: number
-  deudas: number
-}
-
 // Reparto del patrimonio para el widget de distribución: cuentas + cada
 // categoría de inversión (sin deudas). El porcentaje va sobre el total.
 export interface DistribucionPatrimonioResponse {
@@ -559,4 +544,94 @@ export interface PresupuestoDTO {
   cantidadBase: number
   descontarGastosFijos: boolean
   partidas: PartidaDTO[]
+}
+
+// ── Sección Cuentas: todo lo que se tiene y se debe ──
+
+export type ClaseElemento = 'CORRIENTE' | 'INVERSION' | 'DEUDA'
+
+/** Una fila de Cuentas: "c-12" es una cuenta, "d-3" una deuda, "i-0" las posiciones sin cuenta. */
+export interface ElementoPatrimonio {
+  clave: string
+  id: number | null
+  clase: ClaseElemento
+  /** null en las posiciones sin cuenta. */
+  nombre: string | null
+  grupo: string
+  plataforma: PlataformaInversion | null
+  tipoDeuda: TipoDeuda | null
+  acreedor: string | null
+  /** Saldo, valor con su efectivo o lo que queda por pagar (en positivo). */
+  valor: number
+  actualizado: string | null
+  oculta: boolean
+  /** No suma en el patrimonio. */
+  excluida: boolean
+  cerradaEl: string | null
+}
+
+export interface GrupoCuentas {
+  /** La clase en los que trae la app; "g-5" en los del usuario. */
+  clave: string
+  id: number | null
+  nombre: string | null
+  deDeudas: boolean
+}
+
+export interface PatrimonioActual {
+  neto: number
+  activos: number
+  deudas: number
+  grupos: GrupoCuentas[]
+  elementos: ElementoPatrimonio[]
+}
+
+export type RangoPatrimonio = 'M1' | 'M3' | 'M6' | 'ANIO' | 'A1' | 'TODO'
+export type PasoPatrimonio = 'AUTO' | 'MES' | 'TRIMESTRE'
+
+/** Un valor por fecha; null = no se sabe. Nunca se pinta como 0. */
+export type ValoresPasados = (number | null)[]
+
+export interface EvolucionPatrimonio {
+  inicioPedido: string
+  /** Primera fecha en la que se sabe el patrimonio entero. */
+  completoDesde: string | null
+  /** De qué falta el valor en las fechas sin patrimonio; '' son las posiciones sin cuenta. */
+  faltan: string[]
+  fechas: string[]
+  total: ValoresPasados
+  cuentas: ValoresPasados
+  inversiones: ValoresPasados
+  deudas: ValoresPasados
+  grupos: { clave: string; valores: ValoresPasados }[]
+  elementos: { clave: string; valores: ValoresPasados }[]
+}
+
+export interface CambiosElemento {
+  nombre?: string
+  oculta?: boolean
+  excluida?: boolean
+  /** 0 = vuelve al grupo de su tipo. */
+  grupoId?: number
+  saldoActual?: number
+}
+
+export interface ValorMes {
+  /** yyyy-MM */
+  mes: string
+  valor: number | null
+}
+
+export interface ValorMesGuardado extends ValorMes {
+  /** Ese mes no se apuntó nada: es el último valor de un mes anterior. */
+  heredado: boolean
+}
+
+export interface DeudaCambio {
+  id: number
+  tipo: 'PAGO' | 'AJUSTE'
+  fecha: string
+  /** Lo que cambia lo pendiente: negativo en un pago. */
+  importe: number
+  cuentaNombre: string | null
 }

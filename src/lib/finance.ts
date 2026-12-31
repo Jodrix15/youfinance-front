@@ -2,6 +2,7 @@ import { api } from './api'
 import type {
   ActualizarGasto,
   ActualizarInversionDTO,
+  CambiosElemento,
   CambiosMovimiento,
   CategoriaResponse,
   CrearCategoria,
@@ -12,8 +13,10 @@ import type {
   RendimientoMes,
   RetiradaDTO,
   DistribucionPatrimonioResponse,
+  EvolucionPatrimonio,
   FlujoCajaMesResponse,
   GastoCategoriaResponse,
+  GrupoCuentas,
   GastosFijosMesResponse,
   IngresoCategoriaResponse,
   EvolucionIngresoResponse,
@@ -22,6 +25,7 @@ import type {
   FeedbackEstado,
   FeedbackResponse,
   LogroResponse,
+  DeudaCambio,
   DeudaDTO,
   DeudaResponse,
   GastoRecurrenteResponse,
@@ -33,13 +37,14 @@ import type {
   MovimientosPage,
   NuevoPrecioRequest,
   PagoDeudaDTO,
-  PatrimonioSnapshot,
+  PasoPatrimonio,
+  PatrimonioActual,
   PresupuestoDTO,
   PresupuestoResponse,
   RecurrentePrecioResponse,
+  RangoPatrimonio,
   RangoResponse,
   RegisterRequest,
-  ResumenCuenta,
   ResumenDashboard,
   ResumenDeuda,
   ResumenInversion,
@@ -50,6 +55,8 @@ import type {
   ChangePasswordRequest,
   UpdatePreferencesRequest,
   DashboardConfig,
+  ValorMes,
+  ValorMesGuardado,
 } from '@/types/api'
 
 // ── Auth ──
@@ -84,14 +91,38 @@ export const userApi = {
 // ── Recursos ──
 export const financeApi = {
   cuentas: () => api.get<CuentaResponse[]>('/api/cuenta').then((r) => r.data),
-  cuentaResumen: (params: { anio?: number; mes?: number }) =>
-    api.get<ResumenCuenta>('/api/cuenta/resumen', { params }).then((r) => r.data),
   crearCuenta: (body: CuentaDTO) =>
     api.post<CuentaResponse>('/api/cuenta', body).then((r) => r.data),
   actualizarCuenta: (id: number, body: CuentaDTO) =>
     api.put<CuentaResponse>(`/api/cuenta/${id}`, body).then((r) => r.data),
   eliminarCuenta: (id: number) =>
     api.delete<void>(`/api/cuenta/${id}`).then((r) => r.data),
+  /** `destinoId` es la cuenta a la que pasa el saldo; sin él, el saldo tiene que ser 0. */
+  cerrarCuenta: (id: number, destinoId: number | null) =>
+    api.post<CuentaResponse>(`/api/cuenta/${id}/cierre`, { cuentaDestinoId: destinoId }).then((r) => r.data),
+  reabrirCuenta: (id: number) =>
+    api.delete<CuentaResponse>(`/api/cuenta/${id}/cierre`).then((r) => r.data),
+  patrimonio: () => api.get<PatrimonioActual>('/api/patrimonio').then((r) => r.data),
+  /** `solo` = claves de lo que se mira; vacío = todo lo que cuenta en el patrimonio. */
+  patrimonioEvolucion: (rango: RangoPatrimonio, paso: PasoPatrimonio, solo: string[]) =>
+    api
+      .get<EvolucionPatrimonio>('/api/patrimonio/evolucion', {
+        params: { rango, paso, solo: solo.length ? solo.join(',') : undefined },
+      })
+      .then((r) => r.data),
+  cambiarElemento: (clave: string, body: CambiosElemento) =>
+    api.patch<void>(`/api/patrimonio/elementos/${clave}`, body).then((r) => r.data),
+  valoresPorMes: (clave: string) =>
+    api.get<ValorMesGuardado[]>(`/api/patrimonio/elementos/${clave}/valores`).then((r) => r.data),
+  corregirValores: (clave: string, meses: ValorMes[]) =>
+    api.put<ValorMesGuardado[]>(`/api/patrimonio/elementos/${clave}/valores`, { meses }).then((r) => r.data),
+  crearGrupo: (nombre: string, deDeudas: boolean) =>
+    api.post<GrupoCuentas>('/api/patrimonio/grupos', { nombre, deDeudas }).then((r) => r.data),
+  renombrarGrupo: (id: number, nombre: string, deDeudas: boolean) =>
+    api.put<GrupoCuentas>(`/api/patrimonio/grupos/${id}`, { nombre, deDeudas }).then((r) => r.data),
+  borrarGrupo: (id: number) => api.delete<void>(`/api/patrimonio/grupos/${id}`).then((r) => r.data),
+  cambiosDeuda: (id: number) =>
+    api.get<DeudaCambio[]>(`/api/deuda/${id}/cambios`).then((r) => r.data),
   transacciones: (cuentaId: number) =>
     api
       .get<TransaccionResponse[]>(`/api/cuenta/${cuentaId}/transacciones`)
@@ -179,10 +210,6 @@ export const financeApi = {
     api.put<CategoriaResponse>(`/api/categoria/${id}`, body).then((r) => r.data),
   eliminarCategoria: (id: number) =>
     api.delete<void>(`/api/categoria/${id}`).then((r) => r.data),
-  patrimonioHistorico: () =>
-    api
-      .get<PatrimonioSnapshot[]>('/api/dashboard/patrimonio/historico')
-      .then((r) => r.data),
   distribucionPatrimonio: () =>
     api
       .get<DistribucionPatrimonioResponse[]>('/api/dashboard/distribucion-patrimonio')

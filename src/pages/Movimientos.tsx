@@ -530,7 +530,7 @@ export default function Movimientos() {
       {alta && <MovimientoModal cuentaId={cuentaId} onClose={() => setAlta(false)} />}
       <Modal open={importar} onClose={() => setImportar(false)} title="¿De qué cuenta es el CSV?">
         <div className={s.elegirCuenta}>
-          {cuentas.map((c) => (
+          {cuentas.filter((c) => !c.cerradaEl).map((c) => (
             <button
               key={c.id}
               type="button"

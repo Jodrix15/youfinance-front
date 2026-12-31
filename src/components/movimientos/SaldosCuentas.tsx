@@ -12,9 +12,10 @@ interface Props {
 /** Saldo de cada cuenta, siempre a la vista. Al pulsar una se filtra la lista. */
 export default function SaldosCuentas({ cuentas, elegida, onElegir }: Props) {
   // Primero las de banco; en las de inversión el saldo es el efectivo sin invertir.
-  const orden = [...cuentas].sort(
-    (a, b) => Number(a.tipo === 'INVERSION') - Number(b.tipo === 'INVERSION'),
-  )
+  // Las cerradas solo salen si se llega a ellas desde su ficha.
+  const orden = cuentas
+    .filter((c) => !c.cerradaEl || c.id === elegida)
+    .sort((a, b) => Number(a.tipo === 'INVERSION') - Number(b.tipo === 'INVERSION'))
   const total = cuentas.reduce((t, c) => t + Number(c.saldo), 0)
 
   const tarjeta = (id: number | undefined, nombre: string, saldo: number, nota?: string) => (

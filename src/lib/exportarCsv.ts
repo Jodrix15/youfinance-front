@@ -7,7 +7,7 @@ const CABECERA = ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Importe', 'Otr
  * fórmula se antepone un apóstrofo, y si lleva separador, comillas o saltos de
  * línea se entrecomilla.
  */
-function texto(v: string | null | undefined): string {
+export function texto(v: string | null | undefined): string {
   let t = v ?? ''
   if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`
   return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t

@@ -271,7 +271,9 @@ function CeldaCategoria({ m, nombre, ...p }: { m: Movimiento; nombre: string } &
 function CuentasTransferencia({ m, ...p }: { m: Movimiento } & Props) {
   const sale = Number(m.importe) < 0
   const opciones = (menos: number | null) =>
-    p.cuentas.filter((c) => c.id !== menos).map((c) => ({ value: String(c.id), label: c.nombreCuenta }))
+    p.cuentas
+      .filter((c) => c.id !== menos && (!c.cerradaEl || c.id === m.cuentaId || c.id === m.cuentaContrapartidaId))
+      .map((c) => ({ value: String(c.id), label: c.nombreCuenta }))
 
   const propia = (
     <CeldaLista

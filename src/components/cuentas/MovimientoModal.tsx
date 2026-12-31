@@ -61,7 +61,12 @@ interface Props {
 /** Alta y edición de un movimiento. Se monta al abrirse y se desmonta al cerrar. */
 export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio, onClose }: Props) {
   const { data: categorias } = useCategorias()
-  const { data: cuentas } = useCuentas()
+  const { data: todas } = useCuentas()
+  // Una cuenta cerrada no admite movimientos; solo se ve si el que se edita es suyo.
+  const cuentas = useMemo(
+    () => todas?.filter((c) => !c.cerradaEl || c.id === movimiento?.cuentaId || c.id === movimiento?.cuentaContrapartidaId),
+    [todas, movimiento],
+  )
   const crear = useCrearTransaccion()
   const actualizar = useActualizarTransaccion()
   const { borrar, borrando } = useBorrarConAviso()

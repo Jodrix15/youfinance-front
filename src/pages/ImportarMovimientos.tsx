@@ -48,7 +48,7 @@ export default function ImportarMovimientos() {
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
         .map((c) => ({ value: `cat:${c.id}`, label: c.nombre })),
       ...(cuentas.data ?? [])
-        .filter((c) => c.id !== cuentaId)
+        .filter((c) => c.id !== cuentaId && !c.cerradaEl)
         .map((c) => ({
           value: `cta:${c.id}`,
           label: `Transferencia ${entra ? 'desde' : 'a'} ${c.nombreCuenta}`,

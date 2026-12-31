@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import Modal from '@/components/ui/Modal'
 import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
-import { useCuentas, useRetirarDeCuenta } from '@/hooks/useFinance'
+import { useCuentasAbiertas, useRetirarDeCuenta } from '@/hooks/useFinance'
 import { notifyError, notifyOk } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
 import type { CuentaInversionResponse, InversionResponse } from '@/types/api'
@@ -27,7 +27,7 @@ export default function RetirarModal({
   cuenta: CuentaInversionResponse
   posiciones: InversionResponse[]
 }) {
-  const { data: cuentas } = useCuentas()
+  const { data: cuentas } = useCuentasAbiertas()
   const retirar = useRetirarDeCuenta()
   const corrientes = useMemo(
     () => (cuentas ?? []).filter((c) => c.tipo !== 'INVERSION'),

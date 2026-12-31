@@ -10,10 +10,12 @@ import { useAuth } from '@/context/AuthContext'
 import type {
   ActualizarGasto,
   ActualizarInversionDTO,
+  CambiosElemento,
   CambiosMovimiento,
   CrearCategoria,
   CrearGasto,
   CuentaDTO,
+  CuentaResponse,
   DashboardConfig,
   FeedbackDTO,
   FeedbackEstado,
@@ -27,13 +29,23 @@ import type {
   RetiradaDTO,
   NuevoPrecioRequest,
   PagoDeudaDTO,
+  PasoPatrimonio,
   PresupuestoDTO,
+  RangoPatrimonio,
   TransaccionDTO,
+  ValorMes,
 } from '@/types/api'
 
 
 export function useCuentas() {
   return useQuery({ queryKey: ['cuentas'], queryFn: financeApi.cuentas })
+}
+
+const abiertas = (l: CuentaResponse[]) => l.filter((c) => !c.cerradaEl)
+
+/** Las que admiten movimientos: para los formularios. */
+export function useCuentasAbiertas() {
+  return useQuery({ queryKey: ['cuentas'], queryFn: financeApi.cuentas, select: abiertas })
 }
 
 type QC = ReturnType<typeof useQueryClient>
@@ -45,7 +57,6 @@ type QC = ReturnType<typeof useQueryClient>
 function invalidarEfectivo(qc: QC) {
   qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
   qc.invalidateQueries({ queryKey: ['cuentas'] })
-  qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
   qc.invalidateQueries({ queryKey: ['transacciones'] })
   qc.invalidateQueries({ queryKey: ['movimientos'] })
   qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
@@ -53,8 +64,8 @@ function invalidarEfectivo(qc: QC) {
 
 /** Todo lo que se calcula a partir del patrimonio: dashboard, histórico, logros y rango. */
 export function invalidarPatrimonio(qc: QC) {
+  qc.invalidateQueries({ queryKey: ['patrimonio'] })
   qc.invalidateQueries({ queryKey: ['dashboard'] })
-  qc.invalidateQueries({ queryKey: ['patrimonioHistorico'] })
   qc.invalidateQueries({ queryKey: ['logros'] })
   qc.invalidateQueries({ queryKey: ['rango'] })
 }
@@ -111,6 +122,7 @@ export function useRepartirInversion() {
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -123,6 +135,7 @@ export function useAsignarCuentaInversion() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
+      invalidarPatrimonio(qc)
     },
   })
 }
@@ -166,17 +179,6 @@ export function useInversionTotales() {
 // Resumen de deudas (KPIs) calculado en el backend.
 export function useResumenDeuda() {
   return useQuery({ queryKey: ['deudaResumen'], queryFn: financeApi.deudaResumen })
-}
-
-// Resumen de cuentas + agregados de movimientos del periodo, calculado en el backend.
-export function useResumenCuenta(anio?: number, mes?: number) {
-  return useQuery({
-    queryKey: ['cuentaResumen', anio ?? null, mes ?? null],
-    queryFn: () => financeApi.cuentaResumen({ anio, mes }),
-    // Al cambiar de mes/año mantiene el resumen anterior mientras carga el nuevo,
-    // así isLoading solo es true en la primera carga (no parpadea al filtrar).
-    placeholderData: keepPreviousData,
-  })
 }
 
 export function useDeudas() {
@@ -275,13 +277,6 @@ export function useMovimientosPaginados(params: {
     queryKey: ['movimientosPaginados', params],
     queryFn: () => financeApi.movimientosPaginados(params),
     placeholderData: keepPreviousData,
-  })
-}
-
-export function usePatrimonioHistorico() {
-  return useQuery({
-    queryKey: ['patrimonioHistorico'],
-    queryFn: financeApi.patrimonioHistorico,
   })
 }
 
@@ -400,7 +395,6 @@ export function useCrearCuenta() {
     mutationFn: (body: CuentaDTO) => financeApi.crearCuenta(body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['cuentas'] })
-      qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
       qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
       invalidarPatrimonio(qc)
@@ -414,7 +408,6 @@ export function useEliminarCuenta() {
     mutationFn: (id: number) => financeApi.eliminarCuenta(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['cuentas'] })
-      qc.invalidateQueries({ queryKey: ['cuentaResumen'] })
       qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
       invalidarPatrimonio(qc)
@@ -690,5 +683,94 @@ export function useEliminarRecurrente() {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
       invalidarPatrimonio(qc)
     },
+  })
+}
+
+// ── Sección Cuentas ──
+export function usePatrimonio() {
+  return useQuery({ queryKey: ['patrimonio'], queryFn: financeApi.patrimonio })
+}
+
+export function usePatrimonioEvolucion(rango: RangoPatrimonio, paso: PasoPatrimonio = 'AUTO', solo: string[] = []) {
+  return useQuery({
+    queryKey: ['patrimonio', 'evolucion', rango, paso, solo],
+    queryFn: () => financeApi.patrimonioEvolucion(rango, paso, solo),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCambiosDeuda(id: number | null) {
+  return useQuery({
+    queryKey: ['patrimonio', 'deuda', id],
+    queryFn: () => financeApi.cambiosDeuda(id as number),
+    enabled: id != null,
+  })
+}
+
+export function useValoresPorMes(clave: string) {
+  return useQuery({
+    queryKey: ['patrimonio', 'valores', clave],
+    queryFn: () => financeApi.valoresPorMes(clave),
+  })
+}
+
+/** Lo que cambia al tocar una cuenta o una deuda desde Cuentas: puede afectar a casi todo. */
+function invalidarCuentas(qc: QC) {
+  invalidarMovimientos(qc)
+  qc.invalidateQueries({ queryKey: ['inversiones'] })
+  qc.invalidateQueries({ queryKey: ['deudas'] })
+  qc.invalidateQueries({ queryKey: ['deudaResumen'] })
+}
+
+export function useCambiarElemento() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ clave, ...body }: { clave: string } & CambiosElemento) =>
+      financeApi.cambiarElemento(clave, body),
+    onSuccess: () => invalidarCuentas(qc),
+  })
+}
+
+export function useCerrarCuenta() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, destinoId }: { id: number; destinoId: number | null }) =>
+      financeApi.cerrarCuenta(id, destinoId),
+    onSuccess: () => invalidarCuentas(qc),
+  })
+}
+
+export function useReabrirCuenta() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => financeApi.reabrirCuenta(id),
+    onSuccess: () => invalidarCuentas(qc),
+  })
+}
+
+export function useCorregirValores() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ clave, meses }: { clave: string; meses: ValorMes[] }) =>
+      financeApi.corregirValores(clave, meses),
+    onSuccess: () => invalidarPatrimonio(qc),
+  })
+}
+
+/** Alta (sin `id`) o cambio de nombre de un grupo propio. */
+export function useGuardarGrupo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, nombre, deDeudas }: { id?: number; nombre: string; deDeudas: boolean }) =>
+      id ? financeApi.renombrarGrupo(id, nombre, deDeudas) : financeApi.crearGrupo(nombre, deDeudas),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['patrimonio'] }),
+  })
+}
+
+export function useBorrarGrupo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => financeApi.borrarGrupo(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['patrimonio'] }),
   })
 }

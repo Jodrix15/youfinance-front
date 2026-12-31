@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactElement } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { setActiveCurrency } from '@/lib/format'
 import i18n, { normalizarIdioma } from '@/i18n'
@@ -16,6 +16,7 @@ const InversionCuentaDetalle = lazy(() => import('@/pages/InversionCuentaDetalle
 const Deudas = lazy(() => import('@/pages/Deudas'))
 const Recurrentes = lazy(() => import('@/pages/Recurrentes'))
 const Cuentas = lazy(() => import('@/pages/Cuentas'))
+const CuentaFicha = lazy(() => import('@/pages/CuentaFicha'))
 const Movimientos = lazy(() => import('@/pages/Movimientos'))
 const ImportarMovimientos = lazy(() => import('@/pages/ImportarMovimientos'))
 const Ingresos = lazy(() => import('@/pages/Ingresos'))
@@ -32,12 +33,6 @@ function RequireAuth({ children }: { children: ReactElement }) {
 function RequireAdmin({ children }: { children: ReactElement }) {
   const { user } = useAuth()
   return user?.role === 'ROLE_ADMIN' ? children : <Navigate to="/" replace />
-}
-
-/** Los movimientos de una cuenta ya no tienen página propia: los enlaces antiguos van a la lista. */
-function MovimientosDeCuenta() {
-  const { id } = useParams()
-  return <Navigate to={`/movimientos?cuenta=${id}`} replace />
 }
 
 export default function App() {
@@ -82,7 +77,7 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/movimientos" element={<Movimientos />} />
         <Route path="/cuentas" element={<Cuentas />} />
-        <Route path="/cuentas/:id" element={<MovimientosDeCuenta />} />
+        <Route path="/cuentas/:id" element={<CuentaFicha />} />
         <Route path="/cuentas/:id/importar" element={<ImportarMovimientos />} />
         <Route path="/ingresos" element={<Ingresos />} />
         <Route path="/recurrentes/:vista?" element={<Recurrentes />} />

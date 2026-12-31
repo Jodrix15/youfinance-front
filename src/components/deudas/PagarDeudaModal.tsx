@@ -6,7 +6,7 @@ import CategoriaSelect from '@/components/ui/CategoriaSelect'
 import {
   useCategorias,
   useCrearCategoria,
-  useCuentas,
+  useCuentasAbiertas,
   usePagarDeuda,
 } from '@/hooks/useFinance'
 import { notifyError, notifyOk } from '@/lib/notify'
@@ -29,7 +29,7 @@ export default function PagarDeudaModal({
   deuda: DeudaResponse | null
   onClose: () => void
 }) {
-  const { data: cuentas } = useCuentas()
+  const { data: cuentas } = useCuentasAbiertas()
   const { data: categorias } = useCategorias()
   const pagar = usePagarDeuda()
   const crearCategoria = useCrearCategoria()

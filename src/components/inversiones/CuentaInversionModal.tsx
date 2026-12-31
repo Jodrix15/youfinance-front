@@ -38,8 +38,8 @@ export default function CuentaInversionModal({ open, onClose, cuenta, onDeleted 
   const editando = !!cuenta
 
   const corrientes = useMemo(
-    () => (cuentas ?? []).filter((c) => c.tipo !== 'INVERSION'),
-    [cuentas],
+    () => (cuentas ?? []).filter((c) => c.tipo !== 'INVERSION' && (!c.cerradaEl || c.id === cuenta?.cuentaVinculadaId)),
+    [cuentas, cuenta?.cuentaVinculadaId],
   )
   const coloresUsados = useMemo(
     () =>

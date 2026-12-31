@@ -1,11 +1,11 @@
-import { useCuentas } from '@/hooks/useFinance'
+import { useCuentasAbiertas } from '@/hooks/useFinance'
 import { formatEur } from '@/lib/format'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
 
 const sum = (arr: number[]) => arr.reduce((a, b) => a + Number(b || 0), 0)
 
 export default function CuentasWidget() {
-  const { data: todas, isLoading, isError } = useCuentas()
+  const { data: todas, isLoading, isError } = useCuentasAbiertas()
   // Solo corrientes: el efectivo de las cuentas de inversión está en Inversiones.
   const data = todas?.filter((c) => c.tipo !== 'INVERSION')
 

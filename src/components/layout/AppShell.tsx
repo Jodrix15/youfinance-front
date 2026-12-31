@@ -19,7 +19,7 @@ export default function AppShell() {
   // «+ Movimiento», disponible en todas las pantallas. Dentro de una cuenta, el
   // formulario se abre con esa cuenta ya elegida.
   const [nuevoMovimiento, setNuevoMovimiento] = useState(false)
-  const cuentaAbierta = pathname.match(/^\/(?:inversiones\/)?cuentas\/(\d+)/)?.[1]
+  const cuentaAbierta = pathname.match(/^\/(?:inversiones\/)?cuentas\/(?:c-)?(\d+)/)?.[1]
     ?? (pathname === '/movimientos' ? new URLSearchParams(search).get('cuenta') : null)
 
   // Título + subtítulo de cada sección para el encabezado global. Las rutas no
@@ -31,7 +31,7 @@ export default function AppShell() {
     },
     '/cuentas': {
       title: t('nav.cuentas'),
-      subtitle: 'Tus cuentas y su saldo. Haz clic en una para ver sus movimientos.',
+      subtitle: 'Lo que tienes y lo que debes. Pulsa una cuenta para ver su detalle.',
     },
     '/ingresos': {
       title: t('nav.ingresos'),
@@ -85,10 +85,6 @@ export default function AppShell() {
   // Incluimos también los resúmenes/KPIs de cada sección, con las MISMAS claves
   // que usan las páginas, para que esos datos tampoco parpadeen al abrir.
   useEffect(() => {
-    const now = new Date()
-    const anio = now.getFullYear()
-    const mes = now.getMonth() + 1
-
     const jobs: Array<{ queryKey: unknown[]; queryFn: () => Promise<unknown> }> = [
       // Listas
       { queryKey: ['cuentas'], queryFn: financeApi.cuentas },
@@ -97,15 +93,11 @@ export default function AppShell() {
       { queryKey: ['recurrentes'], queryFn: financeApi.recurrentes },
       { queryKey: ['categorias'], queryFn: financeApi.categorias },
       { queryKey: ['movimientos'], queryFn: financeApi.movimientos },
-      { queryKey: ['patrimonioHistorico'], queryFn: financeApi.patrimonioHistorico },
+      { queryKey: ['patrimonio'], queryFn: financeApi.patrimonio },
       { queryKey: ['rango'], queryFn: financeApi.rango },
       // Resúmenes / KPIs
       { queryKey: ['deudaResumen'], queryFn: financeApi.deudaResumen },
       { queryKey: ['inversionResumen'], queryFn: financeApi.inversionResumen },
-      {
-        queryKey: ['cuentaResumen', anio, mes],
-        queryFn: () => financeApi.cuentaResumen({ anio, mes }),
-      },
     ]
 
     for (const job of jobs) {

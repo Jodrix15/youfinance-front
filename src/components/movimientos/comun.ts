@@ -45,6 +45,8 @@ export function categoriasPara(
 export function cuentasPara(m: Movimiento, cuentas: CuentaResponse[]): CuentaResponse[] {
   // Una cuenta de inversión no admite gastos nuevos.
   return cuentas.filter(
-    (c) => c.id === m.cuentaId || c.tipo !== 'INVERSION' || m.tipoMovimiento !== 'GASTO',
+    (c) =>
+      c.id === m.cuentaId ||
+      (!c.cerradaEl && (c.tipo !== 'INVERSION' || m.tipoMovimiento !== 'GASTO')),
   )
 }

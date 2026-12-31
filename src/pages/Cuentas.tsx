@@ -1,280 +1,354 @@
-import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useCrearCuenta, useCuentas, useEliminarCuenta, useResumenCuenta } from '@/hooks/useFinance'
-import Modal from '@/components/ui/Modal'
-import Skeleton from '@/components/ui/Skeleton'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import AnadirModal from '@/components/patrimonio/AnadirModal'
+import CambioTexto from '@/components/patrimonio/CambioTexto'
+import EditarModal from '@/components/patrimonio/EditarModal'
+import FiltrarModal from '@/components/patrimonio/FiltrarModal'
+import GraficoDesglose from '@/components/patrimonio/GraficoDesglose'
+import GraficoEvolucion from '@/components/patrimonio/GraficoEvolucion'
+import GrupoModal from '@/components/patrimonio/GrupoModal'
+import Icono from '@/components/patrimonio/Icono'
+import Minigrafico from '@/components/patrimonio/Minigrafico'
+import Resumen from '@/components/patrimonio/Resumen'
+import {
+  RANGOS,
+  cambio,
+  detalleElemento,
+  enumerar,
+  fechaCorta,
+  hace,
+  nombreElemento,
+  ordenarGrupos,
+  type Grupo,
+} from '@/components/patrimonio/comun'
 import EmptyState from '@/components/ui/EmptyState'
-import { useConfirm } from '@/components/ui/ConfirmProvider'
-import { notifyOk, notifyError } from '@/lib/notify'
-import { formatEur, formatPct } from '@/lib/format'
-import { apiErrorMessage } from '@/lib/api'
+import IconButton from '@/components/ui/IconButton'
 import Select from '@/components/ui/Select'
-import MoneyInput from '@/components/ui/MoneyInput'
-import { StatCard, StatGrid } from '@/components/ui/StatCard'
+import Skeleton from '@/components/ui/Skeleton'
+import { useConfirm } from '@/components/ui/ConfirmProvider'
+import {
+  useBorrarGrupo,
+  useCambiarElemento,
+  usePatrimonio,
+  usePatrimonioEvolucion,
+  useReabrirCuenta,
+} from '@/hooks/useFinance'
+import { apiErrorMessage } from '@/lib/api'
+import { formatEur } from '@/lib/format'
+import { notifyError, notifyOk } from '@/lib/notify'
+import type { ElementoPatrimonio, RangoPatrimonio } from '@/types/api'
 import s from './Cuentas.module.css'
 
-const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
-/** Id del formulario del modal: permite que el botón de guardar viva en el footer. */
-const FORM_ID = 'form-cuenta'
-const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-const NOW = new Date()
-const CUR_MES = String(NOW.getMonth() + 1).padStart(2, '0')
-const CUR_ANIO = String(NOW.getFullYear())
-// Años seleccionables: el actual y los 6 anteriores.
-const ANIOS = Array.from({ length: 7 }, (_, i) => String(NOW.getFullYear() - i))
+type Orden = 'normal' | 'mayor' | 'menor'
+type Ventana =
+  | { tipo: 'anadir' | 'filtrar' }
+  | { tipo: 'editar'; clave: string }
+  | { tipo: 'grupo'; grupo: Grupo | null }
 
+/** Todo lo que se tiene y lo que se debe, por grupos. Las cifras las calcula el back. */
 export default function Cuentas() {
-  const navigate = useNavigate()
-  const { data: cuentas, isLoading, isError, error } = useCuentas()
-  const crearCuenta = useCrearCuenta()
-  const eliminarCuenta = useEliminarCuenta()
+  const [rango, setRango] = useState<RangoPatrimonio>('M1')
+  const [grafico, setGrafico] = useState<'evolucion' | 'desglose'>('evolucion')
+  const [paso, setPaso] = useState<'MES' | 'TRIMESTRE'>('MES')
+  const [orden, setOrden] = useState<Orden>('normal')
+  const [fuera, setFuera] = useState<string[]>([])
+  const [plegados, setPlegados] = useState<string[]>([])
+  const [editando, setEditando] = useState(false)
+  const [verOcultas, setVerOcultas] = useState(false)
+  const [ventana, setVentana] = useState<Ventana | null>(null)
+  const cerrar = () => setVentana(null)
+
+  const { data, isLoading, isError, error } = usePatrimonio()
+  const reabrir = useReabrirCuenta()
+  const mostrar = useCambiarElemento()
+  const borrarGrupo = useBorrarGrupo()
   const confirm = useConfirm()
 
-  const [fMes, setFMes] = useState(CUR_MES)
-  const [fAnio, setFAnio] = useState(CUR_ANIO)
-  const { data: resumen, isLoading: resumenLoading } = useResumenCuenta(
-    fAnio === '' ? undefined : Number(fAnio),
-    fMes === '' ? undefined : Number(fMes),
-  )
-  // Formulario de alta en modal.
-  const [formOpen, setFormOpen] = useState(false)
-  const [nombre, setNombre] = useState('')
-  const [importe, setImporte] = useState('')
-  const [err, setErr] = useState<{ field: string; msg: string } | null>(null)
-  const fieldErr = (f: string) =>
-    err?.field === f ? <div className={s.fieldError}>{err.msg}</div> : null
+  const todos = data?.elementos ?? []
+  const elegidos = todos.filter((e) => !fuera.includes(e.clave))
+  const filtrado = elegidos.length < todos.length
+  // Lo excluido no suma, salvo que el filtro no deje otra cosa.
+  const soloExcluidos = filtrado && elegidos.every((e) => e.excluida)
+  const cuentan = elegidos.filter((e) => !e.excluida || soloExcluidos)
+  const solo = filtrado ? cuentan.map((e) => e.clave) : []
+  const evolucion = usePatrimonioEvolucion(rango, 'AUTO', solo)
+  // Los cambios de cada fila, también los de las que no suman.
+  const excluidos = elegidos.filter((e) => !cuentan.includes(e)).map((e) => e.clave)
 
-  function abrirNueva() {
-    setNombre('')
-    setImporte('')
-    setErr(null)
-    setFormOpen(true)
-  }
-
-  function cerrarForm() {
-    setFormOpen(false)
-    setErr(null)
-  }
-
-  if (isLoading || resumenLoading) {
+  if (isLoading)
     return (
-      <div>
-        <div className={s.header}>
-          <Skeleton width={130} height={26} />
-          <Skeleton width={360} height={14} style={{ marginTop: 8 }} />
-        </div>
-        <div className={s.kpis}>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className={s.kpi}>
-              <Skeleton width={90} height={11} />
-              <Skeleton width={110} height={24} style={{ marginTop: 10 }} />
-            </div>
-          ))}
-        </div>
-        <div className={`card ${s.cardBlock}`}>
-          <Skeleton width={110} height={13} style={{ marginBottom: 16 }} />
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} width={220} height={120} radius="var(--r-lg)" />
-            ))}
-          </div>
-        </div>
+      <div className={s.carga}>
+        <Skeleton height={330} radius="var(--r-lg)" />
+        <Skeleton height={240} radius="var(--r-lg)" />
       </div>
     )
-  }
-  if (isError) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>
+  if (isError || !data) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>
+  if (todos.length === 0)
+    return (
+      <div className="card">
+        <EmptyState
+          message="Aún no tienes cuentas. Añade la primera para ver aquí todo lo que tienes y lo que debes."
+          actionLabel="Añadir tu primera cuenta"
+          onAction={() => setVentana({ tipo: 'anadir' })}
+        />
+        {ventana?.tipo === 'anadir' && <AnadirModal onClose={cerrar} />}
+      </div>
+    )
 
-  // Las cuentas de inversión se gestionan desde Inversiones.
-  const list = (cuentas ?? []).filter((c) => c.tipo !== 'INVERSION')
-  const total = resumen?.totalCuentas ?? 0
-  const ingresos = resumen?.ingresos ?? 0
-  const gastos = resumen?.gastos ?? 0
-  const diferencia = resumen?.diferencia ?? 0
-  // Tasa de ahorro del periodo: qué parte de los ingresos no se ha gastado.
-  // Sin ingresos no es calculable (dividir por 0), así que se muestra un guion.
-  const tasaAhorro = ingresos > 0 ? (diferencia / ingresos) * 100 : null
+  const ev = evolucion.data
+  const frase = RANGOS.find((r) => r.value === rango)?.frase ?? ''
+  const valoresDe = (clave: string) => ev?.elementos.find((x) => x.clave === clave)?.valores
+  const grupos = ordenarGrupos(data.grupos)
+  const subtotal = (g: Grupo) =>
+    Math.round(cuentan.filter((e) => e.grupo === g.clave).reduce((t, e) => t + Number(e.valor), 0) * 100) / 100
+  const neto = cuentan.reduce((t, e) => t + (e.clase === 'DEUDA' ? -1 : 1) * Number(e.valor), 0)
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    const nom = nombre.trim()
-    const imp = num(importe)
-    if (!nom) return setErr({ field: 'nombre', msg: 'Indica el nombre de la cuenta.' })
-    if (Number.isNaN(imp))
-      return setErr({ field: 'importe', msg: 'Indica el saldo inicial (puede ser 0).' })
+  const visibles = elegidos.filter((e) => !e.cerradaEl && !e.oculta)
+  const apartadas = todos.filter((e) => e.cerradaEl || e.oculta)
+  const signo = orden === 'mayor' ? -1 : 1
+  const enOrden = orden === 'normal' ? grupos : [...grupos].sort((a, b) => (subtotal(a) - subtotal(b)) * signo)
+  const editado = ventana?.tipo === 'editar' ? todos.find((e) => e.clave === ventana.clave) : undefined
+
+  async function traer(e: ElementoPatrimonio) {
     try {
-      await crearCuenta.mutateAsync({ nombreCuenta: nom, saldoInicial: imp })
-      notifyOk('Cuenta creada')
-      setNombre('')
-      setImporte('')
-      cerrarForm()
-    } catch (error) {
-      notifyError(error)
+      if (e.cerradaEl) await reabrir.mutateAsync(e.id as number)
+      else await mostrar.mutateAsync({ clave: e.clave, oculta: false })
+      notifyOk(e.cerradaEl ? 'Cuenta reabierta' : 'Vuelve a verse en la lista')
+    } catch (err) {
+      notifyError(err)
     }
   }
 
-  async function handleDelete(id: number, nombre: string) {
+  async function quitarGrupo(g: Grupo) {
     const ok = await confirm({
-      title: 'Eliminar cuenta',
-      message: `¿Seguro que quieres eliminar la cuenta "${nombre}"? Esta acción no se puede deshacer.`,
+      title: 'Eliminar grupo',
+      message: <>¿Eliminar el grupo <strong>{g.titulo}</strong>? Sus cuentas no se borran: vuelven al grupo de su tipo.</>,
       confirmText: 'Eliminar',
       variant: 'danger',
     })
     if (!ok) return
     try {
-      await eliminarCuenta.mutateAsync(id)
-      notifyOk('Cuenta eliminada')
-    } catch (error) {
-      // El backend responde 409 si la cuenta tiene transacciones asociadas.
-      notifyError(error)
+      await borrarGrupo.mutateAsync(g.id as number)
+      notifyOk('Grupo eliminado')
+    } catch (err) {
+      notifyError(err)
     }
   }
 
-  return (
-    <div>
-      <div className={s.filters}>
-        <div className={s.filterSelect}>
-          <Select
-            value={fMes}
-            options={[
-              { value: '', label: 'Todos los meses' },
-              ...MESES.map((mes, idx) => ({
-                value: String(idx + 1).padStart(2, '0'),
-                label: mes,
-              })),
-            ]}
-            onChange={setFMes}
-            ariaLabel="Filtrar por mes"
-          />
-        </div>
-        <div className={s.filterSelect}>
-          <Select
-            value={fAnio}
-            options={[
-              { value: '', label: 'Todos los años' },
-              ...ANIOS.map((y) => ({ value: y, label: y })),
-            ]}
-            onChange={setFAnio}
-            ariaLabel="Filtrar por año"
-          />
-        </div>
-      </div>
-
-      <StatGrid>
-        <StatCard label="Total en cuentas" value={formatEur(total)} />
-        <StatCard label="Ingresos" value={formatEur(ingresos)} color="var(--up)" />
-        <StatCard label="Gastos" value={formatEur(gastos)} color="var(--down)" />
-        <StatCard
-          label="Diferencia"
-          value={formatEur(diferencia)}
-          color={diferencia >= 0 ? 'var(--up)' : 'var(--down)'}
-        />
-        <StatCard
-          label="Tasa de ahorro"
-          value={formatPct(tasaAhorro)}
-          color={tasaAhorro == null ? undefined : tasaAhorro >= 0 ? 'var(--up)' : 'var(--down)'}
-        />
-      </StatGrid>
-
-      <div className={`card ${s.cardBlock}`}>
-        <div className="block-head">
-          <div className="sec-title">Mis cuentas</div>
+  const fila = (e: ElementoPatrimonio, g: Grupo) => {
+    const valores = valoresDe(e.clave)
+    const delta = excluidos.includes(e.clave)
+      ? null
+      : <CambioTexto cambio={cambio(ev, valores, frase)} deuda={g.deDeudas} />
+    return (
+      <div key={e.clave} className={s.cuenta}>
+        <Icono clase={e.clase} color={g.color} />
+        <Link className={s.nombre} to={`/cuentas/${e.clave}`}>
+          <span>{nombreElemento(e)}</span>
+          <small>{detalleElemento(e)}{e.excluida && ' · no cuenta en el patrimonio'}</small>
+        </Link>
+        <span className={s.delta}>{delta}</span>
+        <span className={s.mini}><Minigrafico valores={valores} color={g.color} /></span>
+        <span className={s.valor}>
+          <b>{formatEur(Number(e.valor))}</b>
+          <small className={s.hace}>{hace(e.actualizado)}</small>
+          <span className={s.deltaMovil}>{delta}</span>
+        </span>
+        {editando && e.id != null && (
           <button
             type="button"
-            className={s.btn}
-            onClick={abrirNueva}
-            disabled={crearCuenta.isPending}
+            className={s.suave}
+            aria-label={`Editar ${nombreElemento(e)}`}
+            onClick={() => setVentana({ tipo: 'editar', clave: e.clave })}
           >
-            + Añadir cuenta
+            Editar
           </button>
-        </div>
-        {list.length === 0 ? (
-          <EmptyState
-            message="Aún no tienes cuentas. Empieza creando la primera para ver aquí tu saldo."
-            actionLabel="Añadir tu primera cuenta"
-            onAction={abrirNueva}
-          />
-        ) : (
-          <div className={s.grid}>
-            {list.map((c) => (
-              <div key={c.id} className={s.cuentaCard} onClick={() => navigate(`/movimientos?cuenta=${c.id}`)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && navigate(`/movimientos?cuenta=${c.id}`)}>
-                <div className={s.cuentaTop}>
-                  <div className={s.cuentaIcon}><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h11A1.5 1.5 0 0 1 15 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5zm10.5 5a1 1 0 1 0 0 2 1 1 0 0 0 0-2M2 5h12V4H2z" /></svg></div>
-                  <div className={s.cuentaName}>{c.nombreCuenta}</div>
-                  <button
-                    type="button"
-                    className={s.deleteBtn}
-                    aria-label={`Eliminar cuenta ${c.nombreCuenta}`}
-                    title="Eliminar cuenta"
-                    onClick={(e) => { e.stopPropagation(); handleDelete(c.id, c.nombreCuenta) }}
-                    onKeyDown={(e) => e.stopPropagation()}
-                  >
-                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z" /><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z" /></svg>
-                  </button>
-                </div>
-                <div className={s.cuentaSaldo}>{formatEur(c.saldo)}</div>
-                <div className={s.cuentaLink}>Ver movimientos →</div>
-              </div>
-            ))}
-          </div>
         )}
       </div>
+    )
+  }
 
-      <Modal
-        open={formOpen}
-        onClose={cerrarForm}
-        maxWidth={480}
-        title="Nueva cuenta"
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={cerrarForm}
-              disabled={crearCuenta.isPending}
-            >
-              Cancelar
-            </button>
-            <button className={s.btn} type="submit" form={FORM_ID} disabled={crearCuenta.isPending}>
-              {crearCuenta.isPending ? 'Guardando…' : 'Añadir cuenta'}
-            </button>
-          </>
-        }
-      >
-        <form id={FORM_ID} onSubmit={submit} noValidate>
-          <div className={s.row}>
-            <div className={s.field}>
-              <label>Nombre</label>
-              <input
-                type="text"
-                placeholder="Ej: Cuenta corriente"
-                value={nombre}
-                aria-invalid={err?.field === 'nombre'}
-                onChange={(e) => {
-                  setNombre(e.target.value)
-                  setErr(null)
-                }}
-              />
-              {fieldErr('nombre')}
+  return (
+    <div className="pantalla-fija">
+      <div className={s.cabecera}>
+        <button type="button" className={s.suave} onClick={() => setVentana({ tipo: 'filtrar' })}>
+          Filtrar{filtrado && ` (${elegidos.length} de ${todos.length})`}
+        </button>
+        {filtrado && <button type="button" className={s.enlace} onClick={() => setFuera([])}>Quitar el filtro</button>}
+        <span className={s.hueco} />
+        <button type="button" className={s.btn} onClick={() => setVentana({ tipo: 'anadir' })}>+ Añadir cuenta</button>
+      </div>
+
+      <div className="pantalla-scroll">
+        <section className={`card ${s.patrimonio}`} aria-label="Patrimonio neto">
+          <div className={s.patrimonioArriba}>
+            <div>
+              <small>Patrimonio neto{filtrado && ' de lo filtrado'}</small>
+              <div className={s.neto}>
+                <b>{formatEur(neto)}</b>
+                <CambioTexto cambio={cambio(ev, ev?.total, frase)} completo />
+              </div>
             </div>
-            <div className={s.field}>
-              <label>Saldo inicial</label>
-              <MoneyInput
-                step="0.01"
-                min="0"
-                placeholder="0,00"
-                value={importe}
-                aria-invalid={err?.field === 'importe'}
-                onChange={(e) => {
-                  setImporte(e.target.value)
-                  setErr(null)
-                }}
+            <div className={s.menus}>
+              <Select
+                value={grafico}
+                options={[{ value: 'evolucion', label: 'Evolución' }, { value: 'desglose', label: 'Desglose' }]}
+                onChange={setGrafico}
+                ariaLabel="Qué enseña el gráfico"
               />
-              {fieldErr('importe')}
+              {grafico === 'evolucion' ? (
+                <Select value={rango} options={RANGOS} onChange={setRango} ariaLabel="Periodo" />
+              ) : (
+                <Select
+                  value={paso}
+                  options={[{ value: 'MES', label: 'Por meses' }, { value: 'TRIMESTRE', label: 'Por trimestres' }]}
+                  onChange={setPaso}
+                  ariaLabel="Agrupar por"
+                />
+              )}
             </div>
           </div>
-        </form>
-      </Modal>
+          {grafico === 'desglose' ? (
+            <Desglose paso={paso} solo={solo} grupos={grupos} />
+          ) : ev ? (
+            <>
+              <div className={s.grafico}>
+                <GraficoEvolucion
+                  fechas={ev.fechas}
+                  series={[
+                    { nombre: 'Patrimonio neto', valores: ev.total, color: '#2f81f7', area: true },
+                    // Mientras falten valores, al menos se ve el dinero en cuentas, que sí se sabe.
+                    ...(ev.total.includes(null)
+                      ? [{ nombre: 'Solo el dinero en cuentas', valores: ev.cuentas, color: '#6e7681', discontinua: true }]
+                      : []),
+                  ]}
+                />
+              </div>
+              {ev.faltan.length > 0 && (
+                <p className={s.aviso}>
+                  {ev.completoDesde && `Antes del ${fechaCorta(ev.completoDesde)} no`}
+                  {!ev.completoDesde && 'No'} se puede calcular el patrimonio: no se sabe cuánto había en {enumerar(ev.faltan)}.
+                  {' '}En las inversiones puedes ponerlo tú: entra en la cuenta y pulsa «Poner los meses pasados».
+                </p>
+              )}
+            </>
+          ) : (
+            <Skeleton height={250} />
+          )}
+        </section>
+
+        <div className={s.columnas}>
+          <div>
+            <div className={s.barraLista}>
+              <h2>{visibles.length} {visibles.length === 1 ? 'cuenta' : 'cuentas'}</h2>
+              {editando ? (
+                <>
+                  <button type="button" className={s.suave} onClick={() => setVentana({ tipo: 'grupo', grupo: null })}>+ Nuevo grupo</button>
+                  <button type="button" className={s.btn} onClick={() => setEditando(false)}>Listo</button>
+                </>
+              ) : (
+                <>
+                  <div className={s.ordenar}>
+                    <Select
+                      value={orden}
+                      options={[
+                        { value: 'normal', label: 'Orden normal' },
+                        { value: 'mayor', label: 'De mayor a menor' },
+                        { value: 'menor', label: 'De menor a mayor' },
+                      ]}
+                      onChange={setOrden}
+                      ariaLabel="Ordenar"
+                    />
+                  </div>
+                  <button type="button" className={s.suave} onClick={() => setEditando(true)}>Editar</button>
+                </>
+              )}
+            </div>
+
+            {enOrden.map((g) => {
+              const suyas = visibles.filter((e) => e.grupo === g.clave)
+              if (orden !== 'normal') suyas.sort((a, b) => (Number(a.valor) - Number(b.valor)) * signo)
+              const conOcultas = elegidos.some((e) => e.grupo === g.clave && e.oculta && !e.cerradaEl && !e.excluida)
+              if (suyas.length === 0 && !conOcultas && !(editando && g.id != null)) return null
+              const abierto = editando || !plegados.includes(g.clave)
+              return (
+                <section key={g.clave} className={`card ${s.grupo}`} aria-label={g.titulo}>
+                  <div className={s.grupoCabecera}>
+                    <button
+                      type="button"
+                      className={s.plegar}
+                      aria-expanded={abierto}
+                      onClick={() =>
+                        setPlegados((l) => (l.includes(g.clave) ? l.filter((x) => x !== g.clave) : [...l, g.clave]))}
+                    >
+                      <span aria-hidden="true" className={s.flecha}>›</span>
+                      <h3>{g.titulo}</h3>
+                      <CambioTexto
+                        cambio={cambio(ev, ev?.grupos.find((x) => x.clave === g.clave)?.valores, frase)}
+                        deuda={g.deDeudas}
+                        completo
+                      />
+                      <b>{formatEur(subtotal(g))}</b>
+                    </button>
+                    {editando && g.id != null && (
+                      <>
+                        <IconButton icon="edit" label={`Cambiar el nombre de ${g.titulo}`} onClick={() => setVentana({ tipo: 'grupo', grupo: g })} />
+                        <IconButton icon="delete" danger label={`Eliminar el grupo ${g.titulo}`} onClick={() => quitarGrupo(g)} />
+                      </>
+                    )}
+                  </div>
+                  {abierto && suyas.map((e) => fila(e, g))}
+                  {abierto && suyas.length === 0 && !conOcultas && (
+                    <p className={s.vacio}>Sin cuentas. Edita una para traerla a este grupo.</p>
+                  )}
+                  {abierto && conOcultas && <p className={s.vacio}>El total incluye cuentas ocultas.</p>}
+                </section>
+              )
+            })}
+
+            {apartadas.length > 0 && (
+              <button type="button" className={s.enlace} aria-expanded={verOcultas} onClick={() => setVerOcultas((v) => !v)}>
+                {verOcultas ? 'Esconder' : 'Ver'} ocultas y cerradas ({apartadas.length})
+              </button>
+            )}
+            {verOcultas && apartadas.length > 0 && (
+              <section className={`card ${s.grupo}`} aria-label="Ocultas y cerradas">
+                {apartadas.map((e) => (
+                  <div key={e.clave} className={s.apartada}>
+                    <Link className={s.nombre} to={`/cuentas/${e.clave}`}>
+                      <span>{nombreElemento(e)}</span>
+                      <small>{e.cerradaEl ? `Cerrada el ${fechaCorta(e.cerradaEl)}` : e.excluida ? 'Oculta, no cuenta' : 'Oculta, sigue contando'}</small>
+                    </Link>
+                    <button type="button" className={s.suave} onClick={() => traer(e)}>{e.cerradaEl ? 'Reabrir' : 'Mostrar'}</button>
+                  </div>
+                ))}
+              </section>
+            )}
+          </div>
+          <Resumen grupos={grupos} elementos={elegidos} subtotal={subtotal} />
+        </div>
+      </div>
+
+      {ventana?.tipo === 'anadir' && <AnadirModal onClose={cerrar} />}
+      {ventana?.tipo === 'filtrar' && (
+        <FiltrarModal grupos={grupos} elementos={todos} fuera={fuera} onAplicar={setFuera} onClose={cerrar} />
+      )}
+      {ventana?.tipo === 'grupo' && <GrupoModal grupo={ventana.grupo} onClose={cerrar} />}
+      {editado && <EditarModal elemento={editado} grupos={grupos} onClose={cerrar} />}
     </div>
+  )
+}
+
+function Desglose({ paso, solo, grupos }: { paso: 'MES' | 'TRIMESTRE'; solo: string[]; grupos: Grupo[] }) {
+  const { data, isError, error } = usePatrimonioEvolucion('TODO', paso, solo)
+  if (isError) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>
+  if (!data) return <Skeleton height={250} />
+  return (
+    <>
+      <div className={s.grafico}><GraficoDesglose ev={data} grupos={grupos} porTrimestre={paso === 'TRIMESTRE'} /></div>
+      {data.faltan.length > 0 && (
+        <p className={s.aviso}>Donde falta una barra o un punto no se sabe cuánto había en {enumerar(data.faltan)}.</p>
+      )}
+    </>
   )
 }
