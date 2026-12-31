@@ -493,6 +493,8 @@ export function useCrearInversion() {
   return useMutation({
     mutationFn: (body: InversionDTO) => financeApi.crearInversion(body),
     onSuccess: () => {
+      // Puede traer un ISIN nuevo del que pedir el precio.
+      qc.invalidateQueries({ queryKey: ['preciosAutomaticos'] })
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
       invalidarEfectivo(qc)
@@ -507,6 +509,7 @@ export function useActualizarInversion() {
     mutationFn: ({ id, ...body }: { id: number } & ActualizarInversionDTO) =>
       financeApi.actualizarInversion(id, body),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['preciosAutomaticos'] })
       qc.invalidateQueries({ queryKey: ['inversiones'] })
       qc.invalidateQueries({ queryKey: ['inversionResumen'] })
       invalidarEfectivo(qc)
@@ -545,6 +548,26 @@ export function useRendimientoInversion(anio: number | null, cuentas: number[], 
     queryFn: () => financeApi.rendimientoInversion(anio, cuentas),
     placeholderData: keepPreviousData,
     enabled: activa,
+  })
+}
+
+/** Pide los precios que falten al abrir Inversiones; si cambia alguno, refresca los importes. */
+export function usePreciosAutomaticos() {
+  const qc = useQueryClient()
+  return useQuery({
+    queryKey: ['preciosAutomaticos'],
+    queryFn: async () => {
+      const r = await financeApi.preciosAutomaticos()
+      if (r?.actualizadas) {
+        qc.invalidateQueries({ queryKey: ['inversiones'] })
+        qc.invalidateQueries({ queryKey: ['cuentasInversion'] })
+        qc.invalidateQueries({ queryKey: ['inversionResumen'] })
+        invalidarPatrimonio(qc)
+      }
+      return r ?? null
+    },
+    staleTime: 60 * 60 * 1000,
+    retry: false,
   })
 }
 

@@ -332,6 +332,17 @@ export interface RendimientoInversion {
   meses: PeriodoRendimiento[]
 }
 
+export type MotivoSinPrecio = 'SIN_ISIN' | 'NO_ENCONTRADO' | 'OTRA_DIVISA' | 'MUY_DISTINTO'
+
+export interface PreciosAutomaticos {
+  /** false = este usuario los escribe siempre a mano. */
+  activo: boolean
+  actualizadas: number
+  /** false = el proveedor no responde o ya no quedan consultas hoy. */
+  disponible: boolean
+  sinPrecio: { inversionId: number; motivo: MotivoSinPrecio }[]
+}
+
 /** Rentabilidad acumulada, en porcentaje, desde el primer día. */
 export interface EvolucionRendimiento {
   inicioPedido: string

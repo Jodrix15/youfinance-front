@@ -248,7 +248,7 @@ function DetallePosicion({ posicion: p, total, periodo, variaciones, ir }: Props
       </div>
       {conCantidad && (
         <>
-          <Dato nombre="Precio" nota={p.precioFecha ? `A mano · ${fechaCorta(p.precioFecha)}` : undefined}>{formatPrecio(p.precio)}</Dato>
+          <Dato nombre="Precio" nota={p.precioFecha ? `Del ${fechaCorta(p.precioFecha)}` : undefined}>{formatPrecio(p.precio)}</Dato>
           <Dato nombre="Cantidad">{formatCantidad(p.cantidad)}</Dato>
           <Dato nombre="Precio medio de compra">{formatPrecio(p.precioMedio)}</Dato>
         </>

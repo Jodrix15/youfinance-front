@@ -6,17 +6,24 @@ import Graficos from '@/components/inversiones/Graficos'
 import PanelInversiones, { type Vista } from '@/components/inversiones/PanelInversiones'
 import TablaPosiciones from '@/components/inversiones/TablaPosiciones'
 import { cuentasDe, faltaCantidad, filasDe, ID_SIN_CUENTA, totales } from '@/components/inversiones/cartera'
+import { nombreActivo } from '@/components/inversiones/common'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import EmptyState from '@/components/ui/EmptyState'
 import Skeleton from '@/components/ui/Skeleton'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
-import { useCuentas, useCuentasInversion, useInversiones, useVariacionesInversion } from '@/hooks/useFinance'
+import { useCuentas, useCuentasInversion, useInversiones, usePreciosAutomaticos, useVariacionesInversion } from '@/hooks/useFinance'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur, formatPct } from '@/lib/format'
-import type { RangoPatrimonio } from '@/types/api'
+import type { MotivoSinPrecio, RangoPatrimonio } from '@/types/api'
 import s from '@/components/inversiones/Cartera.module.css'
 
 const FORMULARIOS: Vista['tipo'][] = ['editar', 'datos', 'comprar', 'vender', 'sacar', 'nueva']
+const MOTIVO: Record<MotivoSinPrecio, string> = {
+  SIN_ISIN: 'no tiene ISIN',
+  NO_ENCONTRADO: 'no se ha encontrado su ISIN',
+  OTRA_DIVISA: 'solo está en otra divisa',
+  MUY_DISTINTO: 'el que llega es muy distinto del tuyo: revisa el ISIN',
+}
 const claveDe = (id: number) => (id === ID_SIN_CUENTA ? 'i-0' : `c-${id}`)
 
 /** Todo lo invertido: resumen, gráficos y posiciones. Se ve y se cambia en el panel de al lado. */
@@ -25,6 +32,7 @@ export default function Inversiones() {
   const inversiones = useInversiones()
   const deInversion = useCuentasInversion()
   const { data: todasLasCuentas } = useCuentas()
+  const { data: automaticos } = usePreciosAutomaticos()
   const [periodo, setPeriodo] = useState<RangoPatrimonio>('M3')
   const [fuera, setFuera] = useState<number[]>([])
   const [marcadas, setMarcadas] = useState<number[]>([])
@@ -172,6 +180,16 @@ export default function Inversiones() {
                 onCuenta={(id) => void ir({ tipo: 'cuenta', id })}
                 onCompletar={() => void ir({ tipo: 'faltan' })}
               />
+              {automaticos?.activo && (!automaticos.disponible || automaticos.sinPrecio.length > 0) && (
+                <p className={s.nota}>
+                  {!automaticos.disponible && 'Hoy no han llegado todos los precios. Se volverá a intentar solo. '}
+                  {automaticos.sinPrecio.length > 0 && 'Con el precio a mano: '}
+                  {automaticos.sinPrecio.map(({ inversionId, motivo }) => {
+                    const p = posiciones.find((x) => x.id === inversionId)
+                    return p && `${nombreActivo(p)} (${MOTIVO[motivo]})`
+                  }).filter(Boolean).join(', ')}
+                </p>
+              )}
             </>
           )}
         </div>

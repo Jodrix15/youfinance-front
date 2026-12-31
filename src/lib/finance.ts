@@ -65,6 +65,7 @@ import type {
   RegisterRequest,
   ResumenDashboard,
   ResumenDeuda,
+  PreciosAutomaticos,
   RendimientoInversion,
   ResumenInversion,
   TransaccionDTO,
@@ -200,6 +201,7 @@ export const financeApi = {
     api.get<PreciosInversion>(`/api/inversion/${id}/precios`, { params: { rango } }).then((r) => r.data),
   clasificarInversion: (id: number, body: ClasificacionInversion) =>
     api.put<InversionResponse>(`/api/inversion/${id}/clasificacion`, body).then((r) => r.data),
+  preciosAutomaticos: () => api.post<PreciosAutomaticos>('/api/inversion/precios-automaticos').then((r) => r.data),
   /** `anio` null = el total de todo. `cuentas`, como en las variaciones. */
   rendimientoInversion: (anio: number | null, cuentas: number[]) =>
     api

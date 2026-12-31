@@ -7,6 +7,7 @@ import {
   useCategorias,
   useCrearCategoria,
   useCrearInversion,
+  usePreciosAutomaticos,
 } from '@/hooks/useFinance'
 import { formatCantidad, formatEur, formatPrecio } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
@@ -40,6 +41,7 @@ export default function FormularioPosicion({
   const { data: categorias } = useCategorias()
   const deInversion = (categorias ?? []).filter((c) => c.tipo === 'INVERSION')
   const crear = useCrearInversion()
+  const automatico = usePreciosAutomaticos().data?.activo
   const actualizar = useActualizarInversion()
   const asignar = useAsignarCuentaInversion()
   const crearCategoria = useCrearCategoria()
@@ -171,7 +173,9 @@ export default function FormularioPosicion({
       </Campo>
       {modo !== 'valor' && (
         <Campo id="pos-codigo" etiqueta="ISIN o símbolo (opcional)" fallo={fallo}
-          ayuda="Sirve para identificarlo. El precio lo escribes tú: todavía no se actualiza solo.">
+          ayuda={automatico
+            ? 'Con el ISIN, el precio se actualiza solo una vez al día. Puedes escribirlo tú cuando quieras.'
+            : 'Sirve para identificarlo. El precio lo escribes tú.'}>
           <CampoTexto id="pos-codigo" valor={codigo} onValor={poner(setCodigo)} fallo={fallo} maxLength={20}
             autoComplete="off" spellCheck={false} />
         </Campo>

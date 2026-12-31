@@ -253,3 +253,19 @@ it('el primer día no enseña ceros', async () => {
   expect(await screen.findByText('Empieza a contar hoy')).toBeInTheDocument()
   expect(screen.queryByText('Total ganado')).not.toBeInTheDocument()
 })
+
+it('dice a qué posiciones no les llega el precio, y nada si no está activado', async () => {
+  api.preciosAutomaticos.mockResolvedValue({
+    activo: true, actualizadas: 1, disponible: true, sinPrecio: [{ inversionId: 7, motivo: 'OTRA_DIVISA' }],
+  })
+  const { unmount } = renderApp(<Inversiones />)
+  expect(await screen.findByText(/Mundo \(solo está en otra divisa\)/)).toBeInTheDocument()
+  // Ha cambiado un precio: se vuelven a pedir las posiciones.
+  await waitFor(() => expect(api.inversiones.mock.calls.length).toBeGreaterThan(1))
+  unmount()
+
+  api.preciosAutomaticos.mockResolvedValue({ activo: false, actualizadas: 0, disponible: true, sinPrecio: [] })
+  renderApp(<Inversiones />)
+  expect(await screen.findByRole('button', { name: /^Mundo/ })).toBeInTheDocument()
+  expect(screen.queryByText(/Con el precio a mano/)).not.toBeInTheDocument()
+})
