@@ -571,6 +571,17 @@ export function usePreciosAutomaticos() {
   })
 }
 
+/** Solo con el ISIN completo: las consultas al proveedor están contadas. */
+export function usePrecioEncontrado(codigo: string, activa: boolean) {
+  return useQuery({
+    queryKey: ['precioEncontrado', codigo],
+    queryFn: () => financeApi.precioEncontrado(codigo),
+    enabled: activa,
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  })
+}
+
 export function useEvolucionRendimiento(rango: RangoPatrimonio, cuentas: number[]) {
   return useQuery({
     queryKey: ['preciosInversion', 'rendimiento', 'evolucion', rango, cuentas],

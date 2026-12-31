@@ -123,7 +123,7 @@ button.fila:hover, .fila[aria-pressed='true'] { background: var(--bg2); }
 .centro > b { display: block; font-size: 16px; color: var(--tx1); overflow-wrap: anywhere; }
 .centro .variacion { display: inline-block; }
 .grande { font-size: 27px; font-weight: 700; line-height: 1.35; letter-spacing: -0.6px; color: var(--tx1); }
-.minilienzo { height: 140px; margin: 12px 0 4px; }
+.minilienzo { height: 120px; margin: 12px 0 4px; }
 .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
 .dato { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
 .dato b { text-align: right; color: var(--tx1); overflow-wrap: anywhere; }
@@ -134,6 +134,8 @@ button.fila:hover, .fila[aria-pressed='true'] { background: var(--bg2); }
 .enlaceFila small { display: block; color: var(--tx2); }
 button.enlaceFila { cursor: pointer; }
 button.enlaceFila:hover b { text-decoration: underline; }
+.encontrado { margin-bottom: 12px; padding: 10px 12px; font-size: 13px; color: var(--tx1); background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-md); }
+.encontrado small { display: block; font-size: 13px; color: var(--tx2); }
 .izquierda { margin-right: auto; }
 .partes { margin: 16px 0 0; padding: 0; border: 0; }
 .partes legend { padding: 0; font-size: 14px; font-weight: 600; color: var(--tx1); }
@@ -173,7 +175,7 @@ button.enlaceFila:hover b { text-decoration: underline; }
 
 /* El panel: al lado si cabe; si no, por encima; en el móvil, a pantalla completa. */
 @media (min-width: 1024px) {
-  .panel { display: flex; align-items: flex-start; min-height: 0; }
+  .panel { display: flex; min-height: 0; }
 }
 @media (min-width: 1360px) {
   .cuerpo[data-panel] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); gap: 14px; }
@@ -193,4 +195,5 @@ button.enlaceFila:hover b { text-decoration: underline; }
 }
 @media (max-width: 768px) {
   .panel { left: 0; width: auto; }
+  .panel > * { border: 0; }
 }

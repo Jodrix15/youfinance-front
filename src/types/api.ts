@@ -273,6 +273,8 @@ export interface InversionResponse {
   cantidad: number | null
   precio: number | null
   precioFecha: string | null
+  /** true = el precio llega solo; false = a mano. */
+  precioAutomatico: boolean
   /** Lo que costó cada unidad de media. */
   precioMedio: number | null
   /** No tiene precio de mercado: no falta la cantidad, es que no la hay. */
@@ -332,7 +334,14 @@ export interface RendimientoInversion {
   meses: PeriodoRendimiento[]
 }
 
-export type MotivoSinPrecio = 'SIN_ISIN' | 'NO_ENCONTRADO' | 'OTRA_DIVISA' | 'MUY_DISTINTO'
+export type MotivoSinPrecio = 'NO_ENCONTRADO' | 'OTRA_DIVISA' | 'MUY_DISTINTO' | 'NO_DISPONIBLE'
+
+/** Último cierre de un ISIN; sin precio, por qué. */
+export interface PrecioEncontrado {
+  precio: number | null
+  fecha: string | null
+  motivo: MotivoSinPrecio | null
+}
 
 export interface PreciosAutomaticos {
   /** false = este usuario los escribe siempre a mano. */
@@ -584,6 +593,8 @@ export interface InversionDTO {
   cantidad?: number
   precio?: number
   noCotiza?: boolean
+  /** El precio es el último cierre del ISIN: no se manda. */
+  precioAutomatico?: boolean
 }
 
 /** Compra o venta: con cantidad y precio si la posición tiene cantidad; si no, con importe. */
@@ -614,6 +625,8 @@ export interface ActualizarInversionDTO {
   precio?: number
   /** true quita la cantidad y el precio: el valor pasa a escribirse a mano. */
   noCotiza?: boolean
+  /** true = último cierre del ISIN; false = a mano. */
+  precioAutomatico?: boolean
 }
 
 export interface CrearCategoria {

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { fechaCorta } from '@/components/patrimonio/comun'
 import CategoriaSelect from '@/components/ui/CategoriaSelect'
 import Select from '@/components/ui/Select'
 import {
@@ -7,6 +8,7 @@ import {
   useCategorias,
   useCrearCategoria,
   useCrearInversion,
+  usePrecioEncontrado,
   usePreciosAutomaticos,
 } from '@/hooks/useFinance'
 import { formatCantidad, formatEur, formatPrecio } from '@/lib/format'
@@ -15,10 +17,14 @@ import type { InversionResponse } from '@/types/api'
 import { Campo, CampoDinero, CampoTexto, DesdeEfectivo, FECHA_MAL, fechaValida, numerico, useDesdeEfectivo, type Fallo } from './campos'
 import { ID_SIN_CUENTA, type Cuenta } from './cartera'
 import { nombreActivo, num } from './common'
+import c from './Cartera.module.css'
 import s from '@/pages/Inversiones.module.css'
 
-/** precio = cantidad × precio; pendiente = a mano porque aún falta la cantidad; valor = no cotiza. */
-type Modo = 'precio' | 'pendiente' | 'valor'
+/** auto y precio = cantidad × precio, el que llega solo o el escrito; pendiente = a mano porque aún falta la cantidad; valor = no cotiza. */
+type Modo = 'auto' | 'precio' | 'pendiente' | 'valor'
+
+const ISIN = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/
+const SIN_PRECIO = 'No hay precio para ese código. Prueba otro o elige «Precio a mano».'
 
 const texto = (n: number | null | undefined) => (n == null ? '' : String(Number(n)))
 
@@ -41,7 +47,7 @@ export default function FormularioPosicion({
   const { data: categorias } = useCategorias()
   const deInversion = (categorias ?? []).filter((c) => c.tipo === 'INVERSION')
   const crear = useCrearInversion()
-  const automatico = usePreciosAutomaticos().data?.activo
+  const activo = usePreciosAutomaticos().data?.activo
   const actualizar = useActualizarInversion()
   const asignar = useAsignarCuentaInversion()
   const crearCategoria = useCrearCategoria()
@@ -52,7 +58,8 @@ export default function FormularioPosicion({
   const [cuentaId, setCuentaId] = useState(cuentaDeAntes)
   const [aportado, setAportado] = useState('')
   const [modo, setModo] = useState<Modo>(
-    !p || p.cantidad != null || completar ? 'precio' : p.noCotiza ? 'valor' : 'pendiente')
+    p?.precioAutomatico || (completar && activo && p?.codigo) ? 'auto'
+      : !p || p.cantidad != null || completar ? 'precio' : p.noCotiza ? 'valor' : 'pendiente')
   const [codigo, setCodigo] = useState(p?.codigo ?? '')
   const [cantidad, setCantidad] = useState(texto(p?.cantidad))
   const [precio, setPrecio] = useState(texto(p?.precio))
@@ -61,7 +68,13 @@ export default function FormularioPosicion({
   const efectivo = useDesdeEfectivo(!!cuenta && cuenta.efectivo > 0)
   const [fallo, setFallo] = useState<Fallo>(null)
 
-  const [q, pr] = [num(cantidad), num(precio)]
+  const isin = codigo.trim().toUpperCase()
+  const hallado = usePrecioEncontrado(isin, modo === 'auto' && ISIN.test(isin))
+  const sinPrecio = hallado.isError || hallado.data?.motivo === 'NO_DISPONIBLE'
+    ? 'Ahora no se puede consultar el precio. Prueba más tarde o elige «Precio a mano».'
+    : hallado.data?.motivo === 'OTRA_DIVISA' ? 'Ese ISIN solo está en otra divisa. Elige «Precio a mano».' : SIN_PRECIO
+
+  const [q, pr] = [num(cantidad), modo === 'auto' ? Number(hallado.data?.precio ?? 0) : num(precio)]
   const resultado = q > 0 && pr > 0 ? Math.round(q * pr * 100) / 100 : null
   const conCuenta = cuentaId !== ID_SIN_CUENTA
 
@@ -73,6 +86,16 @@ export default function FormularioPosicion({
   }
 
   function valoracion() {
+    if (modo === 'auto') {
+      const nuevo = !p?.precioAutomatico || isin !== (p.codigo ?? '')
+      if (nuevo && !ISIN.test(isin)) return setFallo({ campo: 'pos-codigo', texto: 'Escribe el ISIN completo: 12 letras y números.' })
+      if (nuevo && !hallado.isFetching && !(pr > 0)) return setFallo({ campo: 'pos-codigo', texto: sinPrecio })
+      if (!(q > 0)) return setFallo({ campo: 'pos-cantidad', texto: 'Escribe la cantidad.' })
+      return {
+        ...(q !== Number(p?.cantidad ?? NaN) && { cantidad: q }),
+        ...(nuevo && { precioAutomatico: true }),
+      }
+    }
     if (modo === 'precio') {
       if (!(q > 0)) return setFallo({ campo: 'pos-cantidad', texto: 'Escribe la cantidad.' })
       if (!(pr > 0)) return setFallo({ campo: 'pos-precio', texto: 'Escribe el precio de una unidad.' })
@@ -80,6 +103,7 @@ export default function FormularioPosicion({
         // El precio de un día no se repite con la fecha de hoy solo por guardar.
         ...(q !== Number(p?.cantidad ?? NaN) && { cantidad: q }),
         ...(pr !== Number(p?.precio ?? NaN) && { precio: pr }),
+        ...(p?.precioAutomatico && { precioAutomatico: false }),
       }
     }
     const v = num(valor)
@@ -99,7 +123,7 @@ export default function FormularioPosicion({
     if (!p && !(a > 0)) return setFallo({ campo: 'pos-aportado', texto: 'Escribe lo que has aportado.' })
     const como = valoracion()
     if (!como) return
-    const { valor: v, ...resto } = como as { valor?: number; cantidad?: number; precio?: number; noCotiza?: boolean }
+    const { valor: v, ...resto } = como as { valor?: number; cantidad?: number; precio?: number; noCotiza?: boolean; precioAutomatico?: boolean }
     const descontar = !p && conCuenta && efectivo.descontar
     if (descontar && a > (cuenta?.efectivo ?? 0))
       return setFallo({ campo: 'pos-aportado', texto: `Solo hay ${formatEur(cuenta?.efectivo)} de efectivo en ${cuenta?.nombre}.` })
@@ -125,7 +149,7 @@ export default function FormularioPosicion({
         notifyOk('Inversión creada')
         return
       }
-      const codigoNuevo = modo === 'valor' ? '' : codigo.trim()
+      const codigoNuevo = modo === 'valor' ? '' : modo === 'auto' ? isin : codigo.trim()
       const cambios = {
         ...(nombre.trim() !== (p.nombre ?? '') && { nombre: nombre.trim() }),
         ...(categoriaId !== p.categoriaId && { categoriaId }),
@@ -146,12 +170,15 @@ export default function FormularioPosicion({
   }
 
   const aMano = p != null && p.cantidad == null
+  const campoNombre = (
+    <Campo id="pos-nombre" etiqueta={p ? 'Nombre' : 'Activo'} fallo={fallo}>
+      <CampoTexto id="pos-nombre" valor={nombre} onValor={poner(setNombre)} fallo={fallo} maxLength={120}
+        placeholder={p?.categoriaNombre ?? 'Ej.: MSCI World'} />
+    </Campo>
+  )
   return (
     <form id={formId} onSubmit={guardar} noValidate>
-      <Campo id="pos-nombre" etiqueta="Activo" fallo={fallo}>
-        <CampoTexto id="pos-nombre" valor={nombre} onValor={poner(setNombre)} fallo={fallo} maxLength={120}
-          placeholder={p?.categoriaNombre ?? 'Ej.: MSCI World'} />
-      </Campo>
+      {!p && campoNombre}
       {!p && (
         <Campo id="pos-aportado" etiqueta="Capital aportado" fallo={fallo}>
           <CampoDinero id="pos-aportado" valor={aportado} onValor={poner(setAportado)} fallo={fallo} />
@@ -164,7 +191,8 @@ export default function FormularioPosicion({
           value={modo}
           onChange={poner(setModo)}
           options={[
-            { value: 'precio', label: 'Cantidad y precio' },
+            ...(activo || p?.precioAutomatico ? [{ value: 'auto' as const, label: 'Precio automático' }] : []),
+            { value: 'precio', label: 'Precio a mano' },
             // Quien ya tiene cantidad no la pierde sin decir que no cotiza.
             ...(p?.cantidad == null ? [{ value: 'pendiente' as const, label: 'Aún no sé la cantidad: escribo el valor' }] : []),
             { value: 'valor', label: 'No cotiza: escribo el valor' },
@@ -172,36 +200,46 @@ export default function FormularioPosicion({
         />
       </Campo>
       {modo !== 'valor' && (
-        <Campo id="pos-codigo" etiqueta="ISIN o símbolo (opcional)" fallo={fallo}
-          ayuda={automatico
-            ? 'Con el ISIN, el precio se actualiza solo una vez al día. Puedes escribirlo tú cuando quieras.'
-            : 'Sirve para identificarlo. El precio lo escribes tú.'}>
+        <Campo id="pos-codigo" etiqueta={modo === 'auto' ? 'ISIN' : 'ISIN o símbolo (opcional)'} fallo={fallo}
+          ayuda={modo === 'auto' ? undefined : 'Sirve para identificarlo. El precio lo escribes tú.'}>
           <CampoTexto id="pos-codigo" valor={codigo} onValor={poner(setCodigo)} fallo={fallo} maxLength={20}
-            autoComplete="off" spellCheck={false} />
+            autoComplete="off" spellCheck={false} placeholder={modo === 'auto' ? 'Ej.: IE00…' : undefined} />
         </Campo>
       )}
-      {modo === 'precio' ? (
-        <>
-          <Campo id="pos-precio" etiqueta="Precio de una unidad" fallo={fallo}>
-            <CampoDinero id="pos-precio" valor={precio} onValor={poner(setPrecio)} fallo={fallo} />
-          </Campo>
-          <Campo id="pos-cantidad" etiqueta="Cantidad" fallo={fallo}
-            ayuda={aMano && pr > 0 && p.capitalTotal > 0
-              ? `${formatEur(p.capitalTotal)} entre ${formatPrecio(pr)} son unas ${formatCantidad(Math.round((p.capitalTotal / pr) * 1e4) / 1e4)}. Pon la que diga tu bróker.`
-              : 'Participaciones, acciones, monedas o gramos.'}>
-            <CampoTexto id="pos-cantidad" valor={cantidad} onValor={poner(setCantidad)} fallo={fallo} {...numerico} />
-          </Campo>
-          {resultado != null && (
-            <p className={s.hint} style={{ margin: '0 0 12px' }} aria-live="polite">
-              Valdrá <b>{formatEur(resultado)}</b>{p && `. Ahora pone ${formatEur(p.capitalTotal)}`}.
-            </p>
-          )}
-        </>
-      ) : (
+      {modo === 'auto' && ISIN.test(isin) && fallo?.campo !== 'pos-codigo' && (
+        <div className={c.encontrado} role="status">
+          {hallado.data?.precio != null ? (
+            <>
+              Precio encontrado: <b>{formatPrecio(hallado.data.precio)}</b>
+              <small>Cierre del {fechaCorta(hallado.data.fecha!)}</small>
+            </>
+          ) : hallado.isFetching ? 'Buscando el precio…' : sinPrecio}
+        </div>
+      )}
+      {(modo === 'auto' || modo === 'precio') && (
+        <Campo id="pos-cantidad" etiqueta="Cantidad" fallo={fallo}
+          ayuda={aMano && pr > 0 && p.capitalTotal > 0
+            ? `${formatEur(p.capitalTotal)} entre ${formatPrecio(pr)} son unas ${formatCantidad(Math.round((p.capitalTotal / pr) * 1e4) / 1e4)}. Pon la que diga tu bróker.`
+            : 'Participaciones, acciones, monedas o gramos.'}>
+          <CampoTexto id="pos-cantidad" valor={cantidad} onValor={poner(setCantidad)} fallo={fallo} {...numerico} />
+        </Campo>
+      )}
+      {modo === 'precio' && (
+        <Campo id="pos-precio" etiqueta="Precio de una unidad" fallo={fallo}>
+          <CampoDinero id="pos-precio" valor={precio} onValor={poner(setPrecio)} fallo={fallo} />
+        </Campo>
+      )}
+      {(modo === 'auto' || modo === 'precio') && resultado != null && resultado !== Number(p?.capitalTotal) && (
+        <p className={s.hint} style={{ margin: '0 0 12px' }} aria-live="polite">
+          Valdrá <b>{formatEur(resultado)}</b>{p && `. Ahora pone ${formatEur(p.capitalTotal)}`}.
+        </p>
+      )}
+      {(modo === 'valor' || modo === 'pendiente') && (
         <Campo id="pos-valor" etiqueta="Valor actual" fallo={fallo}>
           <CampoDinero id="pos-valor" valor={valor} onValor={poner(setValor)} fallo={fallo} />
         </Campo>
       )}
+      {p && campoNombre}
       <Campo id="pos-cuenta" etiqueta="Cuenta" fallo={fallo} ayuda={p && cuentaId !== cuentaDeAntes ? 'Cambiar de cuenta no mueve dinero.' : undefined}>
         <Select
           id="pos-cuenta"

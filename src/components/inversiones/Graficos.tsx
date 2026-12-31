@@ -10,7 +10,7 @@ import { formatEur, formatPct } from '@/lib/format'
 import type { RangoPatrimonio } from '@/types/api'
 import { hoyISO } from '@/lib/fecha'
 import Desplegable, { Menu, type OpcionMenu } from './Desplegable'
-import Rendimiento, { EmpiezaHoy, tono } from './Rendimiento'
+import Rendimiento, { EmpiezaHoy, tono, type PrimerDia } from './Rendimiento'
 import { agrupar, agruparReparto, conSigno, PERIODOS, SIN_INDICAR, type Agrupacion, type AgrupacionReparto, type Fila, type Grupo } from './cartera'
 import { ICONO } from './iconos'
 import s from './Cartera.module.css'
@@ -56,6 +56,7 @@ export default function Graficos({
   valor,
   claves,
   cuentas,
+  primerDia,
   periodo,
   onPeriodo,
 }: {
@@ -63,6 +64,7 @@ export default function Graficos({
   valor: number
   claves: string[]
   cuentas: number[]
+  primerDia: PrimerDia
   periodo: RangoPatrimonio
   onPeriodo: (p: RangoPatrimonio) => void
 }) {
@@ -159,7 +161,7 @@ export default function Graficos({
       )}
       {grafico === 'rendimiento' && (rendimiento.isError
         ? <p className={s.nota}>No se ha podido cargar el rendimiento.</p>
-        : rendimiento.data && <Rendimiento datos={rendimiento.data} anio={anio} calor={forma === 'calor'} />)}
+        : rendimiento.data && <Rendimiento datos={rendimiento.data} primerDia={primerDia} anio={anio} calor={forma === 'calor'} />)}
       {grafico === 'plusvalia' && <Plusvalia grupos={agrupar(filas.filter((f) => f.posicion), plusvalia)} pct={unidad === 'pct'} />}
     </section>
   )

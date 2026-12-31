@@ -1,7 +1,7 @@
 import type { CuentaInversionResponse, InversionResponse, RangoPatrimonio } from '@/types/api'
 import { PALETTE } from '@/lib/chartSetup'
 import { getActiveCurrency } from '@/lib/format'
-import { DIVISAS, SECTORES, ZONAS } from './clasificacion'
+import { DIVISAS, SECTORES, sobre100, ZONAS } from './clasificacion'
 import { colorCuenta, nombreActivo } from './common'
 
 export const PERIODOS: { value: RangoPatrimonio; label: string; largo: string; frase: string }[] = [
@@ -95,10 +95,10 @@ const OPCIONES = { divisa: DIVISAS, zona: ZONAS, sector: SECTORES } as const
 function clasificar(filas: Fila[], por: keyof typeof OPCIONES): { clave: string; fila: Fila }[] {
   return filas.flatMap((fila) => {
     const p = fila.posicion
-    const partes: Record<string, number> = por === 'divisa'
+    const partes: Partial<Record<string, number>> = por === 'divisa'
       ? { [p ? (p.divisa ?? SIN_INDICAR) : getActiveCurrency()]: 100 }
-      : por === 'zona' ? { ...(p ? p.zonas : { NINGUNA: 100 }) } : { ...(p ? p.sectores : { NINGUNO: 100 }) }
-    const falta = 100 - Object.values(partes).reduce((a, n) => a + Number(n), 0)
+      : { ...sobre100<string>(por === 'zona' ? (p ? p.zonas : { NINGUNA: 100 }) : p ? p.sectores : { NINGUNO: 100 }) }
+    const falta = 100 - Object.values(partes).reduce<number>((a, n) => a + Number(n), 0)
     if (falta > 0.001) partes[SIN_INDICAR] = falta
     return Object.entries(partes).map(([clave, n]) => {
       const parte = Number(n) / 100

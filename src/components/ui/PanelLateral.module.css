@@ -16,7 +16,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 12px 8px 18px;
+  padding: 12px 12px 10px 18px;
+  border-bottom: 1px solid var(--border);
 }
 .volver {
   margin: 0 4px 0 -10px;
@@ -31,18 +32,25 @@
   color: var(--tx1);
 }
 .body {
-  padding: 4px 18px;
-  font-size: 13px;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 18px 18px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--tx2);
   overflow-y: auto;
+}
+.body input:not([type='checkbox']):not([type='radio']),
+.body [aria-haspopup='listbox'] {
+  min-height: 42px;
 }
 .footer {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px 16px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
 }
 .footer button {
   padding: 9px 12px;

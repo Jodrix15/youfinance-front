@@ -19,10 +19,10 @@ import s from '@/components/inversiones/Cartera.module.css'
 
 const FORMULARIOS: Vista['tipo'][] = ['editar', 'datos', 'comprar', 'vender', 'sacar', 'nueva']
 const MOTIVO: Record<MotivoSinPrecio, string> = {
-  SIN_ISIN: 'no tiene ISIN',
   NO_ENCONTRADO: 'no se ha encontrado su ISIN',
   OTRA_DIVISA: 'solo está en otra divisa',
   MUY_DISTINTO: 'el que llega es muy distinto del tuyo: revisa el ISIN',
+  NO_DISPONIBLE: 'hoy no se puede consultar',
 }
 const claveDe = (id: number) => (id === ID_SIN_CUENTA ? 'i-0' : `c-${id}`)
 
@@ -81,6 +81,7 @@ export default function Inversiones() {
   const visibles = cuentas.filter((c) => !fuera.includes(c.id))
   const filtrado = visibles.length < cuentas.length
   const elegidas = filtrado ? visibles.map((c) => c.id) : []
+  const cobrado12m = detalleCuentas.filter((c) => !fuera.includes(c.id)).reduce((a, c) => a + Number(c.rendimientos12m), 0)
   const variaciones = useVariacionesInversion(periodo, elegidas)
   // El panel puede enseñar algo de una cuenta que el filtro deja fuera.
   const variacionesPanel = useVariacionesInversion(periodo, [])
@@ -166,7 +167,7 @@ export default function Inversiones() {
             </div>
           ) : (
             <>
-              <Graficos filas={filas} valor={t.valor} claves={claves} cuentas={elegidas} periodo={periodo} onPeriodo={setPeriodo} />
+              <Graficos filas={filas} valor={t.valor} claves={claves} cuentas={elegidas} primerDia={{ plusvalia: t.plusvalia, cobrado12m }} periodo={periodo} onPeriodo={setPeriodo} />
               <TablaPosiciones
                 filas={filas}
                 cuentas={visibles}
@@ -183,7 +184,7 @@ export default function Inversiones() {
               {automaticos?.activo && (!automaticos.disponible || automaticos.sinPrecio.length > 0) && (
                 <p className={s.nota}>
                   {!automaticos.disponible && 'Hoy no han llegado todos los precios. Se volverá a intentar solo. '}
-                  {automaticos.sinPrecio.length > 0 && 'Con el precio a mano: '}
+                  {automaticos.sinPrecio.length > 0 && 'Sin precio nuevo: '}
                   {automaticos.sinPrecio.map(({ inversionId, motivo }) => {
                     const p = posiciones.find((x) => x.id === inversionId)
                     return p && `${nombreActivo(p)} (${MOTIVO[motivo]})`

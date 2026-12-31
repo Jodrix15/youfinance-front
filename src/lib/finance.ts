@@ -65,6 +65,7 @@ import type {
   RegisterRequest,
   ResumenDashboard,
   ResumenDeuda,
+  PrecioEncontrado,
   PreciosAutomaticos,
   RendimientoInversion,
   ResumenInversion,
@@ -202,6 +203,8 @@ export const financeApi = {
   clasificarInversion: (id: number, body: ClasificacionInversion) =>
     api.put<InversionResponse>(`/api/inversion/${id}/clasificacion`, body).then((r) => r.data),
   preciosAutomaticos: () => api.post<PreciosAutomaticos>('/api/inversion/precios-automaticos').then((r) => r.data),
+  precioEncontrado: (codigo: string) =>
+    api.get<PrecioEncontrado>('/api/inversion/precio-encontrado', { params: { codigo } }).then((r) => r.data),
   /** `anio` null = el total de todo. `cuentas`, como en las variaciones. */
   rendimientoInversion: (anio: number | null, cuentas: number[]) =>
     api

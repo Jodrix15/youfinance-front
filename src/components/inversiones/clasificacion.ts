@@ -40,8 +40,20 @@ export const SECTORES: Opcion<SectorInversion>[] = [
 /** Lo que se rellena en el formulario para lo que no es de ninguna zona o sector. */
 export const NO_TIENE = 'No tiene (oro, cripto…)'
 
+/**
+ * Las partes que se enseñan. Las fichas redondean y pueden sumar 99,8 o 100,3: entonces se reparten
+ * sobre 100 exacto. Si falta más, se quedan como están y el resto es «Sin indicar».
+ */
+export function sobre100<T extends string>(partes: Partial<Record<T, number>>): Partial<Record<T, number>> {
+  const l = Object.entries(partes) as [T, number][]
+  const suma = l.reduce((a, [, n]) => a + Number(n), 0)
+  if (suma < 99.5) return partes
+  return Object.fromEntries(l.map(([k, n]) => [k, (Number(n) * 100) / suma])) as Partial<Record<T, number>>
+}
+
 /** «Norteamérica 70 % y 2 más», de mayor a menor; null si no se ha indicado nada. */
-export function resumir<T extends string>(partes: Partial<Record<T, number>>, opciones: Opcion<T>[], pct: (n: number) => string) {
+export function resumir<T extends string>(escritas: Partial<Record<T, number>>, opciones: Opcion<T>[], pct: (n: number) => string) {
+  const partes = sobre100(escritas)
   const l = opciones.filter((o) => partes[o.value]).sort((a, b) => Number(partes[b.value]) - Number(partes[a.value]))
   if (!l.length) return null
   return { mayor: `${l[0].label} ${pct(Number(partes[l[0].value]))}`, mas: l.length - 1 }

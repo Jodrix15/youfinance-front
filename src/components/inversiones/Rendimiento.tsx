@@ -19,22 +19,47 @@ const ROJO = '#f85149'
 
 const nombreDe = (p: PeriodoRendimiento) => (p.mes ? `${MESES_LARGOS[p.mes - 1]} de ${p.anio}` : String(p.anio))
 export const tono = (n: number | null | undefined) => (n == null || n === 0 ? undefined : n > 0 ? s.sube : s.baja)
+const euros = (n: number) => <span className={tono(n)}>{conSigno(n, formatEur(n))}</span>
 
-export function EmpiezaHoy() {
+/** Lo que ya se sabe el primer día, sin esperar a tener historial. */
+export interface PrimerDia {
+  plusvalia: number
+  cobrado12m: number
+}
+
+export function EmpiezaHoy({ datos }: { datos?: PrimerDia }) {
   return (
-    <div className={s.vacio}>
-      <b>Empieza a contar hoy</b>
-      De antes no se sabe cuándo aportaste cada cantidad. Verás cifras a partir de mañana, cuando cambien los precios.
-    </div>
+    <>
+      <div className={s.vacio}>
+        <b>Empieza a contar hoy</b>
+        De antes no se sabe cuándo aportaste cada cantidad.{datos && ' Las primeras barras saldrán a partir de mañana, cuando cambien los precios.'}
+      </div>
+      {datos && (
+        <div className={s.desglose}>
+          <div>
+            <Linea nombre="Ganancia de lo que tienes">{euros(datos.plusvalia)}</Linea>
+            <Linea nombre="Dividendos e intereses, 12 meses" nota="De los ingresos que ya apuntas">{euros(datos.cobrado12m)}</Linea>
+          </div>
+          <div>
+            <Linea nombre="Ganancia de lo vendido" nota="Desde hoy">—</Linea>
+            <Linea nombre="Comisiones e impuestos" nota="Desde hoy, si los apuntas">—</Linea>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
 /** Cuánto se ha ganado, por años o por meses, y de dónde sale. `anio` null = desde el principio. */
-export default function Rendimiento({ datos, anio, calor }: { datos: RendimientoInversion; anio: number | null; calor: boolean }) {
+export default function Rendimiento({ datos, primerDia, anio, calor }: {
+  datos: RendimientoInversion
+  primerDia: PrimerDia
+  anio: number | null
+  calor: boolean
+}) {
   if (!datos.desde) return <div className={s.vacio}>Todavía no hay posiciones de las que calcular el rendimiento.</div>
-  if (datos.desde >= hoyISO()) return <EmpiezaHoy />
+  if (datos.desde >= hoyISO()) return <EmpiezaHoy datos={primerDia} />
   const t = datos.total
-  const euros = (n: number) => <span className={tono(n)}>{conSigno(n, formatEur(n))}</span>
   const tanto = (n: number | null) => (n == null ? '—' : <span className={tono(n)}>{conSigno(n, formatPct(n))}</span>)
   const meses = anio == null ? datos.meses : datos.meses.filter((m) => m.anio === anio)
   return (

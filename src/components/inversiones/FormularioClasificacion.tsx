@@ -13,10 +13,13 @@ type Partes = Record<string, string>
 
 const alFormulario = (partes: Partial<Record<string, number>>): Partes =>
   Object.fromEntries(Object.entries(partes).map(([k, v]) => [k, String(Number(v))]))
-/** null si algo no es un número de 0 a 100 o si suman más de 100. */
+/** Las fichas de los fondos redondean y pueden pasarse un poco. El back pone el mismo tope. */
+const SUMA_MAXIMA = 105
+
+/** null si algo no es un número de 0 a 100 o si suman demasiado. */
 function leer(partes: Partes) {
   const l = Object.entries(partes).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, num(v)] as const)
-  if (l.some(([, v]) => !(v >= 0 && v <= 100)) || l.reduce((a, [, v]) => a + v, 0) > 100.001) return null
+  if (l.some(([, v]) => !(v >= 0 && v <= 100)) || l.reduce((a, [, v]) => a + v, 0) > SUMA_MAXIMA + 0.001) return null
   return Object.fromEntries(l.filter(([, v]) => v > 0))
 }
 
@@ -37,7 +40,7 @@ export default function FormularioClasificacion({ formId, posicion: p, onGuardad
     e.preventDefault()
     const [z, sec] = [leer(zonas), leer(sectores)]
     const mal = !z ? 'zonas' : !sec ? 'sectores' : null
-    if (mal) return setFallo({ campo: mal, texto: 'Pon porcentajes de 0 a 100 que sumen, como mucho, 100.' })
+    if (mal) return setFallo({ campo: mal, texto: 'Pon porcentajes de 0 a 100 que sumen 100.' })
     onGuardando(true)
     try {
       const nueva = await clasificar.mutateAsync({ id: p.id, divisa: divisa || null, zonas: z!, sectores: sec! })

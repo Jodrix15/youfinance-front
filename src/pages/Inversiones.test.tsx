@@ -19,7 +19,7 @@ vi.mock('@/lib/finance', () => ({
 }))
 const api = vi.mocked(financeApi)
 
-const base = { categoriaId: 5, categoriaNombre: 'Fondos', categoriaColor: null, codigo: null, precioFecha: null, precioMedio: null, porcentajePlusvalia: 20, noCotiza: false, divisa: null, zonas: {}, sectores: {} }
+const base = { categoriaId: 5, categoriaNombre: 'Fondos', categoriaColor: null, codigo: null, precioFecha: null, precioAutomatico: false, precioMedio: null, porcentajePlusvalia: 20, noCotiza: false, divisa: null, zonas: {}, sectores: {} }
 const mundo = { ...base, id: 7, nombre: 'Mundo', cuentaId: 3, cuentaNombre: 'Broker', capitalAportado: 100, capitalTotal: 150, plusvalia: 50, cantidad: 10, precio: 15 } as InversionResponse
 const oro = { ...base, id: 8, nombre: 'Oro', cuentaId: 4, cuentaNombre: 'Caja', capitalAportado: 100, capitalTotal: 120, plusvalia: 20, cantidad: null, precio: null } as InversionResponse
 const cuenta = { plataforma: null, cuentaVinculadaId: null, color: null, capitalAportado: 100, plusvalia: 50, porcentajePlusvalia: 50, rendimientos12m: 0 }
@@ -146,10 +146,10 @@ it('avisa antes de perder lo escrito', async () => {
   renderApp(<Inversiones />)
   await abrir(/^Mundo/)
   await user.click(within(panel()).getByRole('button', { name: 'Editar' }))
-  await user.type(screen.getByLabelText('Activo'), 'x')
+  await user.type(screen.getByLabelText('Nombre'), 'x')
   await user.click(within(panel()).getByRole('button', { name: 'Cancelar' }))
   await user.click(await screen.findByRole('button', { name: 'Seguir editando' }))
-  expect(screen.getByLabelText('Activo')).toHaveValue('Mundox')
+  expect(screen.getByLabelText('Nombre')).toHaveValue('Mundox')
 })
 
 it('el filtro de cuentas cambia el resumen y la tabla', async () => {
@@ -187,7 +187,7 @@ const elegir = async (user: ReturnType<typeof userEvent.setup>, menu: RegExp, op
   await user.click(screen.getByRole('button', { name: opcion }))
 }
 
-it('guarda divisa, zona y sector, y no deja pasar de 100 %', async () => {
+it('guarda divisa, zona y sector, y solo admite lo que se pasa por redondeo', async () => {
   api.clasificarInversion.mockResolvedValue({ ...mundo, divisa: 'USD', zonas: { EUROPA: 100 } })
   const user = userEvent.setup()
   renderApp(<Inversiones />)
@@ -196,14 +196,14 @@ it('guarda divisa, zona y sector, y no deja pasar de 100 %', async () => {
   await user.type(screen.getByLabelText('Norteamérica'), '70')
   await user.type(screen.getByLabelText('Europa'), '40')
   await user.click(within(panel()).getByRole('button', { name: 'Guardar' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('como mucho, 100')
+  expect(await screen.findByRole('alert')).toHaveTextContent('que sumen 100')
   expect(api.clasificarInversion).not.toHaveBeenCalled()
 
   await user.clear(screen.getByLabelText('Europa'))
-  await user.type(screen.getByLabelText('Europa'), '12.5')
+  await user.type(screen.getByLabelText('Europa'), '30.3')
   await user.click(within(panel()).getByRole('button', { name: 'Guardar' }))
   await waitFor(() => expect(api.clasificarInversion).toHaveBeenCalledWith(7, {
-    divisa: null, zonas: { NORTEAMERICA: 70, EUROPA: 12.5 }, sectores: {},
+    divisa: null, zonas: { NORTEAMERICA: 70, EUROPA: 30.3 }, sectores: {},
   }))
   expect(await screen.findByText('Detalle de la posición')).toBeInTheDocument()
 })
@@ -252,6 +252,9 @@ it('el primer día no enseña ceros', async () => {
   await elegir(user, /^Gráfico/, /^Rendimiento/)
   expect(await screen.findByText('Empieza a contar hoy')).toBeInTheDocument()
   expect(screen.queryByText('Total ganado')).not.toBeInTheDocument()
+  // Lo que ya se sabe sí sale; lo que no, «—».
+  expect(screen.getByText('Ganancia de lo que tienes').nextSibling).toHaveTextContent(/^\+70,00/)
+  expect(screen.getByText('Ganancia de lo vendido').nextSibling).toHaveTextContent(/^—/)
 })
 
 it('dice a qué posiciones no les llega el precio, y nada si no está activado', async () => {
@@ -267,5 +270,50 @@ it('dice a qué posiciones no les llega el precio, y nada si no está activado',
   api.preciosAutomaticos.mockResolvedValue({ activo: false, actualizadas: 0, disponible: true, sinPrecio: [] })
   renderApp(<Inversiones />)
   expect(await screen.findByRole('button', { name: /^Mundo/ })).toBeInTheDocument()
-  expect(screen.queryByText(/Con el precio a mano/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Sin precio nuevo/)).not.toBeInTheDocument()
+})
+
+it('el panel dice si el precio es automático o a mano', async () => {
+  api.inversiones.mockResolvedValue([{ ...mundo, precioFecha: '2026-01-05', precioAutomatico: true }, { ...mundo, id: 9, nombre: 'Letras', precioFecha: '2026-01-01' }])
+  renderApp(<Inversiones />)
+  await abrir(/^Mundo/)
+  expect(within(panel()).getByText(/^Automático · cierre del 5 ene/)).toBeInTheDocument()
+  await abrir(/^Letras/)
+  expect(within(panel()).getByText(/^A mano · 1 ene/)).toBeInTheDocument()
+})
+
+it('con precio automático enseña el que encuentra y guarda sin mandarlo', async () => {
+  api.preciosAutomaticos.mockResolvedValue({ activo: true, actualizadas: 0, disponible: true, sinPrecio: [] })
+  api.precioEncontrado.mockImplementation(async (c: string) => (c === 'IE00EJEMPL12'
+    ? { precio: 12, fecha: '2026-01-05', motivo: null } : { precio: null, fecha: null, motivo: 'NO_ENCONTRADO' }))
+  api.actualizarInversion.mockResolvedValue({ ...oro, cantidad: 9, precio: 12, precioAutomatico: true })
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Oro/)
+  await user.click(within(panel()).getByRole('button', { name: 'Añadir cantidad' }))
+  await user.click(await screen.findByRole('button', { name: /^Cómo se valora/ }))
+  await user.click(screen.getByRole('option', { name: 'Precio automático' }))
+  expect(screen.queryByLabelText('Precio de una unidad')).not.toBeInTheDocument()
+  await user.type(screen.getByLabelText('ISIN'), 'IE00EJEMPL99')
+  expect(await screen.findByText(/No hay precio para ese código/)).toBeInTheDocument()
+  await user.clear(screen.getByLabelText('ISIN'))
+  await user.type(screen.getByLabelText('ISIN'), 'ie00ejempl12')
+  expect(await screen.findByText(/Precio encontrado/)).toHaveTextContent(/12,00.*Cierre del 5 ene/)
+  expect(screen.getByText(/son unas 10\. Pon la que diga tu bróker/)).toBeInTheDocument()
+  // Solo se pregunta por códigos completos.
+  expect(api.precioEncontrado.mock.calls.map(([c]) => c)).toEqual(['IE00EJEMPL99', 'IE00EJEMPL12'])
+  await user.type(screen.getByLabelText('Cantidad'), '9')
+  await user.click(within(panel()).getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(api.actualizarInversion).toHaveBeenCalledWith(8, { codigo: 'IE00EJEMPL12', cantidad: 9, precioAutomatico: true }))
+})
+
+it('sin precios automáticos no se ofrecen', async () => {
+  api.preciosAutomaticos.mockResolvedValue({ activo: false, actualizadas: 0, disponible: true, sinPrecio: [] })
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Mundo/)
+  await user.click(within(panel()).getByRole('button', { name: 'Editar' }))
+  await user.click(screen.getByRole('button', { name: /^Cómo se valora/ }))
+  expect(screen.getByRole('option', { name: 'Precio a mano' })).toBeInTheDocument()
+  expect(screen.queryByRole('option', { name: 'Precio automático' })).not.toBeInTheDocument()
 })

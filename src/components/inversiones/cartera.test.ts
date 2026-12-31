@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CuentaInversionResponse, InversionResponse } from '@/types/api'
 import { agrupar, agruparReparto, cuentasDe, faltaCantidad, filasDe, totales } from './cartera'
+import { resumir, ZONAS } from './clasificacion'
 
 const cuentas = [{ id: 1, nombre: 'Bróker', efectivo: 50.1 }, { id: 2, nombre: 'P2P', efectivo: 0 }] as CuentaInversionResponse[]
 const pos = (id: number, cuentaId: number | null, categoriaId: number, capitalAportado: number, capitalTotal: number, e = {}) =>
@@ -38,6 +39,17 @@ describe('cartera', () => {
     expect(grupos.map((g) => [g.nombre, g.valor, g.aportado])).toEqual([
       ['Emergentes', 100, 50], ['Sin zona', 50.1, 0], ['Europa', 50, 25], ['Sin indicar', 60, 35],
     ])
+  })
+
+  it('los redondeos de la ficha se reparten sobre 100: ni sobra valor ni sale «Sin indicar»', () => {
+    for (const zonas of [{ EUROPA: 60.2, EMERGENTES: 40.1 }, { EUROPA: 59.8, EMERGENTES: 40 }]) {
+      const p = [pos(1, 1, 7, 100, 200, { zonas })]
+      const g = agruparReparto(filasDe(cuentasDe(cuentas, p), p), 'zona').filter((x) => x.clave !== 'NINGUNA')
+      expect(g.map((x) => x.nombre)).toEqual(['Europa', 'Emergentes'])
+      expect(g.reduce((a, x) => a + x.valor, 0)).toBeCloseTo(200, 2)
+    }
+    expect(resumir({ EUROPA: 100, EMERGENTES: 3 }, ZONAS, (n) => n.toFixed(1))!.mayor).toBe('Europa 97.1')
+    expect(resumir({ EUROPA: 70 }, ZONAS, String)!.mayor).toBe('Europa 70')
   })
 
   it('el efectivo está en la divisa de la app', () => {
