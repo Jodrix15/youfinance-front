@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router-dom'
+import { financeApi } from '@/lib/finance'
+import { MESES_LARGOS, mayuscula } from '@/lib/recurrentes'
+import { renderApp } from '@/test/render'
+import Recurrentes from './Recurrentes'
+
+vi.mock('@/lib/finance', () => ({
+  authApi: {},
+  userApi: {},
+  financeApi: {
+    recurrentes: vi.fn(),
+    categorias: vi.fn(),
+    crearCategoria: vi.fn(),
+    crearRecurrente: vi.fn(),
+    actualizarRecurrente: vi.fn(),
+    nuevoPrecioRecurrente: vi.fn(),
+    removeRecurrente: vi.fn(),
+  },
+}))
+vi.mock('react-chartjs-2', () => ({ Line: () => null }))
+vi.mock('@/context/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }))
+const api = vi.mocked(financeApi)
+
+// Alta hace dos años: así todos los meses del año en curso tienen pagos.
+const anio = new Date().getFullYear()
+const alta = `${anio - 2}-11-14`
+const base = {
+  active: true, frecuencia: 'MENSUAL', tipoImporte: 'FIJO', tipoPago: 'RECURRENTE', categoriaId: 1, categoriaNombre: 'Casa',
+  fechaPrimerPago: alta, fechaFin: null, fechaProximoPago: `${anio + 1}-11-14`,
+  periodos: [{ id: 1, fechaInicio: alta, fechaFin: null, fechaUltimoPago: null }],
+}
+const con = (importe: number) => ({ importeActual: importe, historial: [{ id: 1, importe, fechaVariacionImporte: alta }] })
+const alquiler = { ...base, ...con(700), id: 1, nombre: 'Alquiler' }
+const seguro = { ...base, ...con(380), id: 2, nombre: 'Seguro del coche', frecuencia: 'ANUAL' }
+const luz = { ...base, ...con(60), id: 3, nombre: 'Luz', tipoImporte: 'VARIABLE' }
+const musica = { ...base, ...con(11), id: 4, nombre: 'Música', tipoPago: 'SUSCRIPCION' }
+
+function abrir(ruta: string) {
+  const user = userEvent.setup()
+  renderApp(
+    <Routes>
+      <Route path="/recurrentes/:vista?" element={<Recurrentes />} />
+    </Routes>,
+    ruta,
+  )
+  return user
+}
+
+beforeEach(() => {
+  Object.values(api).forEach((f) => f.mockReset())
+  api.recurrentes.mockResolvedValue([alquiler, seguro, luz, musica] as never)
+  api.categorias.mockResolvedValue([{ id: 1, nombre: 'Casa', tipo: 'GASTO', origenIngreso: null, color: null }] as never)
+  api.crearRecurrente.mockResolvedValue({} as never)
+  api.actualizarRecurrente.mockResolvedValue({} as never)
+  api.nuevoPrecioRecurrente.mockResolvedValue({} as never)
+  api.removeRecurrente.mockResolvedValue(undefined as never)
+})
+
+describe('pestañas', () => {
+  it('salen en el orden pedido y cada una enseña lo suyo', async () => {
+    const user = abrir('/recurrentes')
+    expect(await screen.findByRole('button', { name: /Alquiler/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Música/ })).toBeNull()
+    expect(within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Recurrentes', 'Suscripciones', 'Calendario',
+    ])
+    await user.click(screen.getByRole('link', { name: 'Suscripciones' }))
+    expect(screen.getByRole('button', { name: /Música/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Alquiler/ })).toBeNull()
+  })
+})
+
+describe('calendario', () => {
+  it('enseña los anuales en su mes, sin abrir nada, y no los mensuales', async () => {
+    abrir('/recurrentes/calendario')
+    const nov = await screen.findByRole('region', { name: `Noviembre ${anio}` })
+    expect(within(nov).getByRole('button', { name: /Seguro del coche/ })).toBeInTheDocument()
+    expect(nov).not.toHaveTextContent('Alquiler')
+    expect(nov).toHaveTextContent('3 mensuales (1 por apuntar)')
+    expect(screen.getAllByText('Seguro del coche')).toHaveLength(1)
+  })
+
+  it('al pulsar un mes abre una ventana con todos sus pagos', async () => {
+    const user = abrir('/recurrentes/calendario')
+    await user.click(await screen.findByRole('button', { name: 'Ver los pagos de noviembre' }))
+    const v = screen.getByRole('dialog', { name: 'Pagos del mes' })
+    for (const nombre of ['Seguro del coche', 'Alquiler', 'Música']) expect(v).toHaveTextContent(nombre)
+    expect(v).toHaveTextContent('Sin contar 1 por apuntar')
+    expect(v).toHaveTextContent(/1\.?091,00/)
+  })
+
+  it('desde el mes se abre la ficha, y al cerrarla se vuelve al mismo mes', async () => {
+    const user = abrir('/recurrentes/calendario')
+    await user.click(await screen.findByRole('button', { name: 'Ver los pagos de noviembre' }))
+    await user.click(screen.getByRole('button', { name: 'Mes siguiente' }))
+    expect(screen.getByText(`Diciembre ${anio}`)).toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Alquiler/ }))
+    expect(screen.getByRole('dialog', { name: 'Alquiler' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(within(screen.getByRole('dialog')).getByText(`Diciembre ${anio}`)).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('filtra por tipo y por anuales', async () => {
+    const user = abrir('/recurrentes/calendario')
+    const nov = await screen.findByRole('region', { name: `Noviembre ${anio}` })
+    await user.click(screen.getByRole('checkbox', { name: 'Solo anuales' }))
+    expect(nov).not.toHaveTextContent('mensuales')
+    await user.click(screen.getByRole('checkbox', { name: 'Solo anuales' }))
+    await user.click(screen.getByRole('button', { name: 'Suscripciones' }))
+    expect(nov).toHaveTextContent('1 mensual')
+    expect(nov).not.toHaveTextContent('Seguro')
+  })
+
+  it('la vista de un mes enseña cada pago en su día', async () => {
+    const user = abrir('/recurrentes/calendario')
+    await user.click(await screen.findByRole('button', { name: 'Un mes' }))
+    expect(screen.getByText(`${mayuscula(MESES_LARGOS[new Date().getMonth()])} ${anio}`)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Alquiler, 700/ }))
+    expect(screen.getByRole('dialog', { name: 'Alquiler' })).toBeInTheDocument()
+  })
+})
+
+describe('fichas y formularios', () => {
+  it('un cambio de precio se guarda con su fecha y vuelve a la ficha', async () => {
+    const user = abrir('/recurrentes')
+    await user.click(await screen.findByRole('button', { name: /Alquiler/ }))
+    await user.click(screen.getByRole('button', { name: 'Nuevo precio' }))
+    const v = screen.getByRole('dialog', { name: 'Nuevo precio · Alquiler' })
+    await user.type(within(v).getAllByRole('spinbutton')[0], '720')
+    await user.click(within(v).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(api.nuevoPrecioRecurrente).toHaveBeenCalledWith(1, expect.objectContaining({ importe: 720 })))
+    expect(await screen.findByRole('dialog', { name: 'Alquiler' })).toBeInTheDocument()
+  })
+
+  it('un variable apunta el importe del mes con el día de cobro', async () => {
+    const user = abrir('/recurrentes')
+    await user.click(await screen.findByRole('button', { name: /Luz/ }))
+    await user.click(screen.getByRole('button', { name: 'Importe del mes' }))
+    const v = screen.getByRole('dialog', { name: 'Importe del mes · Luz' })
+    await user.type(within(v).getByRole('spinbutton'), '48.2')
+    await user.click(within(v).getByRole('button', { name: 'Guardar' }))
+    const mes = String(new Date().getMonth() + 1).padStart(2, '0')
+    await waitFor(() =>
+      expect(api.nuevoPrecioRecurrente).toHaveBeenCalledWith(3, { importe: 48.2, fechaVariacionImporte: `${anio}-${mes}-14` }),
+    )
+  })
+
+  it('editar sin tocar el precio no manda ningún precio', async () => {
+    const user = abrir('/recurrentes/suscripciones')
+    await user.click(await screen.findByRole('button', { name: /Música/ }))
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    const nombre = screen.getByLabelText('Nombre')
+    await user.clear(nombre)
+    await user.type(nombre, 'Radio')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(api.actualizarRecurrente).toHaveBeenCalled())
+    const [id, cuerpo] = api.actualizarRecurrente.mock.calls[0]
+    expect(id).toBe(4)
+    expect(cuerpo).toMatchObject({ nombre: 'Radio', tipoPago: 'SUSCRIPCION', tipoImporte: 'FIJO', active: true })
+    expect(cuerpo.importeInicial).toBeUndefined()
+  })
+
+  it('desde Suscripciones se añade una suscripción', async () => {
+    const user = abrir('/recurrentes/suscripciones')
+    await user.click(await screen.findByRole('button', { name: '+ Añadir suscripción' }))
+    const v = screen.getByRole('dialog', { name: 'Nueva suscripción' })
+    await user.click(within(v).getByRole('button', { name: 'Añadir' }))
+    expect(v).toHaveTextContent('Indica el nombre.')
+    expect(api.crearRecurrente).not.toHaveBeenCalled()
+  })
+
+  it('el interruptor da de baja sin abrir la ficha', async () => {
+    const user = abrir('/recurrentes')
+    await user.click(await screen.findByLabelText('Alquiler: activo'))
+    await waitFor(() => expect(api.actualizarRecurrente).toHaveBeenCalledWith(1, expect.objectContaining({ active: false })))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('eliminar pide confirmación', async () => {
+    const user = abrir('/recurrentes')
+    await user.click(await screen.findByRole('button', { name: /Alquiler/ }))
+    await user.click(screen.getByRole('button', { name: 'Eliminar' }))
+    expect(api.removeRecurrente).not.toHaveBeenCalled()
+    // La ficha sigue debajo: la confirmación es la última ventana abierta.
+    expect(await screen.findByText('Eliminar Alquiler')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar' }).at(-1)!)
+    await waitFor(() => expect(api.removeRecurrente).toHaveBeenCalledWith(1))
+  })
+})

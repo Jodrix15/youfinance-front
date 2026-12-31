@@ -21,6 +21,7 @@ const ca = {
     ingresos: 'Ingressos',
     recurrentes: 'Recurrents',
     suscripciones: 'Subscripcions',
+    calendario: 'Calendari',
     deudas: 'Deutes',
     inversiones: 'Inversions',
     presupuestos: 'Pressupostos',

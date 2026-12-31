@@ -39,11 +39,7 @@ export default function AppShell() {
     },
     '/recurrentes': {
       title: t('nav.recurrentes'),
-      subtitle: 'Tus gastos fijos mensuales y anuales',
-    },
-    '/suscripciones': {
-      title: t('nav.suscripciones'),
-      subtitle: 'Controla tus suscripciones activas y cuánto te cuestan al mes',
+      subtitle: 'Lo que pagas cada mes y cada año, y cuándo te toca',
     },
     '/deudas': {
       title: t('nav.deudas'),
@@ -62,7 +58,8 @@ export default function AppShell() {
       subtitle: 'Gestiona tu perfil y la configuración de la cuenta',
     },
   }
-  const meta = pageMeta[pathname]
+  // Las pestañas de Recurrentes tienen dirección propia, pero comparten encabezado.
+  const meta = pageMeta[pathname.replace(/^(\/recurrentes)\/.*/, '$1')]
 
   // Evalúa logros al entrar y avisa con un toast de los recién desbloqueados.
   const { data: logros } = useLogros()
@@ -105,14 +102,6 @@ export default function AppShell() {
       // Resúmenes / KPIs
       { queryKey: ['deudaResumen'], queryFn: financeApi.deudaResumen },
       { queryKey: ['inversionResumen'], queryFn: financeApi.inversionResumen },
-      {
-        queryKey: ['recurrenteResumen', 'RECURRENTE'],
-        queryFn: () => financeApi.recurrenteResumen('RECURRENTE'),
-      },
-      {
-        queryKey: ['recurrenteResumen', 'SUSCRIPCION'],
-        queryFn: () => financeApi.recurrenteResumen('SUSCRIPCION'),
-      },
       {
         queryKey: ['cuentaResumen', anio, mes],
         queryFn: () => financeApi.cuentaResumen({ anio, mes }),

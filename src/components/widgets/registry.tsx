@@ -58,7 +58,7 @@ export const WIDGETS: WidgetDef[] = [
     title: 'Flujo de caja',
     component: FlujoCajaWidget,
     default: { x: 0, y: 12, w: 9, h: 8, minW: 4, minH: 6 },
-    mobileHeight: 300,
+    mobileHeight: 400,
     mobileOrder: 4,
   },
   {

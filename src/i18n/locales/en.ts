@@ -21,6 +21,7 @@ const en = {
     ingresos: 'Income',
     recurrentes: 'Recurring',
     suscripciones: 'Subscriptions',
+    calendario: 'Calendar',
     deudas: 'Debts',
     inversiones: 'Investments',
     presupuestos: 'Budgets',

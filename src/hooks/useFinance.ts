@@ -28,7 +28,6 @@ import type {
   NuevoPrecioRequest,
   PagoDeudaDTO,
   PresupuestoDTO,
-  TipoPago,
   TransaccionDTO,
 } from '@/types/api'
 
@@ -167,14 +166,6 @@ export function useInversionTotales() {
 // Resumen de deudas (KPIs) calculado en el backend.
 export function useResumenDeuda() {
   return useQuery({ queryKey: ['deudaResumen'], queryFn: financeApi.deudaResumen })
-}
-
-// Resumen de recurrentes/suscripciones (según tipoPago) calculado en el backend.
-export function useResumenRecurrente(tipo: TipoPago) {
-  return useQuery({
-    queryKey: ['recurrenteResumen', tipo],
-    queryFn: () => financeApi.recurrenteResumen(tipo),
-  })
 }
 
 // Resumen de cuentas + agregados de movimientos del periodo, calculado en el backend.
@@ -649,7 +640,6 @@ export function useCrearRecurrente() {
     mutationFn: (body: CrearGasto) => financeApi.crearRecurrente(body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
-      qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
       invalidarPatrimonio(qc)
     },
   })
@@ -662,7 +652,6 @@ export function useActualizarRecurrente() {
       financeApi.actualizarRecurrente(id, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
-      qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
       invalidarPatrimonio(qc)
     },
   })
@@ -675,7 +664,6 @@ export function useNuevoPrecioRecurrente() {
       financeApi.nuevoPrecioRecurrente(id, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
-      qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
       invalidarPatrimonio(qc)
     },
   })
@@ -700,7 +688,6 @@ export function useEliminarRecurrente() {
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['recurrentes'] })
-      qc.invalidateQueries({ queryKey: ['recurrenteResumen'] })
       invalidarPatrimonio(qc)
     },
   })

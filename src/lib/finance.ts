@@ -43,8 +43,6 @@ import type {
   ResumenDashboard,
   ResumenDeuda,
   ResumenInversion,
-  ResumenRecurrente,
-  TipoPago,
   TransaccionDTO,
   TransaccionResponse,
   UserProfile,
@@ -164,10 +162,6 @@ export const financeApi = {
     api.delete<void>(`/api/deuda/${id}`).then((r) => r.data),
   recurrentes: () =>
     api.get<GastoRecurrenteResponse[]>('/api/recurrente').then((r) => r.data),
-  recurrenteResumen: (tipo: TipoPago) =>
-    api
-      .get<ResumenRecurrente>('/api/recurrente/resumen', { params: { tipo } })
-      .then((r) => r.data),
   crearRecurrente: (body: CrearGasto) =>
     api.post<GastoRecurrenteResponse>('/api/recurrente', body).then((r) => r.data),
   actualizarRecurrente: (id: number, body: ActualizarGasto) =>

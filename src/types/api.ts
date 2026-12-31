@@ -213,16 +213,6 @@ export interface ResumenDeuda {
   numeroDeudas: number
 }
 
-export interface ResumenRecurrente {
-  gastoMensual: number
-  /** Desglose de gastoMensual por tipo de importe. */
-  gastoMensualFijo: number
-  gastoMensualVariable: number
-  gastoAnual: number
-  activos: number
-  total: number
-}
-
 export interface ResumenCuenta {
   totalCuentas: number
   ingresos: number

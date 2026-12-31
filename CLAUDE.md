@@ -16,7 +16,7 @@ React 18, TypeScript, Vite, React Query, axios, Chart.js e i18next.
 - `src/i18n/locales`: textos en `es`, `ca` y `en`. Una clave nueva va en los tres.
 
 ## Formularios
-Todos los de alta y edición van en modal, nunca inline. Referencia: `src/pages/Suscripciones.tsx`.
+Todos los de alta y edición van en modal, nunca inline. Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - Estado: `formOpen` y `editId` (`null` = alta).
 - `Modal` de `components/ui`, con `<form id={FORM_ID}>` en el cuerpo y Cancelar + Guardar en el footer; Guardar se enlaza con `form={FORM_ID}`.
 - Botón "+ Añadir X" a la derecha del título del bloque.

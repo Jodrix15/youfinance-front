@@ -21,6 +21,7 @@ const es = {
     ingresos: 'Ingresos',
     recurrentes: 'Recurrentes',
     suscripciones: 'Suscripciones',
+    calendario: 'Calendario',
     deudas: 'Deudas',
     inversiones: 'Inversiones',
     presupuestos: 'Presupuestos',

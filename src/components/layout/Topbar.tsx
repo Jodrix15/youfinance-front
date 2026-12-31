@@ -30,9 +30,6 @@ const ICONS = {
       <path d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5 5 0 0 0 8 3M3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9z" />
     </>
   ),
-  suscripciones: (
-    <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v1h14V4a1 1 0 0 0-1-1zm13 4H1v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1z" />
-  ),
   deudas: (
     <>
       <path d="M0 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm3 0a2 2 0 0 1-2 2v4a2 2 0 0 1 2 2h10a2 2 0 0 1 2-2V7a2 2 0 0 1-2-2z" />
@@ -95,7 +92,6 @@ const NAV = [
   { to: '/cuentas', key: 'cuentas', icon: ICONS.cuentas },
   { to: '/ingresos', key: 'ingresos', icon: ICONS.ingresos },
   { to: '/recurrentes', key: 'recurrentes', icon: ICONS.recurrentes },
-  { to: '/suscripciones', key: 'suscripciones', icon: ICONS.suscripciones },
   { to: '/deudas', key: 'deudas', icon: ICONS.deudas },
   { to: '/inversiones', key: 'inversiones', icon: ICONS.inversiones },
   { to: '/presupuestos', key: 'presupuestos', icon: ICONS.presupuestos },
