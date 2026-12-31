@@ -80,4 +80,4 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - No edites `dist/` ni los `vite.config.ts.timestamp-*.mjs`: se generan solos.
 
 ## Documentación
-- `MEJORAS.md` es la lista de pendientes, con puntos ya hechos. Contrástala con el código.
+- La lista de pendientes no está en el repo: es `D:\01_Proyectos\YouFinance\MEJORAS.md`, en local. Contrástala con el código.
