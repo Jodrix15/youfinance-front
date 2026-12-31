@@ -372,6 +372,8 @@ export interface InversionDTO {
   cuentaId?: number | null
   /** Descontar el capital aportado del efectivo de la cuenta. */
   desdeEfectivo?: boolean
+  /** Día de la aportación si sale del efectivo; sin ella, hoy. */
+  fecha?: string
 }
 
 export interface ActualizarInversionDTO {
@@ -379,6 +381,8 @@ export interface ActualizarInversionDTO {
   valorActual?: number
   /** Descontar la aportación del efectivo de la cuenta de la posición. */
   desdeEfectivo?: boolean
+  /** Día de la aportación si sale del efectivo; sin ella, hoy. */
+  fecha?: string
   /** Nuevo nombre del activo; vacío lo quita. */
   nombre?: string
 }

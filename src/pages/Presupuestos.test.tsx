@@ -1,0 +1,60 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import Presupuestos from '@/pages/Presupuestos'
+import { financeApi } from '@/lib/finance'
+import { renderApp } from '@/test/render'
+
+vi.mock('@/lib/finance', () => ({
+  authApi: {},
+  userApi: {},
+  financeApi: {
+    presupuestos: vi.fn(),
+    categorias: vi.fn(),
+    movimientos: vi.fn(),
+    gastosFijosMes: vi.fn(),
+  },
+}))
+const api = vi.mocked(financeApi)
+
+const presupuesto = (id: number, nombre: string, mes: number, descontarGastosFijos = true) => ({
+  id, nombre, periodo: 'MENSUAL', anio: 2026, mes, semana: null, cantidadBase: 2000,
+  descontarGastosFijos, totalPresupuestado: 0, partidas: [],
+})
+const texto = (el: HTMLElement) => (el.textContent ?? '').replace(/\s/g, ' ')
+const tarjeta = async (nombre: string) =>
+  (await screen.findByText(nombre)).parentElement!.parentElement!.parentElement!
+
+beforeEach(() => {
+  api.presupuestos.mockReset().mockResolvedValue([
+    presupuesto(1, 'Enero', 1),
+    presupuesto(2, 'Marzo', 3),
+    presupuesto(3, 'Sin fijos', 3, false),
+  ] as never)
+  api.categorias.mockReset().mockResolvedValue([])
+  api.movimientos.mockReset().mockResolvedValue([])
+  // En marzo se cobra además el seguro anual.
+  api.gastosFijosMes.mockReset().mockImplementation(async (_anio, mes) =>
+    ({ suscripciones: 0, recurrentes: 0, cuotasDeuda: 0, total: mes === 3 ? 900 : 600 }))
+})
+
+it('cada presupuesto resta los gastos fijos de su mes, los mismos del dashboard', async () => {
+  renderApp(<Presupuestos />)
+  const enero = await tarjeta('Enero')
+  const marzo = await tarjeta('Marzo')
+  await waitFor(() => expect(texto(enero)).toContain('Disponible1400,00 €'))
+  await waitFor(() => expect(texto(marzo)).toContain('Disponible1100,00 €'))
+  expect(texto(await tarjeta('Sin fijos'))).toContain('Disponible2000,00 €')
+  expect(api.gastosFijosMes).toHaveBeenCalledWith(2026, 1)
+  expect(api.gastosFijosMes).toHaveBeenCalledWith(2026, 3)
+})
+
+it('si no se conocen los gastos fijos no inventa el disponible', async () => {
+  api.gastosFijosMes.mockRejectedValue(new Error('sin red'))
+  renderApp(<Presupuestos />)
+  const enero = await tarjeta('Enero')
+  expect(within(enero).getAllByText('—')).toHaveLength(2)
+  await userEvent.click(screen.getByRole('button', { name: '+ Nuevo presupuesto' }))
+  const formulario = within(await screen.findByRole('dialog'))
+  expect(texto(formulario.getByText(/Disponible:/))).toBe('Disponible: —')
+})

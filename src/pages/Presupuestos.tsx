@@ -3,11 +3,10 @@ import {
   useActualizarPresupuesto,
   useCategorias,
   useCrearPresupuesto,
-  useDeudas,
   useEliminarPresupuesto,
+  useGastosFijosMes,
   useMovimientos,
   usePresupuestos,
-  useRecurrentes,
 } from '@/hooks/useFinance'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import Modal from '@/components/ui/Modal'
@@ -18,7 +17,6 @@ import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
-import { calcularGastosFijos } from '@/lib/gastosFijos'
 import { apiErrorMessage } from '@/lib/api'
 import type {
   Movimiento,
@@ -135,6 +133,18 @@ function gastoSemana(
     .reduce((a, m) => a + Math.abs(Number(m.importe || 0)), 0)
 }
 
+/**
+ * Gasto fijo que se cobra en ese mes, el mismo que enseña el dashboard: lo anual
+ * cuenta entero en su mes. NaN mientras no se sabe, para no dar un disponible falso.
+ */
+function useGastoFijo(anio: number, mes: number): number {
+  const { data, isPlaceholderData } = useGastosFijosMes(anio, mes)
+  return data && !isPlaceholderData ? Number(data.total) : NaN
+}
+
+/** Importe, o un guion si depende de un dato que aún no ha llegado. */
+const eur = (n: number) => formatEur(Number.isNaN(n) ? null : n, true)
+
 function disponibleDe(p: PresupuestoResponse, gfTotal: number): number {
   if (!p.descontarGastosFijos) return p.cantidadBase
   // En un presupuesto semanal se descuenta la parte proporcional de gastos fijos
@@ -174,18 +184,16 @@ const nuevaFila = (tipo: 'categoria' | 'libre', nombre = '', importe = ''): Part
 function BudgetCard({
   p,
   movimientos,
-  gfTotal,
   onEdit,
   onDelete,
 }: {
   p: PresupuestoResponse
   movimientos: Movimiento[]
-  gfTotal: number
   onEdit: (p: PresupuestoResponse) => void
   onDelete: (p: PresupuestoResponse) => void
 }) {
   const [vista, setVista] = useState<'partidas' | 'semanas'>('partidas')
-  const disponible = disponibleDe(p, gfTotal)
+  const disponible = disponibleDe(p, useGastoFijo(p.anio, p.mes))
   const sinAsignar = disponible - p.totalPresupuestado
   const semanas = semanasEnMes(p.anio, p.mes)
   const catIds = p.partidas.map((pa) => pa.categoriaId).filter((c): c is number => c != null)
@@ -220,7 +228,7 @@ function BudgetCard({
       <div className={s.figures}>
         <div className={s.figure}>
           <div className={s.figureLabel}>Disponible</div>
-          <div className={s.figureValue}>{formatEur(disponible, true)}</div>
+          <div className={s.figureValue}>{eur(disponible)}</div>
         </div>
         <div className={s.figure}>
           <div className={s.figureLabel}>Asignado</div>
@@ -229,7 +237,7 @@ function BudgetCard({
         <div className={s.figure}>
           <div className={s.figureLabel}>Sin asignar</div>
           <div className={`${s.figureValue} ${sinAsignar < 0 ? s.figureNeg : s.figurePos}`}>
-            {formatEur(sinAsignar, true)}
+            {eur(sinAsignar)}
           </div>
         </div>
       </div>
@@ -310,7 +318,7 @@ function BudgetCard({
                       (días {tramo.inicio}–{tramo.fin})
                     </span>
                   </td>
-                  <td>{formatEur(objetivo, true)}</td>
+                  <td>{eur(objetivo)}</td>
                   <td style={{ color: gastado > objetivo ? 'var(--down)' : 'var(--tx1)' }}>
                     {formatEur(gastado, true)}
                   </td>
@@ -328,17 +336,12 @@ export default function Presupuestos() {
   const presupuestos = usePresupuestos()
   const categorias = useCategorias()
   const movimientos = useMovimientos()
-  const rec = useRecurrentes()
-  const deu = useDeudas()
   const crear = useCrearPresupuesto()
   const actualizar = useActualizarPresupuesto()
   const eliminar = useEliminarPresupuesto()
   const confirm = useConfirm()
 
-  const gfTotal = useMemo(
-    () => calcularGastosFijos(rec.data, deu.data).total,
-    [rec.data, deu.data],
-  )
+  const gfActual = useGastoFijo(NOW.getFullYear(), NOW.getMonth() + 1)
   const catOptions = useMemo(
     () =>
       (categorias.data ?? [])
@@ -364,6 +367,7 @@ export default function Presupuestos() {
   const anioN = Number(anio)
   const mesN = Number(mes)
   const semanas = semanasEnMes(anioN, mesN)
+  const gfTotal = useGastoFijo(anioN, mesN)
   const share =
     periodo === 'SEMANAL' ? gfTotal * fraccionSemana(Number(semana), anioN, mesN) : gfTotal
   const disponibleForm = num(base) - (descontar ? share : 0)
@@ -397,6 +401,10 @@ export default function Presupuestos() {
   function aplicarPlantilla(value: string) {
     setPlantilla(value)
     if (value === 'regla') {
+      if (Number.isNaN(disponibleForm)) {
+        setPlantilla('personalizado')
+        return setErr('Aún no se conocen los gastos fijos de ese mes. Prueba otra vez en un momento.')
+      }
       const d = Math.max(0, disponibleForm)
       setPartidas([
         nuevaFila('libre', 'Necesidades (50%)', String(round2(d * 0.5))),
@@ -501,7 +509,7 @@ export default function Presupuestos() {
   }
 
   const cargando =
-    presupuestos.isLoading || categorias.isLoading || rec.isLoading || deu.isLoading
+    presupuestos.isLoading || categorias.isLoading
 
   return (
     <div>
@@ -511,9 +519,9 @@ export default function Presupuestos() {
         </div>
         <div className={s.bannerText}>
           Gastos fijos de <strong>{MESES[NOW.getMonth()]}</strong>:{' '}
-          <strong>{formatEur(gfTotal, true)}</strong> (suscripciones + recurrentes
-          mensuales + cuotas de deuda). En los presupuestos que descuentan gastos
-          fijos, el disponible = cantidad introducida − esta cifra.
+          <strong>{eur(gfActual)}</strong> (suscripciones + recurrentes + cuotas
+          de deuda que se cobran este mes). Cada presupuesto que descuenta gastos
+          fijos resta los de su propio mes.
         </div>
       </div>
 
@@ -553,7 +561,6 @@ export default function Presupuestos() {
               key={p.id}
               p={p}
               movimientos={movimientos.data ?? []}
-              gfTotal={gfTotal}
               onEdit={startEdit}
               onDelete={onDelete}
             />
@@ -735,10 +742,10 @@ export default function Presupuestos() {
           </div>
 
           <div className={s.summaryBar}>
-            <span>Disponible: <b>{formatEur(disponibleForm, true)}</b></span>
+            <span>Disponible: <b>{eur(disponibleForm)}</b></span>
             <span>Asignado: <b>{formatEur(asignado, true)}</b></span>
             <span className={sinAsignar < 0 ? s.neg : ''}>
-              Sin asignar: <b>{formatEur(sinAsignar, true)}</b>
+              Sin asignar: <b>{eur(sinAsignar)}</b>
             </span>
           </div>
 

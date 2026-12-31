@@ -210,7 +210,7 @@ export default function Deudas() {
                       </div>
                     </div>
                     {d.interes != null && (
-                      <span className={s.badge}>{formatPct(d.interes)} TAE</span>
+                      <span className={s.badge}>{formatPct(d.interes)} de interés total</span>
                     )}
                   </div>
                   <div className={s.debtAmount}>{formatEur(d.cantidadPendiente)}</div>

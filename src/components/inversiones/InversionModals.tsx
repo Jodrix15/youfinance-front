@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import Modal from '@/components/ui/Modal'
 import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
@@ -14,6 +14,7 @@ import {
 } from '@/hooks/useFinance'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import { notifyError, notifyOk } from '@/lib/notify'
+import { hoyISO } from '@/lib/fecha'
 import { formatEur } from '@/lib/format'
 import type { InversionResponse } from '@/types/api'
 import { SIN_CUENTA, nombreActivo, num } from './common'
@@ -46,25 +47,52 @@ function DesdeEfectivo({
   onChange,
   cuentaNombre,
   disponible,
+  fecha,
+  onFecha,
+  error,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
   cuentaNombre: string
   disponible: number
+  fecha: string
+  onFecha: (v: string) => void
+  error: ReactNode
 }) {
   return (
-    <label className={s.check}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        Descontar del efectivo de {cuentaNombre}
-        <small>
-          Disponible: {formatEur(disponible)}. Desmárcalo si solo estás registrando una posición
-          que ya tenías.
-        </small>
-      </span>
-    </label>
+    <>
+      <label className={s.check}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <span>
+          Descontar del efectivo de {cuentaNombre}
+          <small>
+            Disponible: {formatEur(disponible)}. Desmárcalo si solo estás registrando una posición
+            que ya tenías.
+          </small>
+        </span>
+      </label>
+      {checked && (
+        <div className={s.row}>
+          <div className={s.field}>
+            <label htmlFor="inv-fecha">Fecha de la aportación</label>
+            <input
+              id="inv-fecha"
+              type="date"
+              max={hoyISO()}
+              value={fecha}
+              aria-invalid={!!error}
+              onChange={(e) => onFecha(e.target.value)}
+            />
+            {error}
+          </div>
+        </div>
+      )}
+    </>
   )
 }
+
+const fechaValida = (f: string) => f !== '' && f <= hoyISO()
+const FECHA_MAL: Err = { field: 'fecha', msg: 'Indica una fecha que no sea futura.' }
 
 // ── Nueva inversión ──────────────────────────────────────────────────────
 
@@ -97,6 +125,7 @@ export function NuevaInversionModal({
   const [aportado, setAportado] = useState('')
   const [total, setTotal] = useState('')
   const [desdeEfectivo, setDesdeEfectivo] = useState(false)
+  const [fecha, setFecha] = useState(hoyISO())
   const [err, setErr] = useState<Err>(null)
 
   useEffect(() => {
@@ -108,6 +137,7 @@ export function NuevaInversionModal({
     setActivo('')
     setAportado('')
     setTotal('')
+    setFecha(hoyISO())
     setErr(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cuentaIdInicial, categoriaInicial])
@@ -134,6 +164,7 @@ export function NuevaInversionModal({
         field: 'aportado',
         msg: `Solo hay ${formatEur(efectivoDe(cuentaId))} de efectivo en ${nombreDe(cuentaId)}.`,
       })
+    if (descontar && !fechaValida(fecha)) return setErr(FECHA_MAL)
     try {
       // Reutiliza la categoría si ya existe (por nombre); si no, la crea.
       const existing = invCats.find((c) => c.nombre.toLowerCase() === name.toLowerCase())
@@ -147,6 +178,7 @@ export function NuevaInversionModal({
         capitalTotal: tot,
         cuentaId: conCuenta ? Number(cuentaId) : null,
         desdeEfectivo: descontar,
+        ...(descontar ? { fecha } : {}),
       })
       notifyOk('Inversión creada')
       onClose()
@@ -250,6 +282,12 @@ export function NuevaInversionModal({
             onChange={setDesdeEfectivo}
             cuentaNombre={nombreDe(cuentaId)}
             disponible={efectivoDe(cuentaId)}
+            fecha={fecha}
+            onFecha={(v) => {
+              setFecha(v)
+              setErr(null)
+            }}
+            error={fieldErr('fecha')}
           />
         )}
         <p className={s.hint}>
@@ -283,6 +321,7 @@ export function EditarInversionModal({
   const [aportacion, setAportacion] = useState('')
   const [valor, setValor] = useState('')
   const [desdeEfectivo, setDesdeEfectivo] = useState(false)
+  const [fecha, setFecha] = useState(hoyISO())
   const [err, setErr] = useState<Err>(null)
 
   const cuentaOriginal = inversion?.cuentaId ? String(inversion.cuentaId) : SIN_CUENTA
@@ -293,6 +332,7 @@ export function EditarInversionModal({
     setActivo(inversion.nombre ?? '')
     setAportacion('')
     setValor('')
+    setFecha(hoyISO())
     setDesdeEfectivo(cuentaOriginal !== SIN_CUENTA && efectivoDe(cuentaOriginal) > 0)
     setErr(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -327,6 +367,7 @@ export function EditarInversionModal({
         field: 'updAportacion',
         msg: `Solo hay ${formatEur(efectivoDe(cuentaId))} de efectivo en ${nombreDe(cuentaId)}.`,
       })
+    if (descontar && !fechaValida(fecha)) return setErr(FECHA_MAL)
     try {
       // Primero la cuenta: así una aportación "desde efectivo" sale de la nueva.
       if (cambiaCuenta) {
@@ -342,6 +383,7 @@ export function EditarInversionModal({
           ...(hasVal ? { valorActual: val } : {}),
           ...(cambiaNombre ? { nombre: activo.trim() } : {}),
           desdeEfectivo: descontar,
+          ...(descontar ? { fecha } : {}),
         })
       }
       notifyOk('Inversión actualizada')
@@ -459,6 +501,12 @@ export function EditarInversionModal({
             onChange={setDesdeEfectivo}
             cuentaNombre={nombreDe(cuentaId)}
             disponible={efectivoDe(cuentaId)}
+            fecha={fecha}
+            onFecha={(v) => {
+              setFecha(v)
+              setErr(null)
+            }}
+            error={fieldErr('fecha')}
           />
         )}
         <p className={s.hint}>

@@ -162,8 +162,9 @@ export default function DeudaModal({ deuda, onClose }: { deuda: DeudaResponse | 
             {fieldErr('importe')}
           </div>
           <div className={s.field}>
-            <label>Interés (%)</label>
+            <label htmlFor="deuda-interes">Interés total (%)</label>
             <input
+              id="deuda-interes"
               type="number"
               step="0.01"
               min="0"
@@ -239,8 +240,9 @@ export default function DeudaModal({ deuda, onClose }: { deuda: DeudaResponse | 
           </div>
         </div>
         <p className={s.hint}>
-          El total con intereses y lo pendiente se calculan solos a partir del
-          importe, el interés y lo pagado.
+          El interés total se aplica una sola vez sobre el importe: 1.000 € al 5 % son
+          1.050 € a pagar. No es la TAE, que es anual. El total y lo pendiente se
+          calculan solos.
         </p>
       </form>
     </Modal>
