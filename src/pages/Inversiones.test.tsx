@@ -1,0 +1,164 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { financeApi } from '@/lib/finance'
+import { hoyISO } from '@/lib/fecha'
+import { renderApp } from '@/test/render'
+import type { InversionResponse } from '@/types/api'
+import Inversiones from './Inversiones'
+
+vi.mock('@/context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
+vi.mock('react-chartjs-2', () => ({ Line: () => null, Bar: () => null, Doughnut: () => null, Chart: () => null }))
+vi.mock('@/lib/finance', () => ({
+  authApi: {},
+  userApi: {},
+  financeApi: new Proxy({} as Record<string, unknown>, {
+    get: (o, k: string) => (o[k] ??= vi.fn()),
+    has: () => true,
+  }),
+}))
+const api = vi.mocked(financeApi)
+
+const base = { categoriaId: 5, categoriaNombre: 'Fondos', categoriaColor: null, codigo: null, precioFecha: null, precioMedio: null, porcentajePlusvalia: 20, noCotiza: false }
+const mundo = { ...base, id: 7, nombre: 'Mundo', cuentaId: 3, cuentaNombre: 'Broker', capitalAportado: 100, capitalTotal: 150, plusvalia: 50, cantidad: 10, precio: 15 } as InversionResponse
+const oro = { ...base, id: 8, nombre: 'Oro', cuentaId: 4, cuentaNombre: 'Caja', capitalAportado: 100, capitalTotal: 120, plusvalia: 20, cantidad: null, precio: null } as InversionResponse
+const cuenta = { plataforma: null, cuentaVinculadaId: null, color: null, capitalAportado: 100, plusvalia: 50, porcentajePlusvalia: 50, rendimientos12m: 0 }
+
+beforeEach(() => {
+  api.inversiones.mockResolvedValue([mundo, oro])
+  api.cuentasInversion.mockResolvedValue([
+    { ...cuenta, id: 3, nombre: 'Broker', efectivo: 500, valorPosiciones: 150, valorTotal: 650 },
+    { ...cuenta, id: 4, nombre: 'Caja', efectivo: 0, valorPosiciones: 120, valorTotal: 120 },
+  ] as never)
+  api.cuentas.mockResolvedValue([])
+  api.categorias.mockResolvedValue([{ id: 5, nombre: 'Fondos', tipo: 'INVERSION' }] as never)
+  api.variacionesInversion.mockResolvedValue({ inicio: '2026-01-01', total: null, posiciones: [] } as never)
+  api.patrimonioEvolucion.mockResolvedValue({ fechas: [], total: [], faltan: [] } as never)
+  api.preciosInversion.mockResolvedValue({ fechas: [], precios: [] } as never)
+  api.transacciones.mockResolvedValue([])
+  api.operarInversion.mockReset().mockResolvedValue(mundo as never)
+  api.crearInversion.mockReset().mockResolvedValue(mundo as never)
+  api.actualizarInversion.mockReset().mockResolvedValue(oro as never)
+})
+
+const panel = () => screen.getByRole('dialog')
+const abrir = async (nombre: RegExp) => userEvent.click(await screen.findByRole('button', { name: nombre }))
+
+it('sin dos precios la variación es «—» y no un 0 %', async () => {
+  renderApp(<Inversiones />)
+  const fila = await screen.findByRole('button', { name: /^Mundo/ })
+  expect(fila).toHaveTextContent('—')
+  expect(fila).not.toHaveTextContent('0,00 %')
+})
+
+it('comprar suma la comisión, comprueba el efectivo y manda la operación', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Mundo/)
+  await user.click(within(panel()).getByRole('button', { name: 'Comprar' }))
+  await user.type(screen.getByLabelText('Cantidad'), '33.3')
+  await user.type(screen.getByLabelText('Comisión (opcional)'), '1')
+  await user.click(within(panel()).getByRole('button', { name: 'Comprar' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('500,50')
+  expect(api.operarInversion).not.toHaveBeenCalled()
+
+  await user.clear(screen.getByLabelText('Cantidad'))
+  await user.type(screen.getByLabelText('Cantidad'), '2')
+  expect(panel()).toHaveTextContent('Pagas 31,00')
+  await user.click(within(panel()).getByRole('button', { name: 'Comprar' }))
+  await waitFor(() => expect(api.operarInversion).toHaveBeenCalled())
+  expect(JSON.stringify(api.operarInversion.mock.calls[0])).toContain(
+    `"tipo":"COMPRA","cantidad":2,"precio":15,"desdeEfectivo":true,"comision":1,"fecha":"${hoyISO()}"`)
+  // Guardado: vuelve a la posición sin preguntar por cambios sin guardar.
+  expect(await screen.findByText('Detalle de la posición')).toBeInTheDocument()
+})
+
+it('la compra lleva la fecha elegida, nunca futura', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Mundo/)
+  await user.click(within(panel()).getByRole('button', { name: 'Comprar' }))
+  await user.type(screen.getByLabelText('Cantidad'), '2')
+  const fecha = screen.getByLabelText('Fecha')
+  expect(fecha).toHaveValue(hoyISO())
+  fireEvent.change(fecha, { target: { value: '2999-01-01' } })
+  await user.click(within(panel()).getByRole('button', { name: 'Comprar' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indica una fecha que no sea futura.')
+  expect(api.operarInversion).not.toHaveBeenCalled()
+
+  fireEvent.change(fecha, { target: { value: '2026-03-05' } })
+  await user.click(within(panel()).getByRole('button', { name: 'Comprar' }))
+  await waitFor(() => expect(api.operarInversion).toHaveBeenCalled())
+  expect(JSON.stringify(api.operarInversion.mock.calls[0])).toContain('"fecha":"2026-03-05"')
+})
+
+it('al dar de alta, la aportación que sale del efectivo tampoco puede ser futura', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/Añadir$/)
+  await user.click(within(panel()).getByRole('button', { name: /posición/i }))
+  await user.type(screen.getByLabelText('Capital aportado'), '50')
+  await user.type(screen.getByLabelText('Precio de una unidad'), '25')
+  await user.type(screen.getByLabelText('Cantidad'), '2')
+  await user.click(screen.getByText('Selecciona categoría'))
+  await user.click(await screen.findByRole('option', { name: /Fondos/ }))
+  expect(screen.getByRole('checkbox', { name: /Descontar del efectivo de Broker/ })).toBeChecked()
+  const fecha = screen.getByLabelText('Fecha de la aportación')
+  expect(fecha).toHaveValue(hoyISO())
+  fireEvent.change(fecha, { target: { value: '2999-01-01' } })
+  await user.click(within(panel()).getByRole('button', { name: 'Añadir' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indica una fecha que no sea futura.')
+  expect(api.crearInversion).not.toHaveBeenCalled()
+
+  fireEvent.change(fecha, { target: { value: '2026-03-05' } })
+  await user.click(within(panel()).getByRole('button', { name: 'Añadir' }))
+  await waitFor(() => expect(api.crearInversion).toHaveBeenCalled())
+  expect(JSON.stringify(api.crearInversion.mock.calls[0])).toContain('"fecha":"2026-03-05"')
+})
+
+it('no deja vender más de lo que hay', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Mundo/)
+  await user.click(within(panel()).getByRole('button', { name: 'Vender' }))
+  await user.type(screen.getByLabelText('Cantidad'), '11')
+  await user.click(within(panel()).getByRole('button', { name: 'Vender' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Solo tienes 10')
+  expect(api.operarInversion).not.toHaveBeenCalled()
+})
+
+it('completar la cantidad propone cuántas son y solo manda lo que cambia', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/Completar/)
+  await user.click(within(panel()).getByRole('button', { name: /Oro/ }))
+  await user.type(screen.getByLabelText('Precio de una unidad'), '60')
+  expect(panel()).toHaveTextContent('son unas 2.')
+  await user.type(screen.getByLabelText('Cantidad'), '2.5')
+  expect(panel()).toHaveTextContent('Valdrá 150,00')
+  await user.click(within(panel()).getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(api.actualizarInversion).toHaveBeenCalled())
+  expect(JSON.stringify(api.actualizarInversion.mock.calls[0])).toMatch(/\{"cantidad":2.5,"precio":60\}/)
+})
+
+it('avisa antes de perder lo escrito', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Mundo/)
+  await user.click(within(panel()).getByRole('button', { name: 'Editar' }))
+  await user.type(screen.getByLabelText('Activo'), 'x')
+  await user.click(within(panel()).getByRole('button', { name: 'Cancelar' }))
+  await user.click(await screen.findByRole('button', { name: 'Seguir editando' }))
+  expect(screen.getByLabelText('Activo')).toHaveValue('Mundox')
+})
+
+it('el filtro de cuentas cambia el resumen y la tabla', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Filtrar|^Cuentas/)
+  await user.click(screen.getByLabelText('Broker'))
+  await user.click(screen.getByRole('button', { name: 'Aplicar' }))
+  expect(screen.queryByRole('button', { name: /^Mundo/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Oro/ })).toBeInTheDocument()
+  expect(screen.getByText('1 cuenta · 1 posición')).toBeInTheDocument()
+})

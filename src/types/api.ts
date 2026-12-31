@@ -244,7 +244,32 @@ export interface InversionResponse {
   capitalAportado: number
   capitalTotal: number
   plusvalia: number
-  porcentajePlusvalia: number
+  porcentajePlusvalia: number | null
+  /** ISIN o símbolo. */
+  codigo: string | null
+  /** Con cantidad, el valor es cantidad × precio. null = el valor se escribe a mano. */
+  cantidad: number | null
+  precio: number | null
+  precioFecha: string | null
+  /** Lo que costó cada unidad de media. */
+  precioMedio: number | null
+  /** No tiene precio de mercado: no falta la cantidad, es que no la hay. */
+  noCotiza: boolean
+}
+
+/** Cuánto ha cambiado el precio en un periodo. Sin variación conocida, la posición no sale. */
+export interface VariacionesInversion {
+  inicio: string
+  /** De todas juntas, con las unidades de hoy. */
+  total: number | null
+  /** `desde` es posterior a `inicio` si antes no se sabía el precio. */
+  posiciones: { inversionId: number; porcentaje: number; desde: string }[]
+}
+
+/** Precio de cada día; null = no se sabe. */
+export interface PreciosInversion {
+  fechas: string[]
+  precios: ValoresPasados
 }
 
 export type TipoDeuda =
@@ -453,12 +478,30 @@ export interface InversionDTO {
   categoriaId: number
   nombre?: string | null
   capitalAportado: number
-  capitalTotal: number
+  /** Obligatorio sin cantidad; con ella lo calcula el back. */
+  capitalTotal?: number
   cuentaId?: number | null
   /** Descontar el capital aportado del efectivo de la cuenta. */
   desdeEfectivo?: boolean
   /** Día de la aportación si sale del efectivo; sin ella, hoy. */
   fecha?: string
+  codigo?: string
+  /** Van juntos. */
+  cantidad?: number
+  precio?: number
+  noCotiza?: boolean
+}
+
+/** Compra o venta: con cantidad y precio si la posición tiene cantidad; si no, con importe. */
+export interface OperacionInversionDTO {
+  tipo: 'COMPRA' | 'VENTA'
+  cantidad?: number
+  precio?: number
+  importe?: number
+  /** Solo en compras. Una venta siempre deja el dinero en la cuenta. */
+  desdeEfectivo?: boolean
+  fecha?: string
+  comision?: number
 }
 
 export interface ActualizarInversionDTO {
@@ -470,6 +513,13 @@ export interface ActualizarInversionDTO {
   fecha?: string
   /** Nuevo nombre del activo; vacío lo quita. */
   nombre?: string
+  categoriaId?: number
+  /** ISIN o símbolo; vacío lo quita. */
+  codigo?: string
+  cantidad?: number
+  precio?: number
+  /** true quita la cantidad y el precio: el valor pasa a escribirse a mano. */
+  noCotiza?: boolean
 }
 
 export interface CrearCategoria {

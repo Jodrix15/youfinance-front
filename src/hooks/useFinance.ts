@@ -34,6 +34,7 @@ import type {
   OrdenCategorias,
   PagoDeudaDTO,
   ParteMovimiento,
+  OperacionInversionDTO,
   PasoPatrimonio,
   PresupuestoDTO,
   RangoPatrimonio,
@@ -70,6 +71,7 @@ function invalidarEfectivo(qc: QC) {
 /** Todo lo que se calcula a partir del patrimonio: dashboard, histórico, logros y rango. */
 export function invalidarPatrimonio(qc: QC) {
   qc.invalidateQueries({ queryKey: ['patrimonio'] })
+  qc.invalidateQueries({ queryKey: ['preciosInversion'] })
   qc.invalidateQueries({ queryKey: ['dashboard'] })
   qc.invalidateQueries({ queryKey: ['logros'] })
   qc.invalidateQueries({ queryKey: ['rango'] })
@@ -515,6 +517,37 @@ export function useActualizarInversion() {
       invalidarEfectivo(qc)
       invalidarPatrimonio(qc)
     },
+  })
+}
+
+/** Comprar, vender, aportar o retirar. */
+export function useOperarInversion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number } & OperacionInversionDTO) =>
+      financeApi.operarInversion(id, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['inversiones'] })
+      qc.invalidateQueries({ queryKey: ['inversionResumen'] })
+      invalidarEfectivo(qc)
+      invalidarPatrimonio(qc)
+    },
+  })
+}
+
+export function useVariacionesInversion(rango: RangoPatrimonio, cuentas: number[]) {
+  return useQuery({
+    queryKey: ['preciosInversion', 'variaciones', rango, cuentas],
+    queryFn: () => financeApi.variacionesInversion(rango, cuentas),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePreciosInversion(id: number, rango: RangoPatrimonio, activa: boolean) {
+  return useQuery({
+    queryKey: ['preciosInversion', id, rango],
+    queryFn: () => financeApi.preciosInversion(id, rango),
+    enabled: activa,
   })
 }
 

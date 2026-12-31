@@ -26,6 +26,8 @@ Todos los de alta y edición van en modal, nunca inline. Referencia: `src/compon
 ## Reglas
 - El front no decide reglas de negocio. Activar o dar de baja un recurrente se hace con el `Toggle` de la tarjeta y lo resuelve el back; el modal solo edita datos.
 - En Cuentas se ve todo (corrientes, inversiones y deudas) y se cambia nombre, grupo y si cuenta en el patrimonio. Las posiciones se gestionan en Inversiones y los datos de una deuda, en Deudas.
+- En Inversiones todo se ve y se cambia en el panel lateral (`PanelInversiones`), no en ventanas. Se abre desde fuera con `/inversiones?cuenta=ID` o `?posicion=ID`.
+- El valor de una posición con cantidad lo calcula el back (cantidad × precio): no se escribe. Una variación null es «no se sabe» y se pinta «—», nunca 0 %.
 - Un valor null del patrimonio pasado es «no se sabe»: se deja el hueco, nunca se pinta como 0.
 - Un recurrente solo sale como pagado si está enlazado con su movimiento. Lo pasado sin enlazar es «Sin enlazar», nunca impagado. El enlace lo hace o lo confirma siempre el usuario.
 - El token va en una cookie httpOnly: no lo guardes en `localStorage`.

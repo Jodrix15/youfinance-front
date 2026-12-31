@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactElement } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { setActiveCurrency, setImportesOcultos } from '@/lib/format'
 import { useImportesOcultos } from '@/lib/privacidad'
@@ -13,7 +13,6 @@ import Login from '@/pages/Login'
 const Portada = lazy(() => import('@/pages/Portada'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Inversiones = lazy(() => import('@/pages/Inversiones'))
-const InversionCuentaDetalle = lazy(() => import('@/pages/InversionCuentaDetalle'))
 const Deudas = lazy(() => import('@/pages/Deudas'))
 const Recurrentes = lazy(() => import('@/pages/Recurrentes'))
 const Cuentas = lazy(() => import('@/pages/Cuentas'))
@@ -26,6 +25,11 @@ const Categoria = lazy(() => import('@/pages/Categoria'))
 const Ajustes = lazy(() => import('@/pages/Ajustes'))
 const Incidencias = lazy(() => import('@/pages/Incidencias'))
 const Logros = lazy(() => import('@/pages/Logros'))
+
+/** La ficha de una cuenta de inversión ahora se abre en el panel de Inversiones. */
+function ACuentaDeInversion() {
+  return <Navigate to={`/inversiones?cuenta=${useParams().id}`} replace />
+}
 
 function RequireAuth({ children }: { children: ReactElement }) {
   const { isAuthenticated } = useAuth()
@@ -89,7 +93,7 @@ export default function App() {
         <Route path="/suscripciones" element={<Navigate to="/recurrentes/suscripciones" replace />} />
         <Route path="/deudas" element={<Deudas />} />
         <Route path="/inversiones" element={<Inversiones />} />
-        <Route path="/inversiones/cuentas/:id" element={<InversionCuentaDetalle />} />
+        <Route path="/inversiones/cuentas/:id" element={<ACuentaDeInversion />} />
         <Route path="/presupuestos" element={<Presupuestos />} />
         <Route path="/categorias/:id" element={<Categoria />} />
         <Route path="/ajustes" element={<Ajustes />} />

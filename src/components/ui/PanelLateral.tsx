@@ -9,6 +9,8 @@ type Props = {
   footer?: ReactNode
   /** Solo por tener las mismas props que Modal: aquí el ancho lo fija la página. */
   maxWidth?: number
+  /** Con él sale una flecha para volver a lo que había antes en el panel. */
+  onBack?: () => void
 }
 
 /**
@@ -16,7 +18,7 @@ type Props = {
  * bloquear la página. Escape lo cierra si el foco está dentro. No toma el foco al
  * montarse: decide la página, que puede refrescarlo mientras se edita otra cosa.
  */
-export default function PanelLateral({ open, onClose, title, children, footer }: Props) {
+export default function PanelLateral({ open, onClose, title, children, footer, onBack }: Props) {
   if (!open) return null
   return (
     <aside
@@ -29,6 +31,13 @@ export default function PanelLateral({ open, onClose, title, children, footer }:
       }}
     >
       <div className={s.head}>
+        {onBack && (
+          <button type="button" className={`icon-btn ${s.volver}`} aria-label="Volver" title="Volver" onClick={onBack}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0" />
+            </svg>
+          </button>
+        )}
         <span className={s.title}>{title}</span>
         <button type="button" className="icon-btn" aria-label="Cerrar el panel" title="Cerrar" onClick={onClose}>
           <svg viewBox="0 0 16 16" aria-hidden="true">

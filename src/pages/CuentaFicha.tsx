@@ -139,7 +139,7 @@ function Posiciones({ elemento }: { elemento: ElementoPatrimonio }) {
       <div className={s.bloque}>
         <h3>Posiciones</h3>
         {!elemento.cerradaEl && (
-          <Link to={elemento.id == null ? '/inversiones' : `/inversiones/cuentas/${elemento.id}`}>Gestionar en Inversiones</Link>
+          <Link to={elemento.id == null ? '/inversiones' : `/inversiones?cuenta=${elemento.id}`}>Gestionar en Inversiones</Link>
         )}
       </div>
       {data && suyas.length === 0 && <p className={s.vacio}>Sin posiciones.</p>}

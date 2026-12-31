@@ -6,8 +6,6 @@ import { useCuentasInversion, useInversiones, useRepartirInversion } from '@/hoo
 import { notifyError, notifyOk } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
 import type { InversionResponse } from '@/types/api'
-import PosicionesTabla from './PosicionesTabla'
-import { useBorrarPosicion } from './InversionModals'
 import { nombreActivo, num } from './common'
 import s from '@/pages/Inversiones.module.css'
 
@@ -17,62 +15,6 @@ const FORM_REPARTO = 'form-inversion-reparto'
 const cent = (n: number) => Math.round(n * 100) / 100
 
 type Tramo = { cuentaId: string; nombre: string; importe: string }
-
-/**
- * Posiciones sin cuenta (anteriores a las cuentas de inversión). Desde aquí se
- * eligen una a una para pasarlas a una cuenta o repartirlas entre varias.
- */
-export function SinCuentaModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data: inversiones } = useInversiones()
-  const { data: cuentas } = useCuentasInversion()
-  const { borrar, isPending } = useBorrarPosicion()
-  const [repartiendo, setRepartiendo] = useState<InversionResponse | null>(null)
-
-  const sinCuenta = useMemo(
-    () => (inversiones ?? []).filter((i) => i.cuentaId == null),
-    [inversiones],
-  )
-  const hayCuentas = (cuentas ?? []).length > 0
-
-  // Al quedar todas asignadas no tiene sentido seguir con el modal abierto.
-  useEffect(() => {
-    if (open && inversiones && sinCuenta.length === 0 && !repartiendo) onClose()
-  }, [open, inversiones, sinCuenta.length, repartiendo, onClose])
-
-  return (
-    <>
-      <Modal
-        open={open && !repartiendo}
-        onClose={onClose}
-        maxWidth={720}
-        title="Posiciones sin cuenta"
-        footer={
-          <button type="button" className="btn-ghost" onClick={onClose}>
-            Cerrar
-          </button>
-        }
-      >
-        {hayCuentas ? (
-          <p className={s.hint}>
-            Pulsa en una posición para pasarla a una cuenta o separarla en varias: en distintas
-            cuentas y/o en activos que ya tengas en su categoría (p. ej. «Acciones» → Apple y
-            Microsoft). No se mueve efectivo.
-          </p>
-        ) : (
-          <p className={s.hint}>Crea primero una cuenta de inversión para poder asignarlas.</p>
-        )}
-        <PosicionesTabla
-          items={sinCuenta}
-          extra={{ label: 'Categoría', value: (i) => i.categoriaNombre ?? '—' }}
-          onEdit={hayCuentas ? setRepartiendo : undefined}
-          onDelete={hayCuentas ? borrar : undefined}
-          disabled={isPending}
-        />
-      </Modal>
-      <RepartirInversionModal inversion={repartiendo} onClose={() => setRepartiendo(null)} />
-    </>
-  )
-}
 
 /** Reparte el valor actual de una posición entre cuentas y/o activos. */
 export function RepartirInversionModal({
@@ -98,6 +40,8 @@ export function RepartirInversionModal({
   // nombres). '' = conservar el de la posición original.
   const opcionesActivo = useMemo(() => {
     if (!inversion) return []
+    // Con cantidad es un solo activo: se reparte entre cuentas, no se separa en otros.
+    if (inversion.cantidad != null) return [{ value: '', label: `${nombreActivo(inversion)} (el mismo)` }]
     const propio = nombreActivo(inversion).toLowerCase()
     const nombres = new Map<string, string>()
     ;(inversiones ?? [])

@@ -89,6 +89,25 @@ export function formatEur(value: number | null | undefined, withCents = true): s
   return withCents ? cents(activeCurrency).format(value) : whole(activeCurrency).format(value)
 }
 
+/** Precio de una unidad: los que no llegan a la unidad llevan los decimales que hagan falta. */
+export function formatPrecio(value: number | null | undefined): string {
+  if (value == null || importesOcultos || Math.abs(value) >= 1 || value === 0) return formatEur(value)
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: activeCurrency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 8,
+  }).format(value)
+}
+
+const unidades = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 8 })
+
+/** Participaciones, acciones, monedas… Con el precio se sabría el importe, así que también se oculta. */
+export function formatCantidad(value: number | null | undefined): string {
+  if (value == null) return '—'
+  return importesOcultos ? '••••' : unidades.format(value)
+}
+
 /** Alias semántico de `formatEur`. */
 export const formatMoney = formatEur
 

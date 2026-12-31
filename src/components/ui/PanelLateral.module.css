@@ -18,7 +18,13 @@
   justify-content: space-between;
   padding: 12px 12px 8px 18px;
 }
+.volver {
+  margin: 0 4px 0 -10px;
+}
 .title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.2px;

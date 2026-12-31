@@ -44,7 +44,9 @@ import type {
   NuevoPrecioRequest,
   PagoDeudaDTO,
   ParteMovimiento,
+  OperacionInversionDTO,
   PasoPatrimonio,
+  PreciosInversion,
   PatrimonioActual,
   PresupuestoDTO,
   PresupuestoResponse,
@@ -64,6 +66,7 @@ import type {
   DashboardConfig,
   ValorMes,
   ValorMesGuardado,
+  VariacionesInversion,
 } from '@/types/api'
 
 // ── Auth ──
@@ -176,6 +179,18 @@ export const financeApi = {
     api.put<InversionResponse>(`/api/inversion/${id}`, body).then((r) => r.data),
   eliminarInversion: (id: number) =>
     api.delete<void>(`/api/inversion/${id}`).then((r) => r.data),
+  /** Devuelve undefined si se ha vendido entera: la posición deja de existir. */
+  operarInversion: (id: number, body: OperacionInversionDTO) =>
+    api.post<InversionResponse | ''>(`/api/inversion/${id}/operaciones`, body).then((r) => r.data || undefined),
+  /** `cuentas` = ids de las que se miran (0, sin cuenta); vacío = todas. */
+  variacionesInversion: (rango: RangoPatrimonio, cuentas: number[]) =>
+    api
+      .get<VariacionesInversion>('/api/inversion/variaciones', {
+        params: { rango, cuentas: cuentas.length ? cuentas.join(',') : undefined },
+      })
+      .then((r) => r.data),
+  preciosInversion: (id: number, rango: RangoPatrimonio) =>
+    api.get<PreciosInversion>(`/api/inversion/${id}/precios`, { params: { rango } }).then((r) => r.data),
   asignarCuentaInversion: (id: number, cuentaId: number | null) =>
     api.put<InversionResponse>(`/api/inversion/${id}/cuenta`, { cuentaId }).then((r) => r.data),
   repartirInversion: (id: number, tramos: { cuentaId: number; nombre?: string; importe: number }[]) =>
