@@ -10,7 +10,6 @@ import {
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import Flotante from '@/components/ui/Flotante'
-import Modal from '@/components/ui/Modal'
 import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import MovimientoModal from '@/components/cuentas/MovimientoModal'
@@ -85,7 +84,6 @@ export default function Movimientos() {
   })
 
   const [alta, setAlta] = useState(false)
-  const [importar, setImportar] = useState(false)
   const [lateral, setLateral] = useState<Lateral>(null)
   // Los marcados se guardan enteros: pueden ser de otra página de la lista.
   const [marcados, setMarcados] = useState<Map<number, Movimiento>>(new Map())
@@ -402,7 +400,7 @@ export default function Movimientos() {
               <button
                 type="button"
                 className={f.btnGhost}
-                onClick={() => (cuenta ? navigate(`/cuentas/${cuenta.id}/importar`) : setImportar(true))}
+                onClick={() => navigate(cuenta ? `/importar?cuenta=${cuenta.id}` : '/importar')}
               >
                 Importar CSV
               </button>
@@ -550,20 +548,6 @@ export default function Movimientos() {
       </div>
 
       {alta && <MovimientoModal cuentaId={cuenta?.id} onClose={() => setAlta(false)} />}
-      <Modal open={importar} onClose={() => setImportar(false)} title="¿De qué cuenta es el CSV?">
-        <div className={s.elegirCuenta}>
-          {cuentas.filter((c) => !c.cerradaEl).map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={f.btnGhost}
-              onClick={() => navigate(`/cuentas/${c.id}/importar`)}
-            >
-              {c.nombreCuenta}
-            </button>
-          ))}
-        </div>
-      </Modal>
     </div>
   )
 }

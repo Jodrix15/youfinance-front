@@ -9,7 +9,7 @@ import { notifyError, notifyOk } from '@/lib/notify'
 import s from '@/pages/Cuentas.module.css'
 
 const FORM_ID = 'form-cuenta'
-type Paso = 'elegir' | 'corriente' | 'inversion' | 'deuda' | 'csv'
+type Paso = 'elegir' | 'corriente' | 'inversion' | 'deuda'
 
 /** Primero qué se añade y después su formulario. Se monta al abrirse. */
 export default function AnadirModal({ onClose }: { onClose: () => void }) {
@@ -27,20 +27,17 @@ export default function AnadirModal({ onClose }: { onClose: () => void }) {
       <small>{detalle}</small>
     </button>
   )
-  return paso === 'csv' ? (
-    <Modal open onClose={onClose} title="¿De qué cuenta es el CSV?">
-      {(cuentas ?? []).map((c) => (
-        <button key={c.id} type="button" className={s.opcion} onClick={() => navigate(`/cuentas/${c.id}/importar`)}>
-          <b>{c.nombreCuenta}</b>
-        </button>
-      ))}
-    </Modal>
-  ) : (
+  return (
     <Modal open onClose={onClose} title="¿Qué quieres añadir?">
       {opcion('corriente', 'Cuenta corriente o ahorro', 'El dinero del banco o en efectivo')}
       {opcion('inversion', 'Cuenta de inversión', 'Un broker, fondos, P2P, cripto…')}
       {opcion('deuda', 'Deuda', 'Un préstamo, una hipoteca o lo que debes a alguien')}
-      {!!cuentas?.length && opcion('csv', 'Movimientos de un CSV', 'El archivo que te da el banco, en una cuenta que ya tienes')}
+      {!!cuentas?.length && (
+        <button type="button" className={s.opcion} onClick={() => navigate('/importar')}>
+          <b>Movimientos de un CSV</b>
+          <small>Los archivos que te dan los bancos, en cuentas que ya tienes</small>
+        </button>
+      )}
     </Modal>
   )
 }

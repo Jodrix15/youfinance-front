@@ -3,7 +3,7 @@ import { prepararLineas } from './reconocerTraspasos'
 
 const HUCHAS = [{ id: 1, nombre: 'Viaje' }, { id: 2, nombre: 'Viaje a Japón' }, { id: 3, nombre: 'Casa' }, { id: 4, nombre: '✈️' }]
 const CUENTAS = [{ id: 8, nombre: 'BBVA' }, { id: 9, nombre: 'Trade Republic' }]
-const linea = (descripcion: string, mas = {}) => ({ linea: 1, fecha: '2026-12-28', importe: -50, descripcion, posibleRepetido: false, ...mas })
+const linea = (descripcion: string, mas = {}) => ({ linea: 1, fecha: '2026-12-28', importe: -50, descripcion, deHucha: false, posibleRepetido: false, parejas: [], recordada: null, ...mas })
 const de = (descripcion: string, huchas = HUCHAS) => prepararLineas([linea(descripcion)], huchas, CUENTAS).reconocidas[1]
 
 describe('huchas', () => {
@@ -60,6 +60,30 @@ describe('cuentas', () => {
   })
   it('no la nombra si no es un traspaso', () => {
     expect(de('Cajero BBVA')).toBeUndefined()
+  })
+})
+
+describe('una retirada sin el nombre de la hucha', () => {
+  const retirada = linea('Retirada del Pocket', { deHucha: true, importe: -8 })
+  const leer = (l: ReturnType<typeof linea>[], huchas = HUCHAS) => prepararLineas(l, huchas, CUENTAS)
+  it('no adivina cuál es, y si solo hay una la ofrece', () => {
+    expect(leer([retirada]).reconocidas[1]).toEqual({ sinNombre: true, entra: false, segura: false, destino: undefined })
+    expect(leer([retirada], [HUCHAS[2]]).reconocidas[1]).toMatchObject({ destino: 'huc:3', segura: false })
+  })
+  it('la reconoce por el texto o por el producto', () => {
+    expect(leer([{ ...retirada, deHucha: false }]).reconocidas[1].sinNombre).toBe(true)
+    expect(leer([linea('Otra cosa', { deHucha: true })]).reconocidas[1].sinNombre).toBe(true)
+    expect(leer([linea('Intereses', { deHucha: true, importe: 1 })]).reconocidas[1]).toBeUndefined()
+  })
+  it('toma el nombre de la línea de la cuenta, si lo dice', () => {
+    const r = leer([retirada, linea('Del Pocket EUR Casa a EUR', { linea: 2, importe: 8 })])
+    expect(r.movimientos).toEqual([retirada])
+    expect(r.reconocidas[1]).toMatchObject({ destino: 'huc:3', segura: true, entra: false })
+  })
+  it('si no lo dice, avisa en ella y no la aparta', () => {
+    const r = leer([retirada, linea('Traspaso', { linea: 2, importe: 8 })])
+    expect(r.apartadas).toEqual([])
+    expect(r.reconocidas[2].otraMitad).toBe(true)
   })
 })
 

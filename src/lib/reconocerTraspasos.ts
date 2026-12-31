@@ -6,7 +6,11 @@ import type { MovimientoLeido } from './importarCsv'
  */
 export interface Reconocida {
   titulo?: string
-  /** Solo con `titulo`: el dinero entra en la hucha. Lo dice el texto, no el signo del archivo. */
+  /** Sale de una hucha y el banco no dice de cuál: la elige el usuario. Tampoco es nunca un gasto. */
+  sinNombre?: boolean
+  /** Puede ser lo que entra en la cuenta por una de esas retiradas. */
+  otraMitad?: boolean
+  /** Solo con `titulo` o `sinNombre`: el dinero entra en la hucha. Lo dice el texto, no el signo del archivo. */
   entra?: boolean
   destino?: `huc:${number}` | `cta:${number}`
   segura: boolean
@@ -36,6 +40,7 @@ const clave = (t: string) => palabras(t).join(' ')
 /** «Al Pocket EUR Japón (Viajes) desde EUR» → entra en «Japón (Viajes)». */
 const DE_HUCHA =
   /^\s*(al|a la|to|del|de la|de|from|desde|desde el|desde la)\s+(?:pocket|hucha)\s+(?:eur\s+)?(.+?)(?:\s+(?:from|desde|de|a|al|to)\s+eur)?\s*$/i
+const RETIRADA = /^\s*(retirada|retiro|withdrawal)\s+(del?|de la|from)\s+(pocket|hucha)\s*$/i
 function tituloDe(descripcion: string) {
   const m = DE_HUCHA.exec(descripcion)
   return m && { entra: /^(al|a la|to)$/i.test(m[1]), titulo: m[2] }
@@ -91,6 +96,14 @@ function reconocer(descripcion: string, huchas: ConNombre[], cuentas: ConNombre[
   return null
 }
 
+/** El banco dice que es de una hucha: no puede ser media transferencia entre cuentas. */
+export const esTextoDeHucha = (descripcion: string | null) =>
+  tituloDe(descripcion ?? '') != null || RETIRADA.test(descripcion ?? '')
+
+/** Para recordar una descripción: igual que en el backend, sin acentos, mayúsculas ni espacios de más. */
+export const claveDeTexto = (t: string) =>
+  t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
 const centimos = (n: number) => Math.round(Number(n) * 100)
 const opuestas = (a: MovimientoLeido, b: MovimientoLeido) =>
   a !== b && a.fecha === b.fecha && centimos(a.importe) === -centimos(b.importe)
@@ -103,11 +116,26 @@ export function prepararLineas(leidas: MovimientoLeido[], huchas: ConNombre[], c
   const reconocidas: Record<number, Reconocida> = {}
   for (const l of leidas) {
     const r = reconocer(l.descripcion ?? '', huchas, cuentas)
-    if (r) reconocidas[l.linea] = r
+    if (!r?.titulo && l.importe < 0 && (l.deHucha || RETIRADA.test(l.descripcion ?? '')))
+      // Con una sola hucha se ofrece esa; con varias, no se adivina.
+      reconocidas[l.linea] = { sinNombre: true, entra: false, segura: false, destino: huchas.length === 1 ? `huc:${huchas[0].id}` : undefined }
+    else if (r) reconocidas[l.linea] = r
   }
   const conTitulo = (l: MovimientoLeido) => reconocidas[l.linea]?.titulo
   const apartadas = new Set<MovimientoLeido>()
   const repetidas = new Set<MovimientoLeido>()
+  for (const l of leidas) {
+    if (!reconocidas[l.linea]?.sinNombre) continue
+    const mitades = leidas.filter((o) => opuestas(l, o) && !o.deHucha && !apartadas.has(o))
+    const conNombre = mitades.find((o) => conTitulo(o) && reconocidas[o.linea].entra === false)
+    if (conNombre) {
+      // La línea de la cuenta sí dice de qué hucha sale.
+      reconocidas[l.linea] = reconocidas[conNombre.linea]
+      apartadas.add(conNombre)
+      if (conNombre.posibleRepetido) repetidas.add(l)
+    } else
+      for (const o of mitades) if (!conTitulo(o)) reconocidas[o.linea] = { ...(reconocidas[o.linea] ?? { segura: false }), otraMitad: true }
+  }
   for (const l of leidas) {
     const r = reconocidas[l.linea]
     if (r?.titulo && l.importe > 0 === r.entra) {

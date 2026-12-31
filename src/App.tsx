@@ -89,7 +89,7 @@ export default function App() {
         <Route path="/movimientos" element={<Movimientos />} />
         <Route path="/cuentas" element={<Cuentas />} />
         <Route path="/cuentas/:id" element={<CuentaFicha />} />
-        <Route path="/cuentas/:id/importar" element={<ImportarMovimientos />} />
+        <Route path="/importar" element={<ImportarMovimientos />} />
         <Route path="/huchas" element={<Huchas />} />
         <Route path="/huchas/deudas" element={<Huchas />} />
         <Route path="/huchas/:id" element={<HuchaFicha />} />

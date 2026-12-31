@@ -2,46 +2,35 @@ import { useState, type FormEvent } from 'react'
 import { importeDe } from '@/components/huchas/comun'
 import Modal from '@/components/ui/Modal'
 import MoneyInput from '@/components/ui/MoneyInput'
-import { useCrearHuchas } from '@/hooks/useFinance'
 import { formatEur } from '@/lib/format'
-import { notifyError, notifyOk } from '@/lib/notify'
 import s from '@/components/huchas/Huchas.module.css'
 
 const FORM_ID = 'form-huchas-del-archivo'
 
 interface Props {
-  cuentaId: number
+  cuenta: string
   libre: number
-  /** `parecida`: ya hay una con un nombre parecido, así que no se marca sola. */
-  huchas: { nombre: string; parecida?: string }[]
+  /** `parecida`: ya hay una con un nombre parecido, así que no se marca sola. `guardado`: ya estaba prevista. */
+  huchas: { nombre: string; parecida?: string; guardado?: number }[]
+  onGuardar: (huchas: { nombre: string; guardado: number }[]) => void
   onClose: () => void
 }
 
-/** Crea las huchas que salen en un CSV y no existen en la cuenta. */
-export default function CrearHuchasModal({ cuentaId, libre, huchas, onClose }: Props) {
+/** Qué huchas del archivo se crearán al importar y cuánto tenían. Aquí no se crea nada. */
+export default function CrearHuchasModal({ cuenta, libre, huchas, onGuardar, onClose }: Props) {
   const [marcadas, setMarcadas] = useState(() => new Set(huchas.filter((h) => !h.parecida).map((h) => h.nombre)))
-  const [tenian, setTenian] = useState<Record<string, string>>({})
+  const [tenian, setTenian] = useState<Record<string, string>>(() =>
+    Object.fromEntries(huchas.filter((h) => h.guardado).map((h) => [h.nombre, String(h.guardado)])))
   const [err, setErr] = useState('')
-  const crear = useCrearHuchas()
   const elegidas = huchas.filter((h) => marcadas.has(h.nombre))
 
-  async function submit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault()
     const nuevas = elegidas.map((h) => ({ nombre: h.nombre, guardado: importeDe(tenian[h.nombre] ?? '') ?? 0 }))
     if (nuevas.some((n) => Number.isNaN(n.guardado))) return setErr('Revisa los importes.')
-    if (nuevas.reduce((t, n) => t + n.guardado, 0) > libre + 0.004) return setErr(`En la cuenta solo hay ${formatEur(libre)} libres.`)
-    try {
-      await crear.mutateAsync(
-        nuevas.map((n) => ({
-          ...n, cuentaId, imagen: 'otra', meta: null, fechaMeta: null, aportacionMes: null,
-          bajaAlGastar: false, faltaEnElSaldo: false, todaLaCuenta: false,
-        })),
-      )
-      notifyOk(nuevas.length === 1 ? 'Hucha creada' : `${nuevas.length} huchas creadas`)
-      onClose()
-    } catch (error) {
-      notifyError(error)
-    }
+    if (nuevas.reduce((t, n) => t + n.guardado, 0) > libre + 0.004) return setErr(`En ${cuenta} solo hay ${formatEur(libre)} libres.`)
+    onGuardar(nuevas)
+    onClose()
   }
 
   return (
@@ -49,20 +38,20 @@ export default function CrearHuchasModal({ cuentaId, libre, huchas, onClose }: P
       open
       onClose={onClose}
       maxWidth={480}
-      title="Crear las huchas del archivo"
+      title={`Huchas nuevas en ${cuenta}`}
       footer={
         <>
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button type="submit" form={FORM_ID} className={s.btn} disabled={crear.isPending || elegidas.length === 0}>
-            Crear {elegidas.length}
+          <button type="submit" form={FORM_ID} className={s.btn} disabled={elegidas.length === 0 && huchas.every((h) => h.guardado == null)}>
+            Guardar
           </button>
         </>
       }
     >
       <form id={FORM_ID} onSubmit={submit}>
         <p className={s.nota}>
-          Pon lo que ya tenían antes de los movimientos de este archivo. Sale de lo libre de la cuenta: el saldo no cambia.
-          La imagen y la meta se ponen después, en Huchas.
+          Se crearán al importar; si no importas, no se crea ninguna. Pon lo que ya tenían antes de los movimientos del
+          archivo: sale de lo libre de la cuenta y el saldo no cambia. La imagen y la meta se ponen después, en Huchas.
         </p>
         {huchas.map((h) => (
           <div key={h.nombre} className={s.dosCampos}>
