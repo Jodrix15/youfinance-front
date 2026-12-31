@@ -74,7 +74,8 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - Una hucha está en una sola cuenta corriente y no cambia su saldo: es una parte de él. Lo libre y lo que hay en cada una lo calcula el back. `vistaPrevia`, en `components/huchas/comun.ts`, repite su cuenta solo para el alta.
 - Las huchas se gestionan en Huchas (`/huchas`, ficha en `/huchas/ID`, alta desde una cuenta con `/huchas?nueva=ID`). En Cuentas y en la ficha de la cuenta, pulsar una abre su `PanelHucha` (meter, sacar, editar), sin salir de la página.
 - El dinero que va a una hucha no es un movimiento: no sale en Movimientos. Un gasto pagado con una hucha sí, con «con {hucha}».
-- Al importar un CSV, la hucha sale elegida si la descripción es la de un traspaso a esa hucha, como «Al Pocket EUR Japón (Viajes)» (`lib/reconocerHucha.ts`). Ante la duda se ofrece, sin elegirla. No se recuerda nada, y las categorías se ponen siempre a mano.
+- Al importar un CSV, las huchas y las transferencias entre cuentas salen elegidas solas si el texto lo deja claro (`lib/reconocerTraspasos.ts`). Ante la duda se ofrecen en la columna Info. No se recuerda nada, y las categorías se ponen siempre a mano, de una en una o a varias marcadas.
+- Una línea «Al Pocket EUR X…» es siempre de una hucha: nunca un gasto ni un ingreso. Si entra o sale lo dice el texto, no el signo: el banco puede traer la mitad de la hucha, la de la cuenta o las dos.
 - Un recurrente solo sale como pagado si está enlazado con su movimiento. Lo pasado sin enlazar es «Sin enlazar», nunca impagado. El enlace lo hace o lo confirma siempre el usuario.
 - El token va en una cookie httpOnly: no lo guardes en `localStorage`.
 - No edites `dist/` ni los `vite.config.ts.timestamp-*.mjs`: se generan solos.
