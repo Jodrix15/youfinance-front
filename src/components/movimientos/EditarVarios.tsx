@@ -3,6 +3,7 @@ import Modal from '@/components/ui/Modal'
 import PanelLateral from '@/components/ui/PanelLateral'
 import Select from '@/components/ui/Select'
 import { useEditarMovimientos } from '@/hooks/useFinance'
+import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { notifyError, notifyOk } from '@/lib/notify'
 import type { CambiosMovimiento, CategoriaResponse, CuentaResponse, Movimiento } from '@/types/api'
 import { categoriasPara, cuentasPara, esDeInversion, esTransferencia } from './comun'
@@ -106,7 +107,7 @@ export default function EditarVarios({
             <label>Categoría</label>
             <Select
               value={form.categoria}
-              options={[IGUAL, ...cats.map((c) => ({ value: String(c.id), label: c.nombre, color: c.color }))]}
+              options={[IGUAL, ...opcionesCategoria(cats, (c) => String(c.id), (c) => c.nombre)]}
               onChange={(v) => set({ categoria: v })}
               buscable
               disabled={!!sinCategoria}

@@ -95,6 +95,20 @@ describe('saldos y filtros', () => {
     await waitFor(() => expect(boton(/^Todas las cuentas/)).toHaveAttribute('aria-pressed', 'true'))
   })
 
+  it('desde una categoría enseña los suyos de cualquier fecha, y se puede quitar o cambiar', async () => {
+    const user = await abrir('/movimientos?categoria=3')
+    expect(ultimaBusqueda()).toMatchObject({ categoriaId: 3, anio: undefined, mes: undefined })
+    await user.click(boton(/^Ahorro/))
+    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ categoriaId: 3, cuentaId: 2 }))
+    await user.click(boton('Filtrar por categoría'))
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Educación' }))
+    await waitFor(() => expect(ultimaBusqueda().categoriaId).toBe(12))
+    // Una categoría de gasto no pega con «Ingreso»: se quita sola.
+    await user.click(boton('Filtrar por tipo'))
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Ingreso' }))
+    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ tipo: 'INGRESO', categoriaId: undefined }))
+  })
+
   it('va por páginas y al pasar de página se empieza por arriba', async () => {
     lista([compra, cafe], { totalPaginas: 2, totalElementos: 60 })
     const user = await abrir()

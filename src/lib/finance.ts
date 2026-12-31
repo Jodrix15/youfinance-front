@@ -16,7 +16,10 @@ import type {
   EvolucionPatrimonio,
   FlujoCajaMesResponse,
   GastoCategoriaResponse,
+  GrupoCategoria,
   GrupoCuentas,
+  OrdenCategorias,
+  UsoCategoria,
   GastosFijosMesResponse,
   IngresoCategoriaResponse,
   EvolucionIngresoResponse,
@@ -137,6 +140,7 @@ export const financeApi = {
     sort: string
     tipo?: string
     cuentaId?: number
+    categoriaId?: number
     anio?: number
     mes?: number
     q?: string
@@ -208,8 +212,19 @@ export const financeApi = {
     api.post<CategoriaResponse>('/api/categoria', body).then((r) => r.data),
   actualizarCategoria: (id: number, body: CrearCategoria) =>
     api.put<CategoriaResponse>(`/api/categoria/${id}`, body).then((r) => r.data),
-  eliminarCategoria: (id: number) =>
-    api.delete<void>(`/api/categoria/${id}`).then((r) => r.data),
+  /** Con destinoId, lo que usa la categoría pasa antes a esa otra. */
+  eliminarCategoria: (id: number, destinoId?: number) =>
+    api.delete<void>(`/api/categoria/${id}`, { params: { destinoId } }).then((r) => r.data),
+  usosCategorias: () => api.get<UsoCategoria[]>('/api/categoria/usos').then((r) => r.data),
+  ordenarCategorias: (body: OrdenCategorias) =>
+    api.put<void>('/api/categoria/orden', body).then((r) => r.data),
+  gruposCategorias: () => api.get<GrupoCategoria[]>('/api/categoria/grupos').then((r) => r.data),
+  crearGrupoCategorias: (body: Omit<GrupoCategoria, 'id'>) =>
+    api.post<GrupoCategoria>('/api/categoria/grupos', body).then((r) => r.data),
+  actualizarGrupoCategorias: ({ id, ...body }: GrupoCategoria) =>
+    api.put<GrupoCategoria>(`/api/categoria/grupos/${id}`, body).then((r) => r.data),
+  eliminarGrupoCategorias: (id: number) =>
+    api.delete<void>(`/api/categoria/grupos/${id}`).then((r) => r.data),
   distribucionPatrimonio: () =>
     api
       .get<DistribucionPatrimonioResponse[]>('/api/dashboard/distribucion-patrimonio')

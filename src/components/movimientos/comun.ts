@@ -38,7 +38,6 @@ export function categoriasPara(
     .filter((c) => c.tipo === m.tipoMovimiento)
     // En una cuenta de inversión los ingresos son de la familia Inversión.
     .filter((c) => !(enInversion && m.tipoMovimiento === 'INGRESO') || c.origenIngreso === 'INVERSION')
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }
 
 /** Cuentas a las que puede pasar el movimiento. */

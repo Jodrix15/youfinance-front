@@ -15,6 +15,7 @@ import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
+import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/api'
@@ -344,9 +345,11 @@ export default function Presupuestos() {
   const gfActual = useGastoFijo(NOW.getFullYear(), NOW.getMonth() + 1)
   const catOptions = useMemo(
     () =>
-      (categorias.data ?? [])
-        .filter((c) => c.tipo === 'GASTO')
-        .map((c) => ({ value: String(c.id), label: c.nombre })),
+      opcionesCategoria(
+        (categorias.data ?? []).filter((c) => c.tipo === 'GASTO'),
+        (c) => String(c.id),
+        (c) => c.nombre,
+      ),
     [categorias.data],
   )
 

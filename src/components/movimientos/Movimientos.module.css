@@ -39,6 +39,8 @@
 .botones { display: flex; gap: 8px; flex-wrap: wrap; }
 .filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .filtros > div:not(.totales) { width: 150px; }
+/* El nombre de una categoría necesita más sitio que un mes. */
+.filtros > div:nth-child(2) { width: 200px; }
 .filtros > input {
   flex: 1 1 140px; max-width: 220px; min-width: 0;
   padding: 9px 12px; font-size: 14px; font-family: inherit;
@@ -159,7 +161,7 @@ td > .celda:not(.fija) { width: 100%; }
 
 @media (min-width: 1024px) {
   .cabeza { gap: 8px 12px; margin-bottom: 8px; }
-  .cabeza .filtros { flex: 1 1 560px; flex-wrap: nowrap; margin: 0; }
+  .cabeza .filtros { flex: 1 1 620px; min-width: 0; flex-wrap: nowrap; margin: 0; }
   .cabeza .filtros > div { min-width: 0; }
   .cabeza button { white-space: nowrap; }
   .panel {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { userApi } from '@/lib/finance'
 import i18n from '@/i18n'
 import { useAuth } from '@/context/AuthContext'
@@ -71,7 +72,10 @@ export default function Ajustes() {
   const esAdmin = user?.role === 'ROLE_ADMIN'
   const { t } = useTranslation()
 
-  const [seccion, setSeccion] = useState<Seccion>('datos')
+  // En la dirección, para volver a la misma sección con Atrás.
+  const [params, setParams] = useSearchParams()
+  const pedida = params.get('seccion')
+  const seccion = (esAdmin ? NAV_ADMIN : NAV).find((n) => n.id === pedida)?.id ?? 'datos'
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -226,7 +230,7 @@ export default function Ajustes() {
             <button
               key={item.id}
               className={`${s.navItem} ${seccion === item.id ? s.navActive : ''}`}
-              onClick={() => setSeccion(item.id)}
+              onClick={() => setParams({ seccion: item.id }, { replace: true })}
             >
               <svg className={s.navIcon} viewBox="0 0 16 16" aria-hidden="true">
                 {ICONS[item.id]}

@@ -160,6 +160,15 @@ textarea:focus-visible {
   cursor: default;
 }
 
+/* Icono de una categoría, delante de su nombre. */
+.icono-categoria {
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  flex-shrink: 0;
+  vertical-align: -2px;
+}
+
 /* Fila de acciones al pie de una tarjeta de lista (Editar / Eliminar). */
 .card-actions {
   display: flex;

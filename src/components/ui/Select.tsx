@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
@@ -7,6 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react'
+import IconoCategoria from './IconoCategoria'
 import s from './Select.module.css'
 
 export interface SelectOption<T extends string> {
@@ -14,6 +16,10 @@ export interface SelectOption<T extends string> {
   label: string
   /** Punto de color delante del texto (categorías). */
   color?: string | null
+  /** Clave de lib/iconosCategoria: sustituye al punto. */
+  icono?: string | null
+  /** Las opciones seguidas del mismo grupo salen bajo su título. */
+  grupo?: string
 }
 
 interface SelectProps<T extends string> {
@@ -205,7 +211,7 @@ export default function Select<T extends string>({
         onKeyDown={onKeyDown}
       >
         <span className={selected ? s.value : s.placeholder}>
-          {selected?.color && <span className={s.punto} style={{ background: selected.color }} />}
+          {selected && <IconoCategoria icono={selected.icono} color={selected.color} punto={s.punto} />}
           {selected ? selected.label : placeholder}
         </span>
         <svg
@@ -242,27 +248,34 @@ export default function Select<T extends string>({
             </li>
           )}
           {lista.map((o, i) => (
-            <li
-              key={o.value}
-              role="option"
-              aria-selected={o.value === value}
-              className={`${s.option} ${o.value === value ? s.selected : ''} ${
-                i === active ? s.active : ''
-              }`}
-              onMouseEnter={() => setActive(i)}
-              onMouseDown={(e) => {
-                e.preventDefault()
-                choose(o.value)
-              }}
-            >
-              {o.color && <span className={s.punto} style={{ background: o.color }} />}
-              <span className={s.optionLabel}>{o.label}</span>
-              {o.value === value && (
-                <svg className={s.check} viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z" />
-                </svg>
+            <Fragment key={o.value}>
+              {/* Al buscar, el orden ya no es el de los grupos. */}
+              {o.grupo && !texto.trim() && o.grupo !== lista[i - 1]?.grupo && (
+                <li role="presentation" className={s.grupo}>
+                  {o.grupo}
+                </li>
               )}
-            </li>
+              <li
+                role="option"
+                aria-selected={o.value === value}
+                className={`${s.option} ${o.value === value ? s.selected : ''} ${
+                  i === active ? s.active : ''
+                }`}
+                onMouseEnter={() => setActive(i)}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  choose(o.value)
+                }}
+              >
+                <IconoCategoria icono={o.icono} color={o.color} punto={s.punto} />
+                <span className={s.optionLabel}>{o.label}</span>
+                {o.value === value && (
+                  <svg className={s.check} viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z" />
+                  </svg>
+                )}
+              </li>
+            </Fragment>
           ))}
         </ul>
       )}

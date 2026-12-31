@@ -5,21 +5,33 @@ import {
   useCategorias,
   useCrearCategoria,
   useEliminarCategoria,
+  useEliminarGrupoCategorias,
+  useGruposCategorias,
+  useGuardarGrupoCategorias,
+  useUsosCategorias,
 } from '@/hooks/useFinance'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import Modal from '@/components/ui/Modal'
-import IconButton from '@/components/ui/IconButton'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { apiErrorMessage } from '@/lib/api'
 import Skeleton from '@/components/ui/Skeleton'
 import Select from '@/components/ui/Select'
 import ColorPicker from '@/components/ui/ColorPicker'
-import { PALETTE } from '@/lib/chartSetup'
-import type { CategoriaResponse, OrigenIngreso, TipoMovimiento } from '@/types/api'
+import type {
+  CategoriaResponse,
+  GrupoCategoria,
+  OrigenIngreso,
+  TipoMovimiento,
+  UsoCategoria,
+} from '@/types/api'
+import EliminarCategoriaModal from './EliminarCategoriaModal'
+import IconoPicker from './IconoPicker'
+import ListaCategorias from './ListaCategorias'
 import s from './CategoriasManager.module.css'
 
 /** Id del formulario del modal: permite que el botón de guardar viva en el footer. */
 const FORM_ID = 'form-categoria'
+const FORM_GRUPO = 'form-grupo-categorias'
 
 const TIPOS: { value: TipoMovimiento; label: string }[] = [
   { value: 'GASTO', label: 'Gasto' },
@@ -39,16 +51,6 @@ const FAMILIA_COLOR: Record<OrigenIngreso, string> = {
   INVERSION: 'var(--purple)',
 }
 
-
-/**
- * Color con el que se pinta la categoría. El backend siempre guarda uno, pero
- * las categorías anteriores a esta función pueden venir sin él: en ese caso se
- * recurre a la paleta por posición, igual que hacen los gráficos.
- */
-function colorDe(c: CategoriaResponse, idx: number) {
-  return c.color ?? PALETTE[idx % PALETTE.length]
-}
-
 function FamiliaBadge({ familia }: { familia: OrigenIngreso }) {
   return (
     <span
@@ -66,11 +68,35 @@ function FamiliaBadge({ familia }: { familia: OrigenIngreso }) {
   )
 }
 
+/** Familia de una categoría de ingreso. */
+function etiquetaFamilia(c: CategoriaResponse) {
+  if (c.tipo !== 'INGRESO') return null
+  if (c.origenIngreso) return <FamiliaBadge familia={c.origenIngreso} />
+  return (
+    <span
+      style={{
+        fontSize: 11,
+        color: 'var(--tx3)',
+        border: '1px dashed var(--border2)',
+        borderRadius: 20,
+        padding: '1px 8px',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      Sin clasificar
+    </span>
+  )
+}
+
 export default function CategoriasManager() {
   const { data: categorias, isLoading, isError, error } = useCategorias()
   const crear = useCrearCategoria()
   const actualizar = useActualizarCategoria()
   const eliminar = useEliminarCategoria()
+  const { data: grupos } = useGruposCategorias()
+  const usosQuery = useUsosCategorias()
+  const guardarGrupo = useGuardarGrupoCategorias()
+  const eliminarGrupo = useEliminarGrupoCategorias()
   const confirm = useConfirm()
 
   // Alta y edición comparten el mismo modal. editCat null = alta.
@@ -82,6 +108,19 @@ export default function CategoriasManager() {
   const [origenErr, setOrigenErr] = useState(false)
   // null = sin elegir: el backend asigna un color libre del grupo.
   const [color, setColor] = useState<string | null>(null)
+  const [icono, setIcono] = useState<string | null>(null)
+  const [grupoId, setGrupoId] = useState<number | null>(null)
+
+  // Categoría en uso que se quiere borrar.
+  const [borrando, setBorrando] = useState<{ categoria: CategoriaResponse; uso: UsoCategoria } | null>(null)
+  // Grupo que se está creando (sin id) o renombrando.
+  const [grupoForm, setGrupoForm] = useState<{ id?: number; tipo: TipoMovimiento; nombre: string } | null>(null)
+
+  const usos = useMemo(
+    () => usosQuery.data && new Map(usosQuery.data.map((u) => [u.categoriaId, u])),
+    [usosQuery.data],
+  )
+  const gruposDe = (t: TipoMovimiento) => (grupos ?? []).filter((g) => g.tipo === t)
 
   const porTipo = useMemo(() => {
     const map: Record<TipoMovimiento, CategoriaResponse[]> = {
@@ -108,10 +147,12 @@ export default function CategoriasManager() {
     [porTipo, tipo, editCat],
   )
 
-  function abrirNueva() {
+  function abrirNueva(t: TipoMovimiento = 'GASTO', grupo: number | null = null) {
     setEditCat(null)
     setNombre('')
-    setTipo('GASTO')
+    setTipo(t)
+    setGrupoId(grupo)
+    setIcono(null)
     setOrigen('ACTIVO')
     setOrigenErr(false)
     setColor(null)
@@ -128,6 +169,8 @@ export default function CategoriasManager() {
     setOrigen(c.origenIngreso ?? '')
     setOrigenErr(false)
     setColor(c.color)
+    setIcono(c.icono)
+    setGrupoId(c.grupoId)
     setFormOpen(true)
   }
 
@@ -155,10 +198,12 @@ export default function CategoriasManager() {
           tipo: editCat.tipo,
           origenIngreso,
           color,
+          grupoId,
+          icono,
         })
         notifyOk('Categoría actualizada')
       } else {
-        await crear.mutateAsync({ nombre: n, tipo, origenIngreso, color })
+        await crear.mutateAsync({ nombre: n, tipo, origenIngreso, color, grupoId, icono })
         notifyOk('Categoría creada')
       }
       cerrarForm()
@@ -168,17 +213,54 @@ export default function CategoriasManager() {
   }
 
   async function onEliminar(c: CategoriaResponse) {
+    // El uso se vuelve a pedir: con uno antiguo se preguntaría lo que no es.
+    const { data, error: fallo } = await usosQuery.refetch()
+    if (fallo || !data) return notifyError(fallo)
+    const uso = data.find((u) => u.categoriaId === c.id)
+    if (uso) return setBorrando({ categoria: c, uso })
     const ok = await confirm({
       title: 'Eliminar categoría',
-      message: `¿Seguro que quieres eliminar "${c.nombre}"? Esta acción no se puede deshacer.`,
+      message: `¿Seguro que quieres eliminar "${c.nombre}"? No la usa nada. Esta acción no se puede deshacer.`,
       variant: 'danger',
       confirmText: 'Eliminar',
     })
     if (!ok) return
     try {
-      await eliminar.mutateAsync(c.id)
+      await eliminar.mutateAsync({ id: c.id })
       notifyOk('Categoría eliminada')
-      if (editCat?.id === c.id) cerrarForm()
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
+  async function submitGrupo(e: FormEvent) {
+    e.preventDefault()
+    if (!grupoForm?.nombre.trim()) return
+    try {
+      await guardarGrupo.mutateAsync({ ...grupoForm, nombre: grupoForm.nombre.trim() })
+      notifyOk(grupoForm.id ? 'Grupo actualizado' : 'Grupo creado')
+      setGrupoForm(null)
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
+  async function onEliminarGrupo(g: GrupoCategoria, cuantas: number) {
+    const ok = await confirm({
+      title: 'Eliminar grupo',
+      message:
+        cuantas === 0
+          ? `¿Eliminar el grupo "${g.nombre}"? Está vacío.`
+          : `¿Eliminar el grupo "${g.nombre}"? No se borra ninguna categoría: ${
+              cuantas === 1 ? 'la que tiene se queda' : `las ${cuantas} que tiene se quedan`
+            } sin grupo.`,
+      variant: 'danger',
+      confirmText: 'Eliminar grupo',
+    })
+    if (!ok) return
+    try {
+      await eliminarGrupo.mutateAsync(g.id)
+      notifyOk('Grupo eliminado')
     } catch (err) {
       notifyError(err)
     }
@@ -190,7 +272,7 @@ export default function CategoriasManager() {
         <h2 className={s.cardTitle} style={{ marginBottom: 0 }}>
           Gestión de categorías
         </h2>
-        <button type="button" className={s.btn} onClick={abrirNueva} disabled={crear.isPending}>
+        <button type="button" className={s.btn} onClick={() => abrirNueva()} disabled={crear.isPending}>
           + Añadir categoría
         </button>
       </div>
@@ -202,58 +284,21 @@ export default function CategoriasManager() {
       ) : (
         <div className={s.grupos}>
           {GRUPOS.map((g) => (
-            <div key={g.tipo} className={s.grupo}>
-              <div className={s.grupoHead}>
-                <span className={`${s.dot} ${s[`dot_${g.tipo}`]}`} />
-                {g.label}
-                <span className={s.count}>{porTipo[g.tipo].length}</span>
-              </div>
-
-              {porTipo[g.tipo].length === 0 ? (
-                <div className={s.vacio}>Sin categorías</div>
-              ) : (
-                <ul className={s.lista}>
-                  {porTipo[g.tipo].map((c, idx) => (
-                      <li key={c.id} className={s.row}>
-                        <span
-                          className={s.rowColor}
-                          style={{ background: colorDe(c, idx) }}
-                          aria-hidden="true"
-                        />
-                        <span className={s.rowName}>{c.nombre}</span>
-                        {c.tipo === 'INGRESO' &&
-                          (c.origenIngreso ? (
-                            <FamiliaBadge familia={c.origenIngreso} />
-                          ) : (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                color: 'var(--tx3)',
-                                border: '1px dashed var(--border2)',
-                                borderRadius: 20,
-                                padding: '1px 8px',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              Sin clasificar
-                            </span>
-                          ))}
-                        <IconButton
-                          icon="edit"
-                          label={`Editar ${c.nombre}`}
-                          onClick={() => abrirEditar(c)}
-                        />
-                        <IconButton
-                          icon="delete"
-                          label={`Eliminar ${c.nombre}`}
-                          danger
-                          onClick={() => onEliminar(c)}
-                        />
-                      </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <ListaCategorias
+              key={g.tipo}
+              tipo={g.tipo}
+              titulo={g.label}
+              categorias={porTipo[g.tipo]}
+              grupos={gruposDe(g.tipo)}
+              usos={usos}
+              etiqueta={etiquetaFamilia}
+              onNueva={(grupo) => abrirNueva(g.tipo, grupo)}
+              onEditar={abrirEditar}
+              onEliminar={onEliminar}
+              onNuevoGrupo={() => setGrupoForm({ tipo: g.tipo, nombre: '' })}
+              onEditarGrupo={setGrupoForm}
+              onEliminarGrupo={onEliminarGrupo}
+            />
           ))}
         </div>
       )}
@@ -308,7 +353,7 @@ export default function CategoriasManager() {
                 {TIPOS.find((t) => t.value === editCat.tipo)?.label ?? editCat.tipo}
               </div>
             ) : (
-              <Select value={tipo} options={TIPOS} onChange={setTipo} ariaLabel="Tipo" />
+              <Select value={tipo} options={TIPOS} onChange={(v) => { setTipo(v); setGrupoId(null) }} ariaLabel="Tipo" />
             )}
           </div>
           {tipo === 'INGRESO' && (
@@ -330,6 +375,20 @@ export default function CategoriasManager() {
               )}
             </div>
           )}
+          {gruposDe(tipo).length > 0 && (
+            <div className={s.modalField}>
+              <label>Grupo</label>
+              <Select
+                value={grupoId === null ? '' : String(grupoId)}
+                options={[
+                  { value: '', label: 'Sin grupo' },
+                  ...gruposDe(tipo).map((g) => ({ value: String(g.id), label: g.nombre })),
+                ]}
+                onChange={(v) => setGrupoId(Number(v) || null)}
+                ariaLabel="Grupo"
+              />
+            </div>
+          )}
           <div className={s.modalField}>
             <label>Color (opcional)</label>
             <ColorPicker
@@ -339,8 +398,52 @@ export default function CategoriasManager() {
               ariaLabel="Color de la categoría"
             />
           </div>
+          <div className={s.modalField}>
+            <label>Icono (opcional)</label>
+            <IconoPicker value={icono} onChange={setIcono} color={color} />
+          </div>
         </form>
       </Modal>
+
+      <Modal
+        open={grupoForm !== null}
+        onClose={() => setGrupoForm(null)}
+        title={grupoForm?.id ? 'Editar grupo' : `Nuevo grupo de ${GRUPOS.find((g) => g.tipo === grupoForm?.tipo)?.label.toLowerCase()}`}
+        footer={
+          <>
+            <button type="button" className="btn-ghost" onClick={() => setGrupoForm(null)} disabled={guardarGrupo.isPending}>
+              Cancelar
+            </button>
+            <button
+              className={s.btn}
+              type="submit"
+              form={FORM_GRUPO}
+              disabled={guardarGrupo.isPending || !grupoForm?.nombre.trim()}
+            >
+              {guardarGrupo.isPending ? 'Guardando…' : grupoForm?.id ? 'Guardar cambios' : 'Crear grupo'}
+            </button>
+          </>
+        }
+      >
+        <form id={FORM_GRUPO} onSubmit={submitGrupo}>
+          <div className={s.modalField}>
+            <label htmlFor="nombre-grupo">Nombre</label>
+            <input
+              id="nombre-grupo"
+              className={s.input}
+              type="text"
+              placeholder="Ej: Vivienda"
+              value={grupoForm?.nombre ?? ''}
+              maxLength={40}
+              onChange={(e) => setGrupoForm((g) => g && { ...g, nombre: e.target.value })}
+            />
+          </div>
+        </form>
+      </Modal>
+
+      {borrando && (
+        <EliminarCategoriaModal {...borrando} categorias={categorias ?? []} onClose={() => setBorrando(null)} />
+      )}
     </section>
   )
 }

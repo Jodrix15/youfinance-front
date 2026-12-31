@@ -361,6 +361,35 @@ export interface CategoriaResponse {
   // Hex #rrggbb con el que se pinta la categoría. El backend siempre asigna
   // uno al crear, pero puede llegar null en datos antiguos.
   color: string | null
+  // Null si no está en ningún grupo.
+  grupoId: number | null
+  grupoNombre: string | null
+  // Clave de lib/iconosCategoria; null = solo el color.
+  icono: string | null
+}
+
+/** Grupo de categorías de un mismo tipo. */
+export interface GrupoCategoria {
+  id: number
+  nombre: string
+  tipo: TipoMovimiento
+}
+
+/** Cómo quedan las categorías de un tipo. grupoId null = las que no tienen grupo. */
+export interface OrdenCategorias {
+  tipo: TipoMovimiento
+  grupos: { grupoId: number | null; categorias: number[] }[]
+}
+
+/** Cuántas cosas usan una categoría. Las que no se usan no llegan. */
+export interface UsoCategoria {
+  categoriaId: number
+  movimientos: number
+  recurrentes: number
+  inversiones: number
+  presupuestos: number
+  /** Tiene ingresos en cuentas de inversión: solo puede pasar a otra de esa familia. */
+  soloFamiliaInversion: boolean
 }
 
 // ── Cuerpos de petición ──
@@ -395,6 +424,8 @@ export interface CrearCategoria {
   // Opcional: si no se manda, el backend elige un color de la paleta que no
   // esté ya usado por otra categoría del mismo tipo.
   color?: string | null
+  grupoId?: number | null
+  icono?: string | null
 }
 
 // Total de ingresos de una familia y su peso sobre el total del periodo.

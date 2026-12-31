@@ -80,7 +80,7 @@
 /* ── Grupos por tipo ── */
 .grupos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 18px;
 }
 .grupo {
@@ -93,7 +93,88 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--tx1);
-  margin-bottom: 10px;
+  margin-bottom: 6px;
+}
+.nuevoGrupo {
+  margin-left: auto;
+  padding: 4px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.nuevoGrupo:hover {
+  background: var(--bg2);
+}
+
+/* ── Grupos propios dentro de cada tipo ── */
+.seccion {
+  padding-bottom: 12px;
+}
+.seccionHead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+}
+.seccionHead h4 {
+  flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tx2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hueco {
+  padding: 9px 10px;
+  font-size: 12px;
+  color: var(--tx3);
+  border: 1px dashed var(--border2);
+  border-radius: var(--r-md);
+}
+.tirador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  color: var(--tx3);
+  background: none;
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: grab;
+  /* Con el dedo, aquí se arrastra en vez de mover la página. */
+  touch-action: none;
+}
+.tirador:hover {
+  color: var(--tx1);
+}
+.tirador svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.grupo[data-moviendo] {
+  cursor: grabbing;
+  user-select: none;
+}
+.grupo[data-moviendo] .tirador {
+  cursor: grabbing;
+}
+.row[data-arrastrando],
+.seccion[data-arrastrando] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: var(--r-md);
 }
 .dot {
   width: 9px;
@@ -110,8 +191,11 @@
 .dot_INVERSION {
   background: var(--accent);
 }
+.grupoHead h3 {
+  font-size: inherit;
+  font-weight: inherit;
+}
 .count {
-  margin-left: auto;
   font-size: 11px;
   font-weight: 600;
   color: var(--tx2);
@@ -137,8 +221,8 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 2px;
+  padding: 6px 6px 6px 4px;
   background: var(--bg2);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -147,12 +231,33 @@
 .rowColor {
   width: 10px;
   height: 10px;
+  margin: 0 9px 0 3px;
   border-radius: 50%;
   flex-shrink: 0;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
-.rowName {
+.rowTexto {
   flex: 1;
+  min-width: 0;
+}
+.rowDatos {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--tx3);
+}
+.movimientos {
+  color: var(--accent);
+  text-decoration: none;
+}
+.movimientos:hover {
+  text-decoration: underline;
+}
+.rowName {
+  display: block;
   font-size: 14px;
   color: var(--tx1);
   white-space: nowrap;
@@ -163,4 +268,73 @@
   color: var(--down);
   font-size: 13px;
   padding: 8px 0;
+}
+
+/* ── Iconos ── */
+.iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 4px;
+  max-height: 164px;
+  margin-top: 8px;
+  padding: 2px;
+  overflow-y: auto;
+}
+.icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--tx2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.icono:first-child {
+  grid-column: span 2;
+}
+.icono:hover {
+  background: var(--bg2);
+}
+.icono[aria-pressed='true'] {
+  color: var(--tx1);
+  background: var(--bg2);
+  border-color: var(--accent);
+}
+.icono :global(.icono-categoria) {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+/* ── Eliminar pasando lo que tiene a otra ── */
+.btnPeligro {
+  background: var(--down);
+}
+.texto {
+  margin-bottom: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+.texto b {
+  color: var(--tx1);
+}
+.nota {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tx2);
+}
+.soloLector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

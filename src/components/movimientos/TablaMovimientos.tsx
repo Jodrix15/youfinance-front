@@ -1,5 +1,7 @@
 import { Fragment } from 'react'
 import IconButton from '@/components/ui/IconButton'
+import IconoCategoria from '@/components/ui/IconoCategoria'
+import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { FAMILIAS } from '@/lib/familias'
 import type {
   CambiosMovimiento,
@@ -229,7 +231,7 @@ function cambiarCuenta(p: Props, m: Movimiento, cuentaId: number) {
 
 function CeldaCategoria({ m, nombre, ...p }: { m: Movimiento; nombre: string } & Props) {
   const opciones = categoriasPara(m, p.categorias, p.cuentas)
-  const color = p.categorias.find((c) => c.id === m.categoriaId)?.color
+  const actual = p.categorias.find((c) => c.id === m.categoriaId)
   const enInversion = p.cuentas.find((c) => c.id === m.cuentaId)?.tipo === 'INVERSION'
 
   // «Crear…» solo si no existe ya. Un ingreso nuevo necesita familia, salvo en una
@@ -249,7 +251,7 @@ function CeldaCategoria({ m, nombre, ...p }: { m: Movimiento; nombre: string } &
     <CeldaLista
       etiqueta={`Categoría de ${nombre}`}
       valor={String(m.categoriaId ?? '')}
-      opciones={opciones.map((c) => ({ value: String(c.id), label: c.nombre, color: c.color }))}
+      opciones={opcionesCategoria(opciones, (c) => String(c.id), (c) => c.nombre)}
       pie={crear}
       onElegir={(v, texto) => {
         if (v.startsWith(NUEVA)) {
@@ -261,7 +263,7 @@ function CeldaCategoria({ m, nombre, ...p }: { m: Movimiento; nombre: string } &
           p.editar(m, { categoriaId: elegida.id }, { categoriaId: elegida.id, categoriaNombre: elegida.nombre })
       }}
     >
-      {color && <span className={s.punto} style={{ background: color }} />}
+      <IconoCategoria icono={actual?.icono} color={actual?.color} punto={s.punto} />
       <span className={s.corta}>{m.categoriaNombre ?? '—'}</span>
     </CeldaLista>
   )

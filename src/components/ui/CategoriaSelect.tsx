@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { opcionesCategoria } from '@/lib/opcionesCategoria'
+import type { CategoriaResponse } from '@/types/api'
 import Select from './Select'
 import s from './CategoriaSelect.module.css'
 
 interface Props {
   value: string
   onChange: (nombre: string) => void
-  categorias: { nombre: string; color?: string | null }[]
+  categorias: Pick<CategoriaResponse, 'nombre' | 'color' | 'icono' | 'grupoNombre'>[]
   invalid?: boolean
   placeholder?: string
 }
@@ -63,7 +65,7 @@ export default function CategoriaSelect({
   return (
     <Select
       value={known ? value : ''}
-      options={categorias.map((c) => ({ value: c.nombre, label: c.nombre, color: c.color }))}
+      options={opcionesCategoria(categorias, (c) => c.nombre, (c) => c.nombre)}
       buscable
       pie={(texto) => {
         const existe = categorias.some((c) => c.nombre.toLowerCase() === texto.toLowerCase())

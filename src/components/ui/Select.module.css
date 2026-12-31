@@ -121,6 +121,15 @@
 .option .punto {
   margin-right: 0;
 }
+.option :global(.icono-categoria) {
+  margin-right: 0;
+}
+.grupo {
+  padding: 9px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tx3);
+}
 .buscador {
   position: sticky;
   top: -5px;

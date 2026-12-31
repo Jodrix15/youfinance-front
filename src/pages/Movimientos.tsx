@@ -28,6 +28,7 @@ import { hoyISO, tituloDia } from '@/lib/fecha'
 import { financeApi } from '@/lib/finance'
 import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
+import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import type { Movimiento, TipoMovimiento } from '@/types/api'
 import f from './Movimientos.module.css'
 import s from '@/components/movimientos/Movimientos.module.css'
@@ -39,6 +40,12 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 const NOW = new Date()
 // Años seleccionables: el actual y los 6 anteriores.
 const ANIOS = Array.from({ length: 7 }, (_, i) => String(NOW.getFullYear() - i))
+
+const TIPO_PLURAL = {
+  GASTO: 'Gastos',
+  INGRESO: 'Ingresos',
+  INVERSION: 'Inversiones',
+}
 
 /** Qué hay abierto a un lado (o encima, en pantallas estrechas). */
 type Lateral = { tipo: 'detalle'; id: number } | { tipo: 'varios' } | null
@@ -63,10 +70,15 @@ export default function Movimientos() {
   const pedida = Number(params.get('cuenta')) || undefined
   const cuenta = cuentas?.find((c) => c.id === pedida)
   const cuentaId = cuentas && !cuenta ? undefined : pedida
+  // La categoría también, para abrirla desde Ajustes.
+  const catPedida = Number(params.get('categoria')) || undefined
+  const categoria = categorias?.find((c) => c.id === catPedida)
+  const categoriaId = categorias && !categoria ? undefined : catPedida
 
   const [fTipo, setFTipo] = useState<'TODOS' | TipoMovimiento>('TODOS')
-  const [fMes, setFMes] = useState(String(NOW.getMonth() + 1))
-  const [fAnio, setFAnio] = useState(String(NOW.getFullYear()))
+  // Quien llega desde una categoría quiere ver todo lo suyo, no solo lo de este mes.
+  const [fMes, setFMes] = useState(catPedida ? '' : String(NOW.getMonth() + 1))
+  const [fAnio, setFAnio] = useState(catPedida ? '' : String(NOW.getFullYear()))
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
@@ -107,7 +119,24 @@ export default function Movimientos() {
     reiniciarLista()
   }
   function elegirCuenta(id?: number) {
-    cambiarFiltro(() => setParams(id ? { cuenta: String(id) } : {}, { replace: true }))
+    cambiarFiltro(() => cambiarParam('cuenta', id))
+  }
+  function cambiarParam(nombre: 'cuenta' | 'categoria', id?: number) {
+    setParams(
+      (antes) => {
+        const p = new URLSearchParams(antes)
+        if (id) p.set(nombre, String(id))
+        else p.delete(nombre)
+        return p
+      },
+      { replace: true },
+    )
+  }
+  function elegirTipo(tipo: typeof fTipo) {
+    cambiarFiltro(() => {
+      setFTipo(tipo)
+      if (categoria && tipo !== 'TODOS' && categoria.tipo !== tipo) cambiarParam('categoria')
+    })
   }
   function ordenar(campo: Orden) {
     setOrden((o) => ({ campo, dir: o.campo === campo && o.dir === 'desc' ? 'asc' : 'desc' }))
@@ -117,6 +146,7 @@ export default function Movimientos() {
   const filtros = {
     sort: `${orden.campo},${orden.dir}`,
     cuentaId,
+    categoriaId,
     tipo: fTipo === 'TODOS' ? undefined : fTipo,
     anio: fAnio === '' ? undefined : Number(fAnio),
     mes: fMes === '' ? undefined : Number(fMes),
@@ -181,6 +211,8 @@ export default function Movimientos() {
         await editarMovimientos.mutateAsync({ ids: [m.id], cambios, vista: vista && (() => vista) })
         // La fila cambia de sitio o desaparece del filtro: se dice adónde ha ido.
         if (cambios.fecha) notifyOk(`Movido al ${tituloDia(cambios.fecha).detalle}`)
+        if (cambios.categoriaId && categoriaId && cambios.categoriaId !== categoriaId)
+          notifyOk(`Pasado a ${vista?.categoriaNombre ?? 'la otra categoría'}`)
         if (cambios.cuentaId) notifyOk(`Pasado a ${vista?.cuentaNombre ?? 'la otra cuenta'}`)
       } catch (err) {
         notifyError(err)
@@ -293,6 +325,16 @@ export default function Movimientos() {
   const hayPanel = !!abierto || varios
 
   const conPosiciones = cuenta?.tipo === 'INVERSION'
+  const delTipo = (categorias ?? []).filter((c) => fTipo === 'TODOS' || c.tipo === fTipo)
+  const opcionesFiltro = (['GASTO', 'INGRESO', 'INVERSION'] as const).flatMap((t) =>
+    opcionesCategoria(
+      delTipo.filter((c) => c.tipo === t),
+      (c) => String(c.id),
+      (c) => c.nombre,
+      // Con todos los tipos a la vez, el título dice de cuál es cada una.
+      fTipo === 'TODOS' ? TIPO_PLURAL[t] : undefined,
+    ),
+  )
   const totales = (
     <div className={s.totales}>
       <span>
@@ -312,16 +354,23 @@ export default function Movimientos() {
       <Select
         value={fTipo}
         options={[
-          { value: 'TODOS', label: 'Todos los tipos' },
+          { value: 'TODOS', label: 'Tipo: todos' },
           ...TIPOS.map((t) => ({ value: t, label: TIPO_LABEL[t] })),
         ]}
-        onChange={(v) => cambiarFiltro(() => setFTipo(v))}
+        onChange={elegirTipo}
         ariaLabel="Filtrar por tipo"
+      />
+      <Select
+        value={categoriaId ? String(categoriaId) : ''}
+        options={[{ value: '', label: 'Categoría: todas' }, ...opcionesFiltro]}
+        onChange={(v) => cambiarFiltro(() => cambiarParam('categoria', Number(v) || undefined))}
+        buscable
+        ariaLabel="Filtrar por categoría"
       />
       <Select
         value={fMes}
         options={[
-          { value: '', label: 'Todos los meses' },
+          { value: '', label: 'Mes: todos' },
           ...MESES.map((mes, i) => ({ value: String(i + 1), label: mes })),
         ]}
         onChange={(v) => cambiarFiltro(() => setFMes(v))}
@@ -329,7 +378,7 @@ export default function Movimientos() {
       />
       <Select
         value={fAnio}
-        options={[{ value: '', label: 'Todos los años' }, ...ANIOS.map((y) => ({ value: y, label: y }))]}
+        options={[{ value: '', label: 'Año: todos' }, ...ANIOS.map((y) => ({ value: y, label: y }))]}
         onChange={(v) => cambiarFiltro(() => setFAnio(v))}
         ariaLabel="Filtrar por año"
       />

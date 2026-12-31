@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCategorias, useCuentas } from '@/hooks/useFinance'
 import Select from '@/components/ui/Select'
+import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import { importacionApi, type LecturaCsv, type MovimientoLeido } from '@/lib/importarCsv'
@@ -41,12 +42,14 @@ export default function ImportarMovimientos() {
   const opciones = useMemo(() => {
     const para = (entra: boolean) => [
       { value: '', label: 'No importar' },
-      ...(categorias.data ?? [])
-        .filter((c) => c.tipo === (entra ? 'INGRESO' : 'GASTO'))
-        // Una cuenta de inversión no admite gastos, y sus ingresos son de la familia Inversión.
-        .filter((c) => !esInversion || c.origenIngreso === 'INVERSION')
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-        .map((c) => ({ value: `cat:${c.id}`, label: c.nombre })),
+      ...opcionesCategoria(
+        (categorias.data ?? [])
+          .filter((c) => c.tipo === (entra ? 'INGRESO' : 'GASTO'))
+          // Una cuenta de inversión no admite gastos, y sus ingresos son de la familia Inversión.
+          .filter((c) => !esInversion || c.origenIngreso === 'INVERSION'),
+        (c) => `cat:${c.id}`,
+        (c) => c.nombre,
+      ),
       ...(cuentas.data ?? [])
         .filter((c) => c.id !== cuentaId && !c.cerradaEl)
         .map((c) => ({

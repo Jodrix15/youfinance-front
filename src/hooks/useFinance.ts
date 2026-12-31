@@ -12,6 +12,7 @@ import type {
   ActualizarInversionDTO,
   CambiosElemento,
   CambiosMovimiento,
+  CategoriaResponse,
   CrearCategoria,
   CrearGasto,
   CuentaDTO,
@@ -22,12 +23,14 @@ import type {
   DeudaDTO,
   DeudaResponse,
   GastoRecurrenteResponse,
+  GrupoCategoria,
   InversionDTO,
   InversionResponse,
   Movimiento,
   MovimientosPage,
   RetiradaDTO,
   NuevoPrecioRequest,
+  OrdenCategorias,
   PagoDeudaDTO,
   PasoPatrimonio,
   PresupuestoDTO,
@@ -536,30 +539,111 @@ export function useCrearCategoria() {
   })
 }
 
+/** El nombre, el color y la familia de las categorías salen en todas estas vistas. */
+function invalidarCategorias(qc: QC) {
+  for (const clave of [
+    'categorias',
+    'movimientos',
+    'movimientosPaginados',
+    'transacciones',
+    'inversiones',
+    'recurrentes',
+    'presupuestos',
+    'ingresos',
+    'dashboard',
+  ])
+    qc.invalidateQueries({ queryKey: [clave] })
+}
+
 export function useActualizarCategoria() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, ...body }: { id: number } & CrearCategoria) =>
       financeApi.actualizarCategoria(id, body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['categorias'] })
-      // El nombre, el color y la familia de la categoría salen en todas estas vistas.
-      qc.invalidateQueries({ queryKey: ['movimientos'] })
-      qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
-      qc.invalidateQueries({ queryKey: ['transacciones'] })
-      qc.invalidateQueries({ queryKey: ['inversiones'] })
-      qc.invalidateQueries({ queryKey: ['recurrentes'] })
-      qc.invalidateQueries({ queryKey: ['ingresos'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-    },
+    onSuccess: () => invalidarCategorias(qc),
   })
 }
 
 export function useEliminarCategoria() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => financeApi.eliminarCategoria(id),
+    mutationFn: ({ id, destinoId }: { id: number; destinoId?: number }) =>
+      financeApi.eliminarCategoria(id, destinoId),
+    onSuccess: () => invalidarCategorias(qc),
+  })
+}
+
+/** Cuánto se usa cada categoría. Cambia con cada movimiento, así que se pide al entrar. */
+export function useUsosCategorias() {
+  return useQuery({
+    queryKey: ['categorias', 'usos'],
+    queryFn: financeApi.usosCategorias,
+    staleTime: 0,
+  })
+}
+
+export function useGruposCategorias() {
+  return useQuery({ queryKey: ['categorias', 'grupos'], queryFn: financeApi.gruposCategorias })
+}
+
+export function useGuardarGrupoCategorias() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: Omit<GrupoCategoria, 'id'> & { id?: number }) =>
+      id ? financeApi.actualizarGrupoCategorias({ id, ...body }) : financeApi.crearGrupoCategorias(body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['categorias'] }),
+  })
+}
+
+export function useEliminarGrupoCategorias() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => financeApi.eliminarGrupoCategorias(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['categorias'] }),
+  })
+}
+
+/** Guarda el orden. La lista cambia al momento y, si falla, vuelve a como estaba en el servidor. */
+export function useOrdenarCategorias() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: ['ordenarCategorias'],
+    // Con las flechas se guarda en cada pulsación: de una en una y en orden.
+    scope: { id: 'ordenarCategorias' },
+    mutationFn: (orden: OrdenCategorias) => financeApi.ordenarCategorias(orden),
+    onMutate: async (orden) => {
+      const colocar = () => {
+        const grupos = qc.getQueryData<GrupoCategoria[]>(['categorias', 'grupos']) ?? []
+        const deId = new Map(grupos.map((g) => [g.id, g]))
+        qc.setQueryData<GrupoCategoria[]>(['categorias', 'grupos'], [
+          ...grupos.filter((g) => g.tipo !== orden.tipo),
+          ...orden.grupos.flatMap((g) => (g.grupoId === null ? [] : (deId.get(g.grupoId) ?? []))),
+        ])
+        qc.setQueryData<CategoriaResponse[]>(['categorias'], (antes = []) => {
+          const porId = new Map(antes.map((c) => [c.id, c]))
+          return [
+            ...antes.filter((c) => c.tipo !== orden.tipo),
+            ...orden.grupos.flatMap((g) =>
+              g.categorias.flatMap((id) => {
+                const c = porId.get(id)
+                const grupoNombre = g.grupoId === null ? null : (deId.get(g.grupoId)?.nombre ?? null)
+                return c ? [{ ...c, grupoId: g.grupoId, grupoNombre }] : []
+              }),
+            ),
+          ]
+        })
+      }
+      // Ya mismo, para que dos flechas seguidas partan de lo último; y otra vez por si
+      // al cancelar una petición en marcha ha vuelto lo anterior.
+      colocar()
+      await qc.cancelQueries({ queryKey: ['categorias'] })
+      colocar()
+    },
+    onSettled: () => {
+      // Con otro cambio en cola, lo que hay en el servidor aún no es lo último.
+      if (qc.isMutating({ mutationKey: ['ordenarCategorias'] }) === 1)
+        qc.invalidateQueries({ queryKey: ['categorias'] })
+    },
   })
 }
 
