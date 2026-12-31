@@ -9,26 +9,68 @@ React 18, TypeScript, Vite, React Query, axios, Chart.js e i18next.
 
 ## Dónde está cada cosa
 - `src/pages`: una página por sección, con su `.module.css`.
-- `src/components/ui`: componentes comunes. Mira aquí antes de crear uno nuevo.
+- `src/components/ui`: componentes comunes. Mira aquí antes de crear uno nuevo. Si una segunda sección necesita algo que vive en otra, muévelo aquí en vez de copiarlo.
 - `src/components/widgets`: widgets del dashboard. Los nuevos se registran en `registry.tsx`.
 - `src/lib/finance.ts`: llamadas a la API. `src/hooks/useFinance.ts`: hooks de React Query.
 - `src/types/api.ts`: tipos espejo de los DTO del back. Si cambia un DTO, cambia aquí.
 - `src/i18n/locales`: textos en `es`, `ca` y `en`. Una clave nueva va en los tres.
 
+## Normas comunes a todos los menús
+Lo mismo se hace igual en todas las secciones. Hay pantallas anteriores a estas normas: no copies su patrón, y no las adaptes de paso si no se ha pedido.
+
+### Cada menú, lo suyo
+- Cada menú enseña solo lo que le toca y enlaza al resto ya filtrado. En Movimientos solo hay movimientos: los saldos están en Cuentas.
+- «+ Movimiento» está siempre a la vista, en escritorio y en móvil.
+
+### Scroll
+- En escritorio la página no baja: queda fijo lo de arriba y solo se mueve la lista o el contenido. Clases `pantalla-fija`, `pantalla-cuerpo` y `pantalla-scroll` de `styles/global.css`.
+- Nada de scroll infinito: las listas largas van por páginas (50; 25 en móvil).
+- En móvil o en ventanas muy bajas baja la página entera; esas clases ya lo hacen.
+
+### Pestañas, desplegables y filtros
+- Pestañas solo para las partes de un menú (Recurrentes, Suscripciones, Calendario). Siempre se abre la primera.
+- Elegir qué gráfico se ve, su tipo, el periodo, la agrupación o la unidad (euros o porcentaje) va en desplegables compactos, en la barra del bloque. No en pestañas ni en filas de botones.
+- Ese desplegable es `Menu`, de `components/inversiones/Desplegable.tsx`.
+- Los filtros ocupan poco: buscador, fechas y un botón «Filtros» que lo agrupa todo. Los activos se ven debajo y se quitan de uno en uno o todos a la vez. Referencia: `pages/Movimientos.tsx`.
+- El filtro que se enlaza desde otra pantalla va en la dirección (`/movimientos?cuenta=1,2&categoria=3`).
+
+### Ver y editar
+- Pulsar un elemento de una lista o tabla abre su detalle en `PanelLateral`, con la lista a la vista. No en una ventana.
+- Si el elemento tiene página propia (una cuenta, una categoría), se abre esa página.
+- En las tablas de movimientos, los campos se editan en la propia fila, y cada fila tiene su papelera.
+- Las ventanas (`Modal`) son para dar de alta, para confirmar y para ver un conjunto, como los pagos de un mes. No se despliega contenido en medio de la página.
+- Inversiones es la excepción: también el alta, comprar y vender van en el panel lateral.
+- Borrar pide confirmación con `useConfirm`. Salir con cambios sin guardar, también.
+
+### Tablas y tarjetas de resumen
+- Pocos controles y pocas variantes: una sola tabla, con agrupar y periodo si hacen falta.
+- Las tarjetas de arriba son `StatGrid` y `StatCard`, con el mismo aspecto en todas las secciones.
+
+### Gráficos
+- Todos comparten estilo: colores, ejes, rejilla y tooltip salen de `lib/chartSetup.ts`. Nada de opciones propias en cada página.
+- Evolución en el tiempo: línea con `components/patrimonio/GraficoEvolucion.tsx`, sin versión en barras. Si cambia la unidad, el gráfico es el mismo y solo cambian los valores y el eje.
+- Reparto: solo tarta, con la lista de partes al lado (peso y valor).
+- Barras solo para comparar cantidades entre meses o elementos, como el flujo de caja o la plusvalía.
+- Una misma cosa lleva siempre el mismo color. Verde y rojo (`--up` y `--down`) son para ganar y perder, o para ingreso y gasto.
+
+### Datos que faltan
+- Lo que no se sabe es «—» o un hueco, nunca 0. No se enseña como exacto algo estimado.
+- Importes con `formatEur`, porcentajes con `formatPct`: así funcionan la moneda y «ocultar importes».
+- Sin datos: `EmptyState` con el botón para empezar. Cargando: `Skeleton`.
+
 ## Formularios
-Todos los de alta y edición van en modal, nunca inline. Referencia: `src/components/recurrentes/FormularioPago.tsx`.
+Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - Estado: `formOpen` y `editId` (`null` = alta).
-- `Modal` de `components/ui`, con `<form id={FORM_ID}>` en el cuerpo y Cancelar + Guardar en el footer; Guardar se enlaza con `form={FORM_ID}`.
+- En ventana: `Modal` con `<form id={FORM_ID}>` en el cuerpo y Cancelar + Guardar en el footer; Guardar se enlaza con `form={FORM_ID}`. `PanelLateral` tiene las mismas props.
 - Botón "+ Añadir X" a la derecha del título del bloque.
 - Importes con `MoneyInput`, desplegables con `Select`.
-- Confirmaciones de borrado con `useConfirm`. Avisos con `notifyOk` y `notifyError`.
+- Avisos con `notifyOk` y `notifyError`.
 
 ## Reglas
-- El front no decide reglas de negocio. Activar o dar de baja un recurrente se hace con el `Toggle` de la tarjeta y lo resuelve el back; el modal solo edita datos.
+- El front no decide reglas de negocio. Activar o dar de baja un recurrente se hace con el `Toggle` y lo resuelve el back; el formulario solo edita datos.
 - En Cuentas se ve todo (corrientes, inversiones y deudas) y se cambia nombre, grupo y si cuenta en el patrimonio. Las posiciones se gestionan en Inversiones y los datos de una deuda, en Deudas.
-- En Inversiones todo se ve y se cambia en el panel lateral (`PanelInversiones`), no en ventanas. Se abre desde fuera con `/inversiones?cuenta=ID` o `?posicion=ID`.
-- El valor de una posición con cantidad lo calcula el back (cantidad × precio): no se escribe. Una variación null es «no se sabe» y se pinta «—», nunca 0 %.
-- Un valor null del patrimonio pasado es «no se sabe»: se deja el hueco, nunca se pinta como 0.
+- Inversiones se abre desde fuera con `/inversiones?cuenta=ID` o `?posicion=ID`.
+- El valor de una posición con cantidad lo calcula el back (cantidad × precio): no se escribe.
 - Un recurrente solo sale como pagado si está enlazado con su movimiento. Lo pasado sin enlazar es «Sin enlazar», nunca impagado. El enlace lo hace o lo confirma siempre el usuario.
 - El token va en una cookie httpOnly: no lo guardes en `localStorage`.
 - No edites `dist/` ni los `vite.config.ts.timestamp-*.mjs`: se generan solos.
