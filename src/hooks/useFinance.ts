@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext'
 import type {
   ActualizarGasto,
   ActualizarInversionDTO,
+  BusquedaMovimientos,
   CambiosElemento,
   ApuntarPagoDTO,
   CambiosMovimiento,
@@ -272,16 +273,7 @@ export function useActualizarEstadoFeedback() {
   })
 }
 
-export function useMovimientosPaginados(params: {
-  page: number
-  size: number
-  sort: string
-  tipo?: string
-  cuentaId?: number
-  anio?: number
-  mes?: number
-  q?: string
-}) {
+export function useMovimientosPaginados(params: BusquedaMovimientos) {
   return useQuery({
     queryKey: ['movimientosPaginados', params],
     queryFn: () => financeApi.movimientosPaginados(params),

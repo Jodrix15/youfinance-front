@@ -2,6 +2,7 @@ import { api } from './api'
 import type {
   ActualizarGasto,
   ActualizarInversionDTO,
+  BusquedaMovimientos,
   CambiosElemento,
   ApuntarPagoDTO,
   CambiosMovimiento,
@@ -141,18 +142,15 @@ export const financeApi = {
   movimientos: () =>
     api.get<Movimiento[]>('/api/transacciones/todas').then((r) => r.data),
   // Histórico global paginado/filtrado/ordenado (server-side).
-  movimientosPaginados: (params: {
-    page: number
-    size: number
-    sort: string
-    tipo?: string
-    cuentaId?: number
-    categoriaId?: number
-    anio?: number
-    mes?: number
-    q?: string
-  }) =>
-    api.get<MovimientosPage>('/api/transacciones', { params }).then((r) => r.data),
+  movimientosPaginados: (params: BusquedaMovimientos) =>
+    api
+      .get<MovimientosPage>('/api/transacciones', {
+        // Las listas van separadas por comas; axios las mandaría como `tipo[]=`.
+        params: Object.fromEntries(
+          Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v.join(',') || undefined : v]),
+        ),
+      })
+      .then((r) => r.data),
   crearTransaccion: (cuentaId: number, body: TransaccionDTO) =>
     api
       .post<TransaccionResponse>(`/api/cuenta/${cuentaId}/transacciones`, body)

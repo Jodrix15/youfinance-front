@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { financeApi } from '@/lib/finance'
 import { hoyISO } from '@/lib/fecha'
+import { esteMes, tituloPeriodo, vecino } from '@/lib/periodo'
 import { renderApp } from '@/test/render'
 import Movimientos from './Movimientos'
 
@@ -84,35 +85,89 @@ const boton = (name: string | RegExp) => screen.getByRole('button', { name })
 const fila = (texto: string) => screen.getByText(texto).closest('tr')!
 const ultimaBusqueda = () => api.movimientosPaginados.mock.calls.at(-1)![0]
 
-describe('saldos y filtros', () => {
-  it('enseña lo que hay en cada cuenta y filtra al pulsar una', async () => {
-    const user = await abrir()
-    const saldos = within(screen.getByRole('group', { name: 'Saldo de cada cuenta' })).getAllByRole('button')
-    expect(saldos.map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/^Todas las cuentas640,00/),
-      expect.stringMatching(/^Diario100,00/),
-      expect.stringMatching(/^Ahorro500,00/),
-      expect.stringMatching(/^Brokerefectivo40,00/),
-    ])
-    expect(ultimaBusqueda().cuentaId).toBeUndefined()
-    await user.click(saldos[2])
-    await waitFor(() => expect(ultimaBusqueda().cuentaId).toBe(2))
-    await user.click(boton(/^Ahorro/))
-    await waitFor(() => expect(boton(/^Todas las cuentas/)).toHaveAttribute('aria-pressed', 'true'))
+const quitar = (que: string) => boton(`Quitar el filtro ${que}`)
+
+describe('filtros', () => {
+  it('solo enseña movimientos: ni saldos ni posiciones', async () => {
+    await abrir('/movimientos?cuenta=5')
+    expect(screen.queryByText(/640,00|40,00/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Posiciones')).not.toBeInTheDocument()
+    expect(api.inversiones).not.toHaveBeenCalled()
   })
 
-  it('desde una categoría enseña los suyos de cualquier fecha, y se puede quitar o cambiar', async () => {
+  it('se eligen varias cuentas, categorías e importe y se aplican de una vez', async () => {
+    const user = await abrir()
+    const antes = api.movimientosPaginados.mock.calls.length
+    await user.click(boton('Filtros'))
+    await user.type(screen.getByLabelText('Buscar categoría'), 'educacion{Enter}')
+    await user.click(screen.getByRole('checkbox', { name: 'Comida' }))
+    await user.click(screen.getByRole('tab', { name: 'Cuentas' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Todas: Corrientes' }))
+    await user.click(screen.getByRole('tab', { name: 'Importe' }))
+    // Al revés: se entiende igual.
+    await user.type(screen.getByLabelText('Desde'), '50')
+    await user.type(screen.getByLabelText('Hasta'), '10')
+    expect(api.movimientosPaginados).toHaveBeenCalledTimes(antes)
+    await user.click(boton('Aplicar'))
+    await waitFor(() =>
+      expect(ultimaBusqueda()).toMatchObject({ categoriaId: [12, 3], cuentaId: [1, 2], importeMin: 10, importeMax: 50 }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(boton('Filtros: 5')).toBeInTheDocument()
+
+    await user.click(quitar('Diario'))
+    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ cuentaId: [2], categoriaId: [12, 3] }))
+    await user.click(boton('Quitar todos'))
+    await waitFor(() =>
+      expect(ultimaBusqueda()).toMatchObject({ cuentaId: [], categoriaId: [], importeMin: undefined, importeMax: undefined }),
+    )
+    expect(screen.queryByRole('group', { name: 'Filtros activos' })).not.toBeInTheDocument()
+  })
+
+  it('cancelar o Escape no cambian nada', async () => {
+    const user = await abrir()
+    const antes = api.movimientosPaginados.mock.calls.length
+    for (const salir of [() => user.click(boton('Cancelar')), () => user.keyboard('{Escape}')]) {
+      await user.click(boton('Filtros'))
+      await user.click(screen.getByRole('checkbox', { name: 'Comida' }))
+      await salir()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    }
+    expect(boton('Filtros')).toHaveFocus()
+    expect(api.movimientosPaginados).toHaveBeenCalledTimes(antes)
+  })
+
+  it('una categoría de gasto no pega con «Ingresos»: se quita sola', async () => {
     const user = await abrir('/movimientos?categoria=3')
-    expect(ultimaBusqueda()).toMatchObject({ categoriaId: 3, anio: undefined, mes: undefined })
-    await user.click(boton(/^Ahorro/))
-    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ categoriaId: 3, cuentaId: 2 }))
-    await user.click(boton('Filtrar por categoría'))
-    fireEvent.mouseDown(screen.getByRole('option', { name: 'Educación' }))
-    await waitFor(() => expect(ultimaBusqueda().categoriaId).toBe(12))
-    // Una categoría de gasto no pega con «Ingreso»: se quita sola.
-    await user.click(boton('Filtrar por tipo'))
-    fireEvent.mouseDown(screen.getByRole('option', { name: 'Ingreso' }))
-    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ tipo: 'INGRESO', categoriaId: undefined }))
+    await user.click(boton('Filtros: 1'))
+    await user.click(screen.getByRole('tab', { name: 'Tipo' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Ingresos' }))
+    await user.click(screen.getByRole('tab', { name: 'Categorías' }))
+    expect(screen.queryByRole('checkbox', { name: 'Comida' })).not.toBeInTheDocument()
+    await user.click(boton('Aplicar'))
+    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ tipo: ['INGRESO'], categoriaId: [] }))
+  })
+
+  it('más de tres de lo mismo se juntan en una ficha', async () => {
+    const user = await abrir('/movimientos?categoria=3,4,6,12')
+    await user.click(quitar('4 categorías'))
+    await waitFor(() => expect(ultimaBusqueda().categoriaId).toEqual([]))
+  })
+
+  it('empieza en este mes, y las flechas pasan de mes', async () => {
+    const user = await abrir()
+    expect(ultimaBusqueda()).toMatchObject(esteMes())
+    await user.click(screen.getByRole('button', { name: `Ir a ${tituloPeriodo(vecino(esteMes(), -1)!)}` }))
+    await waitFor(() => expect(ultimaBusqueda()).toMatchObject(vecino(esteMes(), -1)!))
+    await user.click(boton(/^Fechas: /))
+    await user.click(boton('Cualquier fecha'))
+    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ desde: undefined, hasta: undefined }))
+    await user.click(boton(/^Fechas: /))
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-05-10' } })
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-05-01' } })
+    await user.click(boton('Ver estas fechas'))
+    await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ desde: '2026-05-01', hasta: '2026-05-10' }))
+    expect(boton('Fechas: 1 may – 10 may 2026')).toBeInTheDocument()
   })
 
   it('va por páginas y al pasar de página se empieza por arriba', async () => {
@@ -132,15 +187,19 @@ describe('saldos y filtros', () => {
 
   it('si la cuenta del enlace no existe salen todas', async () => {
     await abrir('/movimientos?cuenta=99')
-    await waitFor(() => expect(ultimaBusqueda().cuentaId).toBeUndefined())
-    expect(boton(/^Todas las cuentas/)).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(ultimaBusqueda().cuentaId).toEqual([]))
+    expect(boton('Filtros')).toBeInTheDocument()
   })
 
-  it('se puede enlazar una cuenta', async () => {
-    await abrir('/movimientos?cuenta=1')
-    expect(ultimaBusqueda().cuentaId).toBe(1)
-    expect(boton(/^Diario\s*100/)).toHaveAttribute('aria-pressed', 'true')
-  })
+  it.each([['cuenta=1', 'Diario', { cuentaId: [1] }], ['categoria=3', 'Comida', { categoriaId: [3] }]])(
+    'enlazada con %s enseña lo suyo de cualquier fecha, y se puede quitar',
+    async (enlace, nombre, filtro) => {
+      const user = await abrir(`/movimientos?${enlace}`)
+      expect(ultimaBusqueda()).toMatchObject({ ...filtro, desde: undefined, hasta: undefined })
+      await user.click(quitar(nombre))
+      await waitFor(() => expect(ultimaBusqueda()).toMatchObject({ cuentaId: [], categoriaId: [] }))
+    },
+  )
 
   it('agrupa por día con el total que da el servidor, no el de la página', async () => {
     lista([compra, cafe, traspaso], {
@@ -405,7 +464,7 @@ it('desde el buscador general busca en todas las fechas', async () => {
   renderApp(<Movimientos />, '/movimientos?q=merca')
   await waitFor(() =>
     expect(api.movimientosPaginados).toHaveBeenLastCalledWith(
-      expect.objectContaining({ q: 'merca', anio: undefined, mes: undefined }),
+      expect.objectContaining({ q: 'merca', desde: undefined, hasta: undefined }),
     ),
   )
   expect(await screen.findByRole('searchbox')).toHaveValue('merca')

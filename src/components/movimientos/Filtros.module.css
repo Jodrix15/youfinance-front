@@ -1,0 +1,64 @@
+/* ── Botones de la barra ── */
+.fechas { display: flex; align-items: stretch; background: var(--input-bg); border: 1px solid var(--border2); border-radius: var(--r-md); }
+.boton, .flecha { font-family: inherit; font-size: 13px; font-weight: 500; color: var(--tx1); background: none; border: none; border-radius: var(--r-md); cursor: pointer; white-space: nowrap; }
+.boton { display: flex; align-items: center; gap: 7px; padding: 8px 12px; }
+.flecha { width: 28px; font-size: 18px; line-height: 1; color: var(--tx2); }
+.flecha + div .boton { padding: 8px 4px; }
+.boton:hover, .flecha:hover, .boton[aria-expanded='true'] { background: var(--bg3); color: var(--tx1); }
+.filtrar { border: 1px solid var(--border2); background: var(--input-bg); }
+.filtrar svg { width: 14px; height: 14px; fill: var(--tx2); }
+.cuenta { min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; color: #fff; background: var(--accent); border-radius: 999px; }
+
+/* ── Filtros puestos ── */
+.activos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.ficha { display: inline-flex; align-items: center; max-width: 260px; font-size: 12px; font-weight: 500; color: var(--tx1); background: rgba(47, 129, 247, 0.15); border-radius: 999px; }
+.ficha > span { padding: 4px 0 4px 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha > button { width: 26px; align-self: stretch; font-size: 15px; line-height: 1; color: var(--tx2); background: none; border: none; border-radius: 999px; cursor: pointer; flex-shrink: 0; }
+.ficha > button:hover { color: var(--tx1); }
+.enlace { padding: 4px 6px; font: inherit; font-size: 12px; color: var(--accent); background: none; border: none; cursor: pointer; }
+.enlace:hover { text-decoration: underline; }
+
+/* ── Panel de filtros ── */
+.panel { display: grid; grid-template-columns: 130px 300px; grid-template-rows: min(320px, 45vh) auto; }
+.secciones { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-right: 1px solid var(--border); }
+.secciones button { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; font: inherit; font-size: 13px; text-align: left; color: var(--tx2); background: none; border: none; border-radius: var(--r-sm); cursor: pointer; }
+.secciones button:hover { color: var(--tx1); }
+.secciones button[aria-selected='true'] { color: var(--tx1); font-weight: 600; background: var(--bg2); }
+.contenido { display: flex; flex-direction: column; min-height: 0; padding: 8px; }
+.buscar, .importes input, .propio input { width: 100%; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--tx1); background: var(--input-bg); border: 1px solid var(--border2); border-radius: var(--r-md); }
+.buscar { margin-bottom: 6px; }
+.casillas { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.casillas input { width: 15px; height: 15px; margin: 0; flex-shrink: 0; accent-color: var(--accent); cursor: pointer; }
+.grupo, .casilla { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 13px; color: var(--tx1); border-radius: var(--r-sm); cursor: pointer; }
+.grupo { font-size: 12px; font-weight: 600; color: var(--tx2); }
+.grupo ~ .casilla { padding-left: 20px; }
+.grupo:hover, .casilla:hover { background: var(--bg2); }
+.casilla > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.punto { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.nada { padding: 8px; font-size: 13px; color: var(--tx2); }
+.importes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px; }
+.importes label, .propio label { display: grid; gap: 4px; font-size: 12px; color: var(--tx2); }
+.importes p { grid-column: 1 / -1; font-size: 12px; color: var(--tx2); }
+.pie { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.pie > :first-child { margin-right: auto; font-size: 13px; }
+.pie button:not(.enlace), .aplicar { padding: 8px 14px; font-size: 13px; }
+.aplicar { font-family: inherit; font-weight: 600; color: #fff; background: var(--accent); border: none; border-radius: var(--r-md); cursor: pointer; }
+.aplicar:hover { opacity: 0.88; }
+.aplicar:disabled { opacity: 0.55; cursor: default; }
+
+/* ── Elegir fechas ── */
+.elegirFechas { display: flex; flex-direction: column; width: 320px; padding: 6px; }
+.opcion { padding: 8px 10px; font: inherit; font-size: 13px; text-align: left; color: var(--tx1); background: none; border: none; border-radius: var(--r-sm); cursor: pointer; }
+.opcion:hover { background: var(--bg2); }
+.opcion[aria-pressed='true'] { color: var(--accent); font-weight: 600; }
+.propio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; padding: 10px 6px 6px; border-top: 1px solid var(--border); }
+.propio .aplicar { grid-column: 1 / -1; }
+
+@media (max-width: 1023px) {
+  .panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto min(46vh, 380px) auto; }
+  .secciones { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .elegirFechas { width: auto; }
+  .grupo, .casilla, .opcion { padding-top: 10px; padding-bottom: 10px; }
+  /* 16px: con menos, el iPhone amplía la página al escribir. */
+  .buscar, .importes input, .propio input { font-size: 16px; }
+}

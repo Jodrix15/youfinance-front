@@ -145,6 +145,23 @@ export interface PagoDe {
   mes: string
 }
 
+/** Página, orden y filtros de la lista de movimientos. Lo que falta o va vacío no filtra. */
+export interface BusquedaMovimientos {
+  page: number
+  size: number
+  sort: string
+  tipo?: TipoMovimiento[]
+  cuentaId?: number[]
+  categoriaId?: number[]
+  /** Fechas yyyy-mm-dd, incluidas. */
+  desde?: string
+  hasta?: string
+  /** Sin signo: 50 vale para un gasto y para un ingreso. */
+  importeMin?: number
+  importeMax?: number
+  q?: string
+}
+
 // Respuesta paginada del histórico global (incluye resumen del filtro completo)
 export interface MovimientosPage {
   contenido: Movimiento[]

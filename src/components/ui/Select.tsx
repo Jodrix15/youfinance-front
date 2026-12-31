@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import IconoCategoria from './IconoCategoria'
+import { sinAcentos } from '@/lib/texto'
 import s from './Select.module.css'
 
 export interface SelectOption<T extends string> {
@@ -41,9 +42,6 @@ interface SelectProps<T extends string> {
   abierto?: boolean
   onClose?: () => void
 }
-
-const sinAcentos = (t: string) =>
-  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Las que contienen el texto; primero las que empiezan por él. */
 function filtrar<T extends string>(options: SelectOption<T>[], texto: string): SelectOption<T>[] {

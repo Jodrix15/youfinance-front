@@ -20,8 +20,10 @@ export default function AppShell() {
   // «+ Movimiento», disponible en todas las pantallas. Dentro de una cuenta, el
   // formulario se abre con esa cuenta ya elegida.
   const [nuevoMovimiento, setNuevoMovimiento] = useState(false)
+  const cuentaFiltrada = pathname === '/movimientos' ? new URLSearchParams(search).get('cuenta') : null
   const cuentaAbierta = pathname.match(/^\/(?:inversiones\/)?cuentas\/(?:c-)?(\d+)/)?.[1]
-    ?? (pathname === '/movimientos' ? new URLSearchParams(search).get('cuenta') : null)
+    // Con varias en el filtro («1,2») no se sabe en cuál.
+    ?? (/^\d+$/.test(cuentaFiltrada ?? '') ? cuentaFiltrada : null)
 
   // Ctrl+K abre el buscador desde cualquier pantalla, salvo con una ventana abierta:
   // irse a otro sitio perdería lo que se está escribiendo en ella.

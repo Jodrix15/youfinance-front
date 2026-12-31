@@ -1,31 +1,3 @@
-/* ── Saldo de cada cuenta ── */
-.saldos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.saldo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px 12px;
-  text-align: left;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.saldo:hover { border-color: var(--border2); background: var(--bg2); }
-.saldo[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.saldoNombre { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--tx2); }
-.saldoNombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.saldoNombre small { font-size: 11px; color: var(--tx3); }
-.saldoImporte { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; color: var(--tx1); white-space: nowrap; }
-.saldoImporte[data-negativo] { color: var(--down); }
-
 /* ── Lista y panel ── */
 .cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 .lista {
@@ -37,13 +9,10 @@
 }
 .cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .botones { display: flex; gap: 8px; flex-wrap: wrap; }
-.filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-.filtros > div:not(.totales) { width: 150px; }
-/* El nombre de una categoría necesita más sitio que un mes. */
-.filtros > div:nth-child(2) { width: 200px; }
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin-bottom: 10px; }
 .filtros > input {
   flex: 1 1 140px; max-width: 220px; min-width: 0;
-  padding: 9px 12px; font-size: 14px; font-family: inherit;
+  padding: 8px 12px; font-size: 13px; font-family: inherit;
   background: var(--input-bg); color: var(--tx1);
   border: 1px solid var(--border2); border-radius: var(--r-md);
 }
@@ -161,8 +130,7 @@ td > .celda:not(.fija) { width: 100%; }
 
 @media (min-width: 1024px) {
   .cabeza { gap: 8px 12px; margin-bottom: 8px; }
-  .cabeza .filtros { flex: 1 1 620px; min-width: 0; flex-wrap: nowrap; margin: 0; }
-  .cabeza .filtros > div { min-width: 0; }
+  .cabeza .filtros { flex: 1 1 430px; min-width: 0; flex-wrap: nowrap; margin: 0; }
   .cabeza button { white-space: nowrap; }
   .panel {
     position: sticky; top: 95px; z-index: 35;
@@ -189,12 +157,9 @@ td > .celda:not(.fija) { width: 100%; }
 /* Solo se mueve la lista (`.pantalla-fija`, en global.css). */
 @media (min-width: 1024px) and (min-height: 600px) {
   .lista { --tope: 0px; }
-  /* Con muchas cuentas, como mucho dos filas y media. */
-  .saldos { max-height: 160px; overflow-y: auto; }
-  .panel { top: 0; max-height: calc(100vh - 190px); }
   .llena { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
   .llena > .lista { position: relative; padding-bottom: 10px; }
-  .llena > .panel { position: relative; max-height: 100%; min-height: 0; align-items: flex-start; }
+  .llena > .panel { position: relative; top: 0; max-height: 100%; min-height: 0; align-items: flex-start; }
   .zona { margin-right: -0.6rem; padding-right: 0.6rem; }
   .llena .barra { position: absolute; left: 50%; bottom: 60px; margin: 0; transform: translateX(-50%); white-space: nowrap; flex-wrap: nowrap; }
   /* Que la barra de marcados no tape el último. */
@@ -202,18 +167,16 @@ td > .celda:not(.fija) { width: 100%; }
 }
 @media (max-width: 1023px) {
   .filtros > input { max-width: none; }
-  .totales { margin-left: 0; width: 100%; }
+  .totales { margin: 0 0 10px; width: 100%; }
 }
 @media (max-width: 768px) {
   .lista { --tope: 52px; }
-  .saldos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .saldo:first-child { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
   /* El botón flotante «+ Movimiento» ya está siempre en pantalla. */
   .anadir { display: none; }
   .botones { width: 100%; }
   .botones button { flex: 1; padding: 8px 6px; font-size: 12px; }
-  .filtros > div:not(.totales) { width: calc(50% - 4px); }
-  .filtros > input { flex: 1 1 calc(50% - 4px); font-size: 16px; padding: 7px 10px; }
+  .filtros { justify-content: space-between; }
+  .filtros > input { flex: 1 0 100%; font-size: 16px; padding: 7px 10px; }
   .quitar { display: none; }
   .barra { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }

@@ -159,7 +159,7 @@ function Posiciones({ elemento }: { elemento: ElementoPatrimonio }) {
 }
 
 function Movimientos({ id }: { id: number }) {
-  const { data, isError, error } = useMovimientosPaginados({ page: 0, size: ULTIMOS, sort: 'fechaTransaccion,desc', cuentaId: id })
+  const { data, isError, error } = useMovimientosPaginados({ page: 0, size: ULTIMOS, sort: 'fechaTransaccion,desc', cuentaId: [id] })
   return (
     <section className={`card ${s.grupo}`} aria-label="Últimos movimientos">
       <div className={s.bloque}>

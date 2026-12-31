@@ -87,5 +87,5 @@ Se dejan para cuando se cambien el diseño y la forma de interactuar, para no ha
 | Token fuera de `localStorage` | Hecho: cookie httpOnly y CSRF | `back/config/AuthCookies.java` |
 | CORS en Spring | Hecho | `back/config/SecurityConfig.java` |
 | ErrorBoundary y errores centralizados | Hecho | `front/components/ui/ErrorBoundary.tsx`, `front/lib/api.ts` |
-| Una sola pantalla de movimientos | Hecho: todas las cuentas, con edición en la tabla, panel y varios a la vez | `front/pages/Movimientos.tsx`, `front/components/movimientos/` |
+| Una sola pantalla de movimientos | Hecho: todas las cuentas, con filtros combinables, edición en la tabla, panel y varios a la vez | `front/pages/Movimientos.tsx`, `front/components/movimientos/` |
 | Tablas en móvil | Hecho: tarjetas apiladas | `front/styles/global.css`, `Movimientos.module.css` |

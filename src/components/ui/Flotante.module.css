@@ -1,0 +1,29 @@
+.caja { position: relative; display: flex; }
+.fondo { display: none; }
+.panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: 0 8px 32px var(--shadow);
+}
+.panel:focus, .panel:focus-visible { outline: none; }
+
+/* Sin sitio bajo el botón: sale desde abajo, al alcance del pulgar. Por encima del
+   botón flotante «+ Movimiento» y de la barra superior. */
+@media (max-width: 1023px) {
+  .fondo { display: block; position: fixed; inset: 0; z-index: 290; background: rgba(0, 0, 0, 0.5); }
+  .panel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 291;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+}
