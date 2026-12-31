@@ -162,3 +162,22 @@ it('el filtro de cuentas cambia el resumen y la tabla', async () => {
   expect(screen.getByRole('button', { name: /^Oro/ })).toBeInTheDocument()
   expect(screen.getByText('1 cuenta · 1 posición')).toBeInTheDocument()
 })
+
+it('el gráfico se elige en un desplegable, con los filtros de cada uno', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  const graficos = within(await screen.findByRole('region', { name: 'Gráficos' }))
+  const elegir = async (de: string, a: RegExp) => {
+    await user.click(graficos.getByRole('button', { name: `Gráfico: ${de}` }))
+    await user.click(graficos.getByRole('button', { name: a }))
+  }
+  expect(graficos.getByRole('button', { name: 'Periodo: 3 meses' })).toBeInTheDocument()
+  await elegir('Evolución', /^Reparto/)
+  expect(graficos.queryByRole('button', { name: /^Periodo/ })).not.toBeInTheDocument()
+  expect(graficos.getByText('Valor total')).toBeInTheDocument()
+  await elegir('Reparto', /^Plusvalía/)
+  await user.click(graficos.getByRole('button', { name: 'Unidad: En euros' }))
+  await user.click(graficos.getByRole('button', { name: /^En porcentaje/ }))
+  // De 200 aportados a 270.
+  expect(graficos.getByText('+35,0 %').closest('b')).toHaveTextContent(/^\+35,0 %\+70,00/)
+})

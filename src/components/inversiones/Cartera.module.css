@@ -40,9 +40,10 @@
 .barra h2 { flex: 1; min-width: 110px; font-size: 15px; }
 
 /* ── Gráficos ── */
-.graficos { margin-bottom: 14px; }
-.pestanas { flex: 1; min-width: 230px; }
-.pestanas button { padding: 7px 12px; font-size: 13px; }
+/* Alto mínimo común: la tabla no salta al cambiar de gráfico. */
+.graficos { display: flex; flex-direction: column; min-height: 376px; margin-bottom: 14px; }
+.elegir { flex: 1; }
+.elegir .recuadro { left: 0; right: auto; }
 .resultado { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin-top: 12px; }
 .resultado b { font-size: 22px; letter-spacing: -0.4px; }
 .lienzo { height: 230px; margin-top: 8px; }
@@ -51,20 +52,18 @@
 .linea:first-child { border: 0; }
 .linea > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .linea > b { text-align: right; white-space: nowrap; }
+.linea small { display: block; }
 .linea small, .tarta small { font-size: 12px; font-weight: 400; color: var(--tx2); }
-.pista { position: relative; height: 18px; }
+.pista { position: relative; height: 14px; }
 .pista[data-cero]::before { content: ''; position: absolute; left: var(--cero); top: -9px; bottom: -9px; border-left: 1px solid var(--border2); }
 .pista i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
-.tarta { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 32px; align-items: center; padding: 14px 10px 8px; }
+.tarta { margin-block: auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 32px; align-items: center; padding: 14px 10px 8px; }
 .rosco { position: relative; width: 210px; height: 210px; margin: auto; }
 .rosco > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
 .rosco b { font-size: 18px; }
 .parte { display: grid; grid-template-columns: minmax(0, 1fr) 80px 120px; gap: 12px; padding: 8px 0; font-size: 13px; border-top: 1px solid var(--border); }
 .parte > :not(:first-child) { text-align: right; white-space: nowrap; }
 .parteCabeza { padding-top: 0; color: var(--tx2); border: 0; }
-.mosaico { position: relative; height: 270px; margin: 14px 0 4px; }
-.mosaico div { position: absolute; overflow: hidden; padding: 6px 9px; color: #fff; background: color-mix(in srgb, var(--c) 72%, #000); border-radius: var(--r-md); }
-.mosaico b, .mosaico span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 
 /* ── Tabla ── */
 .posiciones { padding: 0; margin-bottom: 14px; }
@@ -132,10 +131,10 @@ button.enlaceFila:hover b { text-decoration: underline; }
   .grupo { padding-left: 4px; }
   .posiciones > .barra, .aviso { padding: 10px 14px; }
   .posiciones h2 { flex: 1 0 100%; }
-  .pestanas { flex: 1 0 100%; }
+  .elegir { flex: 1 0 40%; }
   .barra .desplegable { flex: 1; }
   .barra .suave { width: 100%; }
-  .barra .desplegable:not(:last-child) .recuadro { left: 0; right: auto; }
+  .posiciones .desplegable:not(:last-child) .recuadro { left: 0; right: auto; }
   .linea { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
   .linea .pista { grid-row: 2; grid-column: 1 / 3; height: 12px; }
   .linea .pista::before { top: 0; bottom: 0; }

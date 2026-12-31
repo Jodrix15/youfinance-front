@@ -1,4 +1,4 @@
-import type { CuentaInversionResponse, InversionResponse, RangoPatrimonio, ValoresPasados } from '@/types/api'
+import type { CuentaInversionResponse, InversionResponse, RangoPatrimonio } from '@/types/api'
 import { PALETTE } from '@/lib/chartSetup'
 import { colorCuenta, nombreActivo } from './common'
 
@@ -118,36 +118,3 @@ export const faltaCantidad = (p: InversionResponse) => p.cantidad == null && !p.
 
 export const detallePosicion = (p: InversionResponse) =>
   p.codigo || (p.cantidad != null ? 'Precio a mano' : p.noCotiza ? 'No cotiza' : 'Sin cantidad')
-
-/** Último valor de cada mes, y hoy; en un mes, uno por semana. */
-export function cierres(fechas: string[], valores: ValoresPasados, rango: RangoPatrimonio) {
-  const ultimo = fechas.length - 1
-  return fechas
-    .map((fecha, i) => ({ fecha, valor: valores[i], i }))
-    .filter(({ fecha, i }) =>
-      i === ultimo || (rango === 'M1' ? (ultimo - i) % 7 === 0 : fecha.slice(0, 7) !== fechas[i + 1].slice(0, 7)))
-    .map(({ fecha, valor }) => ({ fecha, valor }))
-}
-
-export interface Trozo<T> {
-  dato: T
-  x: number
-  y: number
-  ancho: number
-  alto: number
-}
-
-/** Mosaico: parte la lista en dos mitades parecidas, siempre por el lado más largo. */
-export function trocear<T extends { valor: number }>(l: T[], x: number, y: number, ancho: number, alto: number): Trozo<T>[] {
-  if (l.length === 0) return []
-  if (l.length === 1) return [{ dato: l[0], x, y, ancho, alto }]
-  const total = l.reduce((a, b) => a + b.valor, 0)
-  let i = 1
-  let suma = l[0].valor
-  while (i < l.length - 1 && suma + l[i].valor / 2 < total / 2) suma += l[i++].valor
-  const parte = suma / total
-  const [a, b] = [l.slice(0, i), l.slice(i)]
-  return ancho >= alto
-    ? [...trocear(a, x, y, ancho * parte, alto), ...trocear(b, x + ancho * parte, y, ancho * (1 - parte), alto)]
-    : [...trocear(a, x, y, ancho, alto * parte), ...trocear(b, x, y + alto * parte, ancho, alto * (1 - parte))]
-}

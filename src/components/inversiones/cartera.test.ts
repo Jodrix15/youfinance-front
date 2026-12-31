@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CuentaInversionResponse, InversionResponse } from '@/types/api'
-import { agrupar, cierres, cuentasDe, faltaCantidad, filasDe, totales, trocear } from './cartera'
+import { agrupar, cuentasDe, faltaCantidad, filasDe, totales } from './cartera'
 
 const cuentas = [{ id: 1, nombre: 'Bróker', efectivo: 50.1 }, { id: 2, nombre: 'P2P', efectivo: 0 }] as CuentaInversionResponse[]
 const pos = (id: number, cuentaId: number | null, categoriaId: number, capitalAportado: number, capitalTotal: number, e = {}) =>
@@ -30,15 +30,5 @@ describe('cartera', () => {
     expect(faltaCantidad(posiciones[0])).toBe(true)
     expect(faltaCantidad(pos(4, 1, 7, 1, 1, { noCotiza: true }))).toBe(false)
     expect(faltaCantidad(pos(4, 1, 7, 1, 1, { cantidad: 2 }))).toBe(false)
-  })
-
-  it('las barras son el último valor de cada mes, y hoy', () => {
-    expect(cierres(['2026-01-10', '2026-01-31', '2026-02-20', '2026-03-02'], [1, 2, null, 4], 'M3'))
-      .toEqual([{ fecha: '2026-01-31', valor: 2 }, { fecha: '2026-02-20', valor: null }, { fecha: '2026-03-02', valor: 4 }])
-  })
-
-  it('el mosaico reparte el área según el valor', () => {
-    const t = trocear([{ valor: 50 }, { valor: 30 }, { valor: 20 }], 0, 0, 200, 100)
-    expect(t.map((x) => Math.round(x.ancho * x.alto))).toEqual([10000, 6000, 4000])
   })
 })
