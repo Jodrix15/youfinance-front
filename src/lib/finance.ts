@@ -19,6 +19,7 @@ import type {
   CrearGasto,
   CuentaDTO,
   CuentaResponse,
+  ClasificacionInversion,
   CuentaInversionResponse,
   RendimientoMes,
   RetiradaDTO,
@@ -42,6 +43,7 @@ import type {
   DeudaDTO,
   DeudaResponse,
   GastoRecurrenteResponse,
+  EvolucionRendimiento,
   InversionDTO,
   InversionResponse,
   LoginRequest,
@@ -63,6 +65,7 @@ import type {
   RegisterRequest,
   ResumenDashboard,
   ResumenDeuda,
+  RendimientoInversion,
   ResumenInversion,
   TransaccionDTO,
   TransaccionResponse,
@@ -195,6 +198,21 @@ export const financeApi = {
       .then((r) => r.data),
   preciosInversion: (id: number, rango: RangoPatrimonio) =>
     api.get<PreciosInversion>(`/api/inversion/${id}/precios`, { params: { rango } }).then((r) => r.data),
+  clasificarInversion: (id: number, body: ClasificacionInversion) =>
+    api.put<InversionResponse>(`/api/inversion/${id}/clasificacion`, body).then((r) => r.data),
+  /** `anio` null = el total de todo. `cuentas`, como en las variaciones. */
+  rendimientoInversion: (anio: number | null, cuentas: number[]) =>
+    api
+      .get<RendimientoInversion>('/api/inversion/rendimiento', {
+        params: { anio: anio ?? undefined, cuentas: cuentas.length ? cuentas.join(',') : undefined },
+      })
+      .then((r) => r.data),
+  evolucionRendimiento: (rango: RangoPatrimonio, cuentas: number[]) =>
+    api
+      .get<EvolucionRendimiento>('/api/inversion/rendimiento/evolucion', {
+        params: { rango, cuentas: cuentas.length ? cuentas.join(',') : undefined },
+      })
+      .then((r) => r.data),
   asignarCuentaInversion: (id: number, cuentaId: number | null) =>
     api.put<InversionResponse>(`/api/inversion/${id}/cuenta`, { cuentaId }).then((r) => r.data),
   repartirInversion: (id: number, tramos: { cuentaId: number; nombre?: string; importe: number }[]) =>

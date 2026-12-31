@@ -65,6 +65,27 @@
 .parte > :not(:first-child) { text-align: right; white-space: nowrap; }
 .parteCabeza { padding-top: 0; color: var(--tx2); border: 0; }
 
+.parte small { display: block; }
+button.parte { width: 100%; font-family: inherit; text-align: left; color: var(--tx1); background: none; border: 0; border-top: 1px solid var(--border); cursor: pointer; }
+.parteCabeza + button.parte { border-top: 0; }
+button.parte:hover { background: var(--bg2); }
+.volver { margin-top: 12px; }
+.volver .suave { flex: none; }
+.vacio { margin: auto; max-width: 420px; padding: 30px 16px; font-size: 13px; text-align: center; color: var(--tx2); }
+.vacio b { display: block; margin-bottom: 4px; font-size: 15px; color: var(--tx1); }
+.desglose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 4px; font-size: 13px; }
+.desglose .dato { padding: 7px 0; border: 0; }
+.desglose .dato > span { color: var(--tx2); }
+.desglose .dato[data-total='true'] { border-top: 1px solid var(--border); }
+.desglose .dato[data-total='true'] > span { font-weight: 600; color: var(--tx1); }
+.calor { display: grid; grid-template-columns: 44px repeat(12, minmax(0, 1fr)); gap: 4px; margin: 16px 0 8px; font-size: 12.5px; text-align: center; }
+.calorMes, .calorAnio { align-self: center; color: var(--tx2); }
+.calor button, .calorNada { height: 44px; padding: 0; font: inherit; font-weight: 600; white-space: nowrap; color: var(--tx1); border: 0; border-radius: 6px; }
+.calor button { cursor: pointer; }
+.calor button[aria-pressed='true'] { outline: 2px solid var(--accent); }
+.calorNada { display: grid; align-content: center; font-weight: 400; color: var(--tx3); }
+.calor small { display: none; font-size: 11.5px; font-weight: 400; }
+
 /* ── Tabla ── */
 .posiciones { padding: 0; margin-bottom: 14px; }
 .posiciones > .barra { padding: 12px 18px; }
@@ -114,6 +135,10 @@ button.fila:hover, .fila[aria-pressed='true'] { background: var(--bg2); }
 button.enlaceFila { cursor: pointer; }
 button.enlaceFila:hover b { text-decoration: underline; }
 .izquierda { margin-right: auto; }
+.partes { margin: 16px 0 0; padding: 0; border: 0; }
+.partes legend { padding: 0; font-size: 14px; font-weight: 600; color: var(--tx1); }
+.par { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
+.par input { text-align: right; }
 
 @container cartera (max-width: 860px) {
   .rejilla { grid-template-columns: minmax(0, 1fr) 98px 74px 108px 112px 10px; gap: 10px; }
@@ -139,6 +164,11 @@ button.enlaceFila:hover b { text-decoration: underline; }
   .linea .pista { grid-row: 2; grid-column: 1 / 3; height: 12px; }
   .linea .pista::before { top: 0; bottom: 0; }
   .parte { grid-template-columns: minmax(0, 1fr) 62px 100px; }
+  .desglose { grid-template-columns: minmax(0, 1fr); }
+  .calor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .calorMes { display: none; }
+  .calorAnio { grid-column: 1 / -1; margin-top: 6px; font-weight: 600; text-align: left; }
+  .calor small { display: block; }
 }
 
 /* El panel: al lado si cabe; si no, por encima; en el móvil, a pantalla completa. */

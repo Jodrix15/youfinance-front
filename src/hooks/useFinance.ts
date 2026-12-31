@@ -27,6 +27,7 @@ import type {
   EditarHuchaDTO,
   GastoRecurrenteResponse,
   GrupoCategoria,
+  ClasificacionInversion,
   InversionDTO,
   InversionResponse,
   Movimiento,
@@ -534,6 +535,33 @@ export function useVariacionesInversion(rango: RangoPatrimonio, cuentas: number[
     queryKey: ['preciosInversion', 'variaciones', rango, cuentas],
     queryFn: () => financeApi.variacionesInversion(rango, cuentas),
     placeholderData: keepPreviousData,
+  })
+}
+
+// Con los precios: cambian a la vez que ellos.
+export function useRendimientoInversion(anio: number | null, cuentas: number[], activa = true) {
+  return useQuery({
+    queryKey: ['preciosInversion', 'rendimiento', anio, cuentas],
+    queryFn: () => financeApi.rendimientoInversion(anio, cuentas),
+    placeholderData: keepPreviousData,
+    enabled: activa,
+  })
+}
+
+export function useEvolucionRendimiento(rango: RangoPatrimonio, cuentas: number[]) {
+  return useQuery({
+    queryKey: ['preciosInversion', 'rendimiento', 'evolucion', rango, cuentas],
+    queryFn: () => financeApi.evolucionRendimiento(rango, cuentas),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Divisa, zona y sector: no cambia ningún importe. */
+export function useClasificarInversion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number } & ClasificacionInversion) => financeApi.clasificarInversion(id, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['inversiones'] }),
   })
 }
 

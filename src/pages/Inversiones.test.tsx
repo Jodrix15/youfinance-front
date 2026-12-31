@@ -19,7 +19,7 @@ vi.mock('@/lib/finance', () => ({
 }))
 const api = vi.mocked(financeApi)
 
-const base = { categoriaId: 5, categoriaNombre: 'Fondos', categoriaColor: null, codigo: null, precioFecha: null, precioMedio: null, porcentajePlusvalia: 20, noCotiza: false }
+const base = { categoriaId: 5, categoriaNombre: 'Fondos', categoriaColor: null, codigo: null, precioFecha: null, precioMedio: null, porcentajePlusvalia: 20, noCotiza: false, divisa: null, zonas: {}, sectores: {} }
 const mundo = { ...base, id: 7, nombre: 'Mundo', cuentaId: 3, cuentaNombre: 'Broker', capitalAportado: 100, capitalTotal: 150, plusvalia: 50, cantidad: 10, precio: 15 } as InversionResponse
 const oro = { ...base, id: 8, nombre: 'Oro', cuentaId: 4, cuentaNombre: 'Caja', capitalAportado: 100, capitalTotal: 120, plusvalia: 20, cantidad: null, precio: null } as InversionResponse
 const cuenta = { plataforma: null, cuentaVinculadaId: null, color: null, capitalAportado: 100, plusvalia: 50, porcentajePlusvalia: 50, rendimientos12m: 0 }
@@ -180,4 +180,76 @@ it('el gráfico se elige en un desplegable, con los filtros de cada uno', async 
   await user.click(graficos.getByRole('button', { name: /^En porcentaje/ }))
   // De 200 aportados a 270.
   expect(graficos.getByText('+35,0 %').closest('b')).toHaveTextContent(/^\+35,0 %\+70,00/)
+})
+
+const elegir = async (user: ReturnType<typeof userEvent.setup>, menu: RegExp, opcion: RegExp) => {
+  await user.click(await screen.findByRole('button', { name: menu }))
+  await user.click(screen.getByRole('button', { name: opcion }))
+}
+
+it('guarda divisa, zona y sector, y no deja pasar de 100 %', async () => {
+  api.clasificarInversion.mockResolvedValue({ ...mundo, divisa: 'USD', zonas: { EUROPA: 100 } })
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await abrir(/^Mundo/)
+  await user.click(within(panel()).getByRole('button', { name: 'Cambiar divisa, zona y sector' }))
+  await user.type(screen.getByLabelText('Norteamérica'), '70')
+  await user.type(screen.getByLabelText('Europa'), '40')
+  await user.click(within(panel()).getByRole('button', { name: 'Guardar' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('como mucho, 100')
+  expect(api.clasificarInversion).not.toHaveBeenCalled()
+
+  await user.clear(screen.getByLabelText('Europa'))
+  await user.type(screen.getByLabelText('Europa'), '12.5')
+  await user.click(within(panel()).getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(api.clasificarInversion).toHaveBeenCalledWith(7, {
+    divisa: null, zonas: { NORTEAMERICA: 70, EUROPA: 12.5 }, sectores: {},
+  }))
+  expect(await screen.findByText('Detalle de la posición')).toBeInTheDocument()
+})
+
+it('el reparto se abre por partes y se puede quitar una categoría, pero no todas', async () => {
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await elegir(user, /^Gráfico/, /^Reparto/)
+  await elegir(user, /^Agrupar el reparto/, /^Por zona/)
+  await user.click(screen.getByRole('button', { name: /^Sin indicar/ }))
+  expect(screen.getByRole('button', { name: '‹ Volver' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '‹ Volver' }))
+  await user.click(screen.getByRole('button', { name: /^Filtrar el reparto/ }))
+  await user.click(screen.getByRole('checkbox', { name: 'Fondos' }))
+  expect(screen.getByRole('checkbox', { name: 'Efectivo' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: /^Sin indicar/ })).not.toBeInTheDocument()
+})
+
+const rendimiento = (desde: string) => ({
+  desde,
+  total: {
+    ganado: 65, valor: 50, cobrado: 10, vendido: 8, comisiones: -2, impuestos: -1,
+    rentabilidad: 5, rentabilidadAnual: null, rentabilidadDinero: 4, rentabilidadDineroAnual: null,
+  },
+  anios: [{ anio: 2026, mes: null, rentabilidad: 5, ganado: 65, gastos: -3 }],
+  meses: [{ anio: 2026, mes: 3, rentabilidad: 5, ganado: 65, gastos: -3 }],
+})
+
+it('el rendimiento enseña de dónde sale y, en el mapa, los euros del mes', async () => {
+  api.rendimientoInversion.mockResolvedValue(rendimiento('2026-03-01'))
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await elegir(user, /^Gráfico/, /^Rendimiento/)
+  expect(await screen.findByText('Total ganado')).toBeInTheDocument()
+  // Con menos de un año no se inventa una cifra anual.
+  expect(screen.queryByText('La misma, al año')).not.toBeInTheDocument()
+  await elegir(user, /^Tipo de gráfico/, /^Mapa de calor/)
+  await user.click(screen.getByRole('button', { name: /^marzo de 2026/i }))
+  expect(screen.getByText(/^Marzo de 2026/)).toHaveTextContent('+65,00')
+})
+
+it('el primer día no enseña ceros', async () => {
+  api.rendimientoInversion.mockResolvedValue(rendimiento(hoyISO()))
+  const user = userEvent.setup()
+  renderApp(<Inversiones />)
+  await elegir(user, /^Gráfico/, /^Rendimiento/)
+  expect(await screen.findByText('Empieza a contar hoy')).toBeInTheDocument()
+  expect(screen.queryByText('Total ganado')).not.toBeInTheDocument()
 })

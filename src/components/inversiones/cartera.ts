@@ -1,5 +1,7 @@
 import type { CuentaInversionResponse, InversionResponse, RangoPatrimonio } from '@/types/api'
 import { PALETTE } from '@/lib/chartSetup'
+import { getActiveCurrency } from '@/lib/format'
+import { DIVISAS, SECTORES, ZONAS } from './clasificacion'
 import { colorCuenta, nombreActivo } from './common'
 
 export const PERIODOS: { value: RangoPatrimonio; label: string; largo: string; frase: string }[] = [
@@ -10,6 +12,8 @@ export const PERIODOS: { value: RangoPatrimonio; label: string; largo: string; f
 ]
 
 export type Agrupacion = 'cuenta' | 'categoria' | 'no'
+/** Lo que además se puede repartir. Una posición puede estar en varias zonas o sectores. */
+export type AgrupacionReparto = Agrupacion | 'divisa' | 'zona' | 'sector'
 
 /** Id de las posiciones sin cuenta, también para el back. */
 export const ID_SIN_CUENTA = 0
@@ -29,6 +33,8 @@ export interface Fila {
   color: string
   cuenta: Cuenta
   valor: number
+  /** De 0 a 1, si es solo una parte de la posición. */
+  parte?: number
 }
 
 export interface Grupo {
@@ -42,6 +48,11 @@ export interface Grupo {
 
 const COLOR_EFECTIVO = '#8b949e'
 const CLAVE_EFECTIVO = 'efectivo'
+export const SIN_INDICAR = 'sin'
+const GRIS = '#6b7480'
+
+/** Con el + delante si es positivo; el menos ya lo lleva. */
+export const conSigno = (n: number, texto: string) => (n > 0 ? `+${texto}` : texto)
 
 /** Suma de importes sin arrastrar decimales binarios. */
 export const sumar = (l: number[]) => Math.round(l.reduce((a, b) => a + Number(b), 0) * 100) / 100
@@ -78,6 +89,48 @@ export function filasDe(cuentas: Cuenta[], posiciones: InversionResponse[]): Fil
   })
 }
 
+const OPCIONES = { divisa: DIVISAS, zona: ZONAS, sector: SECTORES } as const
+
+/** Parte cada línea entre sus divisas, zonas o sectores; lo que falte hasta 100 va a «Sin indicar». */
+function clasificar(filas: Fila[], por: keyof typeof OPCIONES): { clave: string; fila: Fila }[] {
+  return filas.flatMap((fila) => {
+    const p = fila.posicion
+    const partes: Record<string, number> = por === 'divisa'
+      ? { [p ? (p.divisa ?? SIN_INDICAR) : getActiveCurrency()]: 100 }
+      : por === 'zona' ? { ...(p ? p.zonas : { NINGUNA: 100 }) } : { ...(p ? p.sectores : { NINGUNO: 100 }) }
+    const falta = 100 - Object.values(partes).reduce((a, n) => a + Number(n), 0)
+    if (falta > 0.001) partes[SIN_INDICAR] = falta
+    return Object.entries(partes).map(([clave, n]) => {
+      const parte = Number(n) / 100
+      return { clave, fila: parte === 1 ? fila : { ...fila, valor: fila.valor * parte, parte } }
+    })
+  })
+}
+
+/** Como `agrupar`, también por divisa, zona y sector, con «Sin indicar» al final. */
+export function agruparReparto(filas: Fila[], por: AgrupacionReparto): Grupo[] {
+  if (por === 'no')
+    return agrupar(filas, por).map((g, i) => (g.clave === CLAVE_EFECTIVO ? g : { ...g, color: PALETTE[i % PALETTE.length] }))
+  if (por === 'cuenta' || por === 'categoria') return agrupar(filas, por)
+  const partidas = clasificar(filas, por)
+  return [...new Set(partidas.map((x) => x.clave))]
+    .map((clave) => {
+      const suyas = partidas.filter((x) => x.clave === clave).map((x) => x.fila)
+      const opcion = OPCIONES[por].find((o) => o.value === clave)
+      return {
+        clave,
+        nombre: opcion?.label ?? 'Sin indicar',
+        color: opcion?.color ?? GRIS,
+        filas: suyas,
+        valor: sumar(suyas.map((f) => f.valor)),
+        aportado: aportadoDe(suyas),
+      }
+    })
+    .sort((a, b) => Number(a.clave === SIN_INDICAR) - Number(b.clave === SIN_INDICAR) || b.valor - a.valor)
+}
+
+const aportadoDe = (filas: Fila[]) => sumar(filas.map((f) => Number(f.posicion?.capitalAportado ?? 0) * (f.parte ?? 1)))
+
 /** Por valor, con el efectivo al final. Por activo, cada posición es su propio grupo. */
 export function agrupar(filas: Fila[], por: Agrupacion): Grupo[] {
   const grupos = new Map<string, Grupo>()
@@ -100,7 +153,7 @@ export function agrupar(filas: Fila[], por: Agrupacion): Grupo[] {
     .map((g) => ({
       ...g,
       valor: sumar(g.filas.map((f) => f.valor)),
-      aportado: sumar(g.filas.map((f) => f.posicion?.capitalAportado ?? 0)),
+      aportado: aportadoDe(g.filas),
     }))
     .sort((a, b) => Number(a.clave === CLAVE_EFECTIVO) - Number(b.clave === CLAVE_EFECTIVO) || b.valor - a.valor)
 }

@@ -1,7 +1,7 @@
 import { Line } from 'react-chartjs-2'
 import { useTheme } from '@/context/ThemeContext'
 import { chartTheme, crosshairPlugin, hoverIndex, puntoHover, tooltipTheme } from '@/lib/chartSetup'
-import { formatEur } from '@/lib/format'
+import { formatEur, formatPct } from '@/lib/format'
 import type { ValoresPasados } from '@/types/api'
 import { fechaCorta } from './comun'
 
@@ -15,7 +15,11 @@ export interface SerieLinea {
 }
 
 /** Valores en el tiempo. Un hueco en la línea es que ese día no se sabe cuánto había. */
-export default function GraficoEvolucion({ fechas, series }: { fechas: string[]; series: SerieLinea[] }) {
+export default function GraficoEvolucion({ fechas, series, unidad = 'euros' }: {
+  fechas: string[]
+  series: SerieLinea[]
+  unidad?: 'euros' | 'pct'
+}) {
   const { theme } = useTheme()
   const t = chartTheme()
   return (
@@ -54,7 +58,7 @@ export default function GraficoEvolucion({ fechas, series }: { fechas: string[];
           },
           tooltip: {
             ...tooltipTheme(),
-            callbacks: { label: (c) => ` ${c.dataset.label}: ${formatEur(Number(c.parsed.y))}` },
+            callbacks: { label: (c) => ` ${c.dataset.label}: ${unidad === 'pct' ? formatPct(Number(c.parsed.y)) : formatEur(Number(c.parsed.y))}` },
           },
         },
         scales: {
@@ -62,7 +66,7 @@ export default function GraficoEvolucion({ fechas, series }: { fechas: string[];
           y: {
             grid: { color: t.grid },
             border: { display: false },
-            ticks: { color: t.tick, font: { size: 11 }, maxTicksLimit: 6, callback: (v) => formatEur(Number(v), false) },
+            ticks: { color: t.tick, font: { size: 11 }, maxTicksLimit: 6, callback: (v) => (unidad === 'pct' ? formatPct(Number(v)) : formatEur(Number(v), false)) },
           },
         },
       }}

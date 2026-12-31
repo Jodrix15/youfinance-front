@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CuentaInversionResponse, InversionResponse } from '@/types/api'
-import { agrupar, cuentasDe, faltaCantidad, filasDe, totales } from './cartera'
+import { agrupar, agruparReparto, cuentasDe, faltaCantidad, filasDe, totales } from './cartera'
 
 const cuentas = [{ id: 1, nombre: 'Bróker', efectivo: 50.1 }, { id: 2, nombre: 'P2P', efectivo: 0 }] as CuentaInversionResponse[]
 const pos = (id: number, cuentaId: number | null, categoriaId: number, capitalAportado: number, capitalTotal: number, e = {}) =>
@@ -30,5 +30,18 @@ describe('cartera', () => {
     expect(faltaCantidad(posiciones[0])).toBe(true)
     expect(faltaCantidad(pos(4, 1, 7, 1, 1, { noCotiza: true }))).toBe(false)
     expect(faltaCantidad(pos(4, 1, 7, 1, 1, { cantidad: 2 }))).toBe(false)
+  })
+
+  it('parte cada posición entre sus zonas y deja lo que falta en «Sin indicar»', () => {
+    const p = [pos(1, 1, 7, 100, 200, { zonas: { EUROPA: 25, EMERGENTES: 50 } }), pos(2, 1, 7, 10, 10, { zonas: {} })]
+    const grupos = agruparReparto(filasDe(cuentasDe(cuentas, p), p), 'zona')
+    expect(grupos.map((g) => [g.nombre, g.valor, g.aportado])).toEqual([
+      ['Emergentes', 100, 50], ['Sin zona', 50.1, 0], ['Europa', 50, 25], ['Sin indicar', 60, 35],
+    ])
+  })
+
+  it('el efectivo está en la divisa de la app', () => {
+    const p = [pos(1, 1, 7, 100, 200, { divisa: 'USD' })]
+    expect(agruparReparto(filasDe(cuentasDe(cuentas, p), p), 'divisa').map((g) => [g.nombre, g.valor])).toEqual([['Dólar', 200], ['Euro', 50.1]])
   })
 })

@@ -14,10 +14,12 @@ import type {
   VariacionesInversion,
 } from '@/types/api'
 import CuentaInversionModal from './CuentaInversionModal'
+import FormularioClasificacion from './FormularioClasificacion'
 import FormularioOperacion, { FormularioSacar } from './FormularioOperacion'
 import FormularioPosicion from './FormularioPosicion'
 import { RepartirInversionModal } from './RepartirInversionModal'
 import Variacion from './Variacion'
+import { DIVISAS, resumir, SECTORES, ZONAS } from './clasificacion'
 import { detallePosicion, faltaCantidad, PERIODOS, type Cuenta } from './cartera'
 import { nombreActivo, plataformaLabel } from './common'
 import { useBorrarPosicion } from './useBorrarPosicion'
@@ -25,7 +27,7 @@ import s from './Cartera.module.css'
 
 /** Lo que enseña el panel. `de` es a lo que se vuelve con la flecha. */
 export type Vista = (
-  | { tipo: 'posicion' | 'editar' | 'comprar' | 'vender'; id: number }
+  | { tipo: 'posicion' | 'editar' | 'datos' | 'comprar' | 'vender'; id: number }
   | { tipo: 'cuenta' | 'sacar'; id: number }
   | { tipo: 'nueva'; id?: number }
   | { tipo: 'faltan' | 'anadir' }
@@ -51,6 +53,9 @@ const Dato = ({ nombre, nota, children }: { nombre: string; nota?: string; child
     <b>{children}{nota && <small>{nota}</small>}</b>
   </div>
 )
+
+const Partes = ({ de }: { de: ReturnType<typeof resumir> }) =>
+  de ? <>{de.mayor}{de.mas > 0 && <small>y {de.mas} más</small>}</> : <>—</>
 
 const Plusvalia = ({ valor, pct }: { valor: number; pct: number | null }) => (
   <span className={valor > 0 ? s.sube : valor < 0 ? s.baja : undefined}>
@@ -159,6 +164,14 @@ export default function PanelInversiones(props: Props) {
       </>
     )
 
+  if (vista.tipo === 'datos')
+    return (
+      <PanelLateral {...marco} title={nombre} footer={pieFormulario('Guardar')}>
+        <FormularioClasificacion formId={formId} posicion={p} onGuardando={setGuardando}
+          onGuardada={(nueva) => onIr({ tipo: 'posicion', id: nueva.id }, true)} />
+      </PanelLateral>
+    )
+
   if (vista.tipo === 'comprar' || vista.tipo === 'vender') {
     const compra = vista.tipo === 'comprar'
     const accion = compra ? (conCantidad ? 'Comprar' : 'Aportar') : conCantidad ? 'Vender' : 'Retirar'
@@ -249,6 +262,10 @@ function DetallePosicion({ posicion: p, total, periodo, variaciones, ir }: Props
           : 'Sin cuenta'}
       </Dato>
       <Dato nombre="Categoría">{p.categoriaNombre}</Dato>
+      <Dato nombre="Divisa">{DIVISAS.find((d) => d.value === p.divisa)?.label ?? '—'}</Dato>
+      <Dato nombre="Zona"><Partes de={resumir(p.zonas, ZONAS, formatPct)} /></Dato>
+      <Dato nombre="Sector"><Partes de={resumir(p.sectores, SECTORES, formatPct)} /></Dato>
+      <button type="button" className={s.enlace} onClick={() => ir({ tipo: 'datos', id: p.id })}>Cambiar divisa, zona y sector</button>
     </>
   )
 }

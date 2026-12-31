@@ -277,6 +277,67 @@ export interface InversionResponse {
   precioMedio: number | null
   /** No tiene precio de mercado: no falta la cantidad, es que no la hay. */
   noCotiza: boolean
+  /** null = sin indicar. */
+  divisa: Divisa | null
+  /** Porcentaje de cada una; lo que falta hasta 100 está sin indicar. */
+  zonas: Partial<Record<ZonaInversion, number>>
+  sectores: Partial<Record<SectorInversion, number>>
+}
+
+export type Divisa = 'EUR' | 'USD' | 'GBP' | 'JPY' | 'CHF' | 'OTRA'
+export type ZonaInversion = 'NORTEAMERICA' | 'EUROPA' | 'JAPON_PACIFICO' | 'EMERGENTES' | 'NINGUNA'
+export type SectorInversion =
+  | 'TECNOLOGIA'
+  | 'FINANZAS'
+  | 'SALUD'
+  | 'CONSUMO'
+  | 'INDUSTRIA'
+  | 'COMUNICACIONES'
+  | 'ENERGIA_MATERIALES'
+  | 'OTROS'
+  | 'NINGUNO'
+
+/** Sustituye a lo que tuviera la posición. */
+export type ClasificacionInversion = Pick<InversionResponse, 'divisa' | 'zonas' | 'sectores'>
+
+export interface PeriodoRendimiento {
+  anio: number
+  /** null en los años. */
+  mes: number | null
+  rentabilidad: number | null
+  ganado: number
+  /** Comisiones e impuestos, en negativo. */
+  gastos: number
+}
+
+/** Cuánto han rendido las posiciones, sin el efectivo. */
+export interface RendimientoInversion {
+  /** Primer día con datos; null = no hay ninguno. */
+  desde: string | null
+  /** De todo o del año pedido. Los gastos van en negativo: todo suma `ganado`. */
+  total: {
+    ganado: number
+    valor: number
+    cobrado: number
+    vendido: number
+    comisiones: number
+    impuestos: number
+    rentabilidad: number | null
+    /** null con menos de un año de datos. */
+    rentabilidadAnual: number | null
+    rentabilidadDinero: number | null
+    rentabilidadDineroAnual: number | null
+  }
+  anios: PeriodoRendimiento[]
+  meses: PeriodoRendimiento[]
+}
+
+/** Rentabilidad acumulada, en porcentaje, desde el primer día. */
+export interface EvolucionRendimiento {
+  inicioPedido: string
+  fechas: string[]
+  valores: number[]
+  ganado: number
 }
 
 /** Cuánto ha cambiado el precio en un periodo. Sin variación conocida, la posición no sale. */

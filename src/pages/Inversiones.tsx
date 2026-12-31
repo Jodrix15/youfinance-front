@@ -16,7 +16,7 @@ import { formatEur, formatPct } from '@/lib/format'
 import type { RangoPatrimonio } from '@/types/api'
 import s from '@/components/inversiones/Cartera.module.css'
 
-const FORMULARIOS: Vista['tipo'][] = ['editar', 'comprar', 'vender', 'sacar', 'nueva']
+const FORMULARIOS: Vista['tipo'][] = ['editar', 'datos', 'comprar', 'vender', 'sacar', 'nueva']
 const claveDe = (id: number) => (id === ID_SIN_CUENTA ? 'i-0' : `c-${id}`)
 
 /** Todo lo invertido: resumen, gráficos y posiciones. Se ve y se cambia en el panel de al lado. */
@@ -72,7 +72,8 @@ export default function Inversiones() {
 
   const visibles = cuentas.filter((c) => !fuera.includes(c.id))
   const filtrado = visibles.length < cuentas.length
-  const variaciones = useVariacionesInversion(periodo, filtrado ? visibles.map((c) => c.id) : [])
+  const elegidas = filtrado ? visibles.map((c) => c.id) : []
+  const variaciones = useVariacionesInversion(periodo, elegidas)
   // El panel puede enseñar algo de una cuenta que el filtro deja fuera.
   const variacionesPanel = useVariacionesInversion(periodo, [])
 
@@ -157,7 +158,7 @@ export default function Inversiones() {
             </div>
           ) : (
             <>
-              <Graficos filas={filas} valor={t.valor} claves={claves} periodo={periodo} onPeriodo={setPeriodo} />
+              <Graficos filas={filas} valor={t.valor} claves={claves} cuentas={elegidas} periodo={periodo} onPeriodo={setPeriodo} />
               <TablaPosiciones
                 filas={filas}
                 cuentas={visibles}
