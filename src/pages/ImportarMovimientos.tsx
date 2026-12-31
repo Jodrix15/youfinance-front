@@ -9,6 +9,7 @@ import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import { importacionApi, type LecturaCsv, type MovimientoLeido } from '@/lib/importarCsv'
 import { notifyError, notifyOk } from '@/lib/notify'
+import { reconocerHuchas } from '@/lib/reconocerHucha'
 import mov from './Movimientos.module.css'
 import s from './ImportarMovimientos.module.css'
 
@@ -46,6 +47,8 @@ export default function ImportarMovimientos() {
     [enHuchas.data, cuentaId],
   )
 
+  const reconocidas = useMemo(() => reconocerHuchas(lectura?.movimientos ?? [], huchas), [lectura, huchas])
+
   // Solo tus categorías: aquí no se puede crear ninguna.
   const opciones = useMemo(() => {
     const para = (entra: boolean) => [
@@ -74,7 +77,7 @@ export default function ImportarMovimientos() {
     return { entra: para(true), sale: para(false) }
   }, [categorias.data, cuentas.data, cuentaId, esInversion, huchas])
 
-  if (cuentas.isLoading || categorias.isLoading)
+  if (cuentas.isLoading || categorias.isLoading || enHuchas.isLoading)
     return <p style={{ color: 'var(--tx2)' }}>Cargando…</p>
   const error = cuentas.error ?? categorias.error
   if (error) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>
@@ -87,6 +90,7 @@ export default function ImportarMovimientos() {
   const sumar = (l: MovimientoLeido[]) => l.reduce((total, m) => total + Number(m.importe), 0)
   const saldoFinal = Number(cuenta.saldo) + sumar(elegidos.filter((m) => !deHucha(m)))
   const aHuchas = -sumar(elegidos.filter(deHucha))
+  const solas = elegidos.filter((m) => reconocidas[m.linea]?.segura && destinos[m.linea] === `huc:${reconocidas[m.linea].huchaId}`).length
   const ocupado = leer.isPending || importar.isPending
   const cifra = (nombre: string, antes: number, despues: number) => (
     <StatCard
@@ -109,7 +113,16 @@ export default function ImportarMovimientos() {
     setLectura(null)
     setDestinos({})
     try {
-      setLectura(await leer.mutateAsync(archivo))
+      const leida = await leer.mutateAsync(archivo)
+      setLectura(leida)
+      // Las huchas que se reconocen seguro salen ya elegidas. Las categorías, nunca.
+      setDestinos(
+        Object.fromEntries(
+          Object.entries(reconocerHuchas(leida.movimientos, huchas))
+            .filter(([, r]) => r.segura)
+            .map(([linea, r]) => [linea, `huc:${r.huchaId}`]),
+        ),
+      )
     } catch (err) {
       input.value = ''
       notifyError(err)
@@ -216,6 +229,7 @@ export default function ImportarMovimientos() {
               <div>
                 <strong>{elegidos.length}</strong> de {visibles.length} con destino
               </div>
+              {solas > 0 && <div>{solas} {solas === 1 ? 'hucha reconocida' : 'huchas reconocidas'} por su nombre. Revísalas antes de importar.</div>}
             </div>
             <button
               type="button"
@@ -229,7 +243,7 @@ export default function ImportarMovimientos() {
           <p className={mov.hint} style={{ marginBottom: 12 }}>
             Deja fuera lo anterior al saldo inicial de la cuenta: ya está contado en él. El saldo
             resultante debería coincidir con el de tu banco.
-            {huchas.length > 0 && ' Lo que va o viene de una hucha se asigna a ella y no cambia el saldo. Si el archivo trae también la línea de la propia hucha, deja esa en «No importar».'}
+            {huchas.length > 0 && ' Lo que va o viene de una hucha se asigna a ella y no cambia el saldo. Si el mismo traspaso sale dos veces, elige solo la línea de la cuenta.'}
           </p>
 
           {visibles.length === 0 ? (
@@ -247,6 +261,8 @@ export default function ImportarMovimientos() {
               <tbody>
                 {visibles.map((m) => {
                   const entra = m.importe > 0
+                  const r = reconocidas[m.linea]
+                  const hucha = r && huchas.find((h) => h.id === r.huchaId)
                   return (
                     <tr key={m.linea}>
                       <td data-label="Fecha" style={{ whiteSpace: 'nowrap' }}>{m.fecha}</td>
@@ -254,6 +270,17 @@ export default function ImportarMovimientos() {
                         <span>
                           {m.descripcion || '—'}
                           {m.posibleRepetido && <span className={s.repetido}>Posible repetido</span>}
+                          {r?.segura && destinos[m.linea] === `huc:${r.huchaId}` && <span className={s.reconocida}>Hucha reconocida</span>}
+                          {hucha && !destinos[m.linea] && (
+                            <button
+                              type="button"
+                              className={s.ofrecida}
+                              disabled={importar.isPending}
+                              onClick={() => setDestinos((d) => ({ ...d, [m.linea]: `huc:${hucha.id}` }))}
+                            >
+                              {r.doble ? 'Sale dos veces. ' : ''}¿{entra ? 'De' : 'A'} la hucha {hucha.nombre}?
+                            </button>
+                          )}
                         </span>
                       </td>
                       <td
