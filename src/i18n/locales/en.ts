@@ -37,6 +37,9 @@ const en = {
     logout: 'Log out',
     profile: 'Profile',
     addMovement: 'Add transaction',
+    hideAmounts: 'Hide amounts',
+    showAmounts: 'Show amounts',
+    search: 'Search',
     movement: 'Transaction',
   },
   login: {
@@ -85,6 +88,7 @@ const en = {
     'top-meses-gasto': 'Top 5 highest-spending months',
     inversiones: 'Investments by category',
     'ingresos-familia': 'Income by family',
+    'ritmo-gasto': 'Spending vs last month',
   },
   metrics: {
     patrimonioNeto: 'Net worth',

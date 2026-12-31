@@ -40,6 +40,7 @@ import type {
   MovimientosPage,
   NuevoPrecioRequest,
   PagoDeudaDTO,
+  ParteMovimiento,
   PasoPatrimonio,
   PatrimonioActual,
   PresupuestoDTO,
@@ -157,6 +158,9 @@ export const financeApi = {
   // Uno o varios movimientos a la vez: el back los cambia todos o ninguno.
   editarMovimientos: (ids: number[], cambios: CambiosMovimiento) =>
     api.patch<void>('/api/transacciones', { ids, ...cambios }).then((r) => r.data),
+  // Lo cambia por varios que suman lo mismo, cada uno con su categoría.
+  partirMovimiento: (id: number, partes: ParteMovimiento[]) =>
+    api.post<void>(`/api/transacciones/${id}/partes`, { partes }).then((r) => r.data),
   borrarMovimientos: (ids: number[]) =>
     api.post<void>('/api/transacciones/borrado', { ids }).then((r) => r.data),
   inversiones: () => api.get<InversionResponse[]>('/api/inversion').then((r) => r.data),

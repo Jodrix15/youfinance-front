@@ -17,6 +17,7 @@ import { hoyISO } from '@/lib/fecha'
 import { FAMILIA_OPTIONS } from '@/lib/familias'
 import type { Movimiento, OrigenIngreso, TipoMovimiento } from '@/types/api'
 import { TIPO_LABEL, TIPOS } from './tiposMovimiento'
+import PartirModal from './PartirModal'
 import { useBorrarConAviso } from './useBorrarConAviso'
 import s from '@/pages/Movimientos.module.css'
 
@@ -86,6 +87,11 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
     cuentaDestino:
       movimiento?.cuentaContrapartidaId != null ? String(movimiento.cuentaContrapartidaId) : '',
   })
+  // Hay cambios sin guardar: partir ahora los perdería.
+  const [tocado, setTocado] = useState(false)
+  const [partiendo, setPartiendo] = useState(false)
+  const sePuedePartir =
+    movimiento?.tipoMovimiento === 'GASTO' || movimiento?.tipoMovimiento === 'INGRESO'
   // Si el apunte que se edita es el que recibe el dinero (importe positivo). Se
   // conserva su papel para que editar desde el lado receptor no invierta el
   // sentido de la transferencia sin avisar.
@@ -149,6 +155,7 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
   function set(cambios: Partial<typeof form>) {
     setForm((f) => ({ ...f, ...cambios }))
     setErr(null)
+    setTocado(true)
     onSucio?.()
   }
 
@@ -271,7 +278,14 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
   const sinCuentas = cuentas?.length === 0
   const Contenedor = enPanel ? PanelLateral : Modal
 
+  const partir = movimiento && partiendo && (
+    <PartirModal movimiento={movimiento} onClose={() => setPartiendo(false)} onPartido={onClose} />
+  )
+  // En ventana, una sustituye a la otra: dos a la vez se cerrarían juntas con Escape.
+  if (partir && !enPanel) return partir
+
   return (
+    <>
     <Contenedor
       open
       onClose={onClose}
@@ -403,6 +417,17 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
               />
             </div>
           </div>
+          {sePuedePartir && (
+            <button
+              type="button"
+              className={s.btnGhost}
+              disabled={tocado}
+              title={tocado ? 'Guarda antes los cambios' : undefined}
+              onClick={() => setPartiendo(true)}
+            >
+              Partir en varias categorías
+            </button>
+          )}
           {deInversion && (
             <p className={s.hint}>
               Es una aportación o una venta de una posición. Cambiar aquí el importe mueve el
@@ -419,5 +444,7 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
         </form>
       )}
     </Contenedor>
+    {partir}
+    </>
   )
 }

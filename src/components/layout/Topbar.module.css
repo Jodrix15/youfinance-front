@@ -602,3 +602,11 @@
     cursor: pointer;
   }
 }
+
+/* Atajo del buscador, a la derecha de su nombre. */
+.atajo {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--tx3);
+}

@@ -38,6 +38,7 @@
 .btn:hover { opacity: 0.88; }
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btnGhost { padding: 9px 14px; font-size: 13px; font-weight: 500; background: var(--bg2); color: var(--tx1); border: 1px solid var(--border2); border-radius: var(--r-md); cursor: pointer; }
+.btnGhost:disabled { opacity: 0.55; cursor: default; }
 .btnGhost:hover { background: var(--bg3); }
 
 .error { color: var(--down); font-size: 12px; margin-top: 8px; }

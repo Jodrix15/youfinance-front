@@ -18,6 +18,7 @@ import MoneyInput from '@/components/ui/MoneyInput'
 import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
+import { claveMes, mediaMensual, mesDe, primerMes, sumarMeses, totalesPorMes } from '@/lib/gastos'
 import { apiErrorMessage } from '@/lib/api'
 import type {
   Movimiento,
@@ -162,6 +163,54 @@ function barra(gastado: number, presupuestado: number): { cls: string; width: nu
   const ratio = gastado / presupuestado
   const cls = ratio > 1 ? s.fillOver : ratio > 0.8 ? s.fillWarn : s.fillOk
   return { cls, width: Math.min(ratio, 1) * 100 }
+}
+
+/** Meses que entran en la media de una partida. */
+const MESES_MEDIA = 6
+
+/**
+ * Lo gastado de verdad en una categoría antes del mes que se presupuesta: el
+ * último mes terminado y la media de los últimos. Un mes a medias engañaría.
+ */
+function GastoPrevio({
+  movs,
+  categoriaId,
+  anio,
+  mes,
+  fraccion,
+  onUsar,
+}: {
+  movs: Movimiento[]
+  categoriaId: number
+  anio: number
+  mes: number
+  /** Parte del mes que se presupuesta: 1, o la de la semana. */
+  fraccion: number
+  onUsar: (importe: number) => void
+}) {
+  const hoy = mesDe(new Date())
+  const pedido = { anio, mes }
+  const ultimo = sumarMeses(claveMes(pedido) < claveMes(hoy) ? pedido : hoy, -1)
+  const propios = movs.filter((m) => m.tipoMovimiento === 'GASTO' && m.categoriaId === categoriaId)
+  const meses = totalesPorMes(propios, ultimo, MESES_MEDIA)
+  const media = mediaMensual(meses, primerMes(movs))
+  if (media === null) return null
+  const pasado = meses[MESES_MEDIA - 1].total
+  const boton = (texto: string, delMes: number) => {
+    const importe = round2(delMes * fraccion)
+    return (
+      <button type="button" title="Poner este importe" onClick={() => onUsar(importe)}>
+        {texto} <b>{formatEur(importe, true)}</b>
+      </button>
+    )
+  }
+  return (
+    <div className={s.previo}>
+      {boton(MESES[ultimo.mes - 1], pasado)}
+      {boton('Media', media)}
+      {fraccion < 1 && <span>(la parte de esta semana)</span>}
+    </div>
+  )
 }
 
 interface PartidaForm {
@@ -708,13 +757,15 @@ export default function Presupuestos() {
                     />
                   </div>
                 )}
-                <MoneyInput
-                  step="0.01"
-                  min="0"
-                  placeholder="0,00"
-                  value={p.importe}
-                  onChange={(e) => updatePartida(p.key, { importe: e.target.value })}
-                />
+                <div className={s.field}>
+                  <MoneyInput
+                    step="0.01"
+                    min="0"
+                    placeholder="0,00"
+                    value={p.importe}
+                    onChange={(e) => updatePartida(p.key, { importe: e.target.value })}
+                  />
+                </div>
                 <button
                   type="button"
                   className={s.removeBtn}
@@ -724,6 +775,16 @@ export default function Presupuestos() {
                 >
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z" /></svg>
                 </button>
+                {p.tipo === 'categoria' && p.categoriaId && (
+                  <GastoPrevio
+                    movs={movimientos.data ?? []}
+                    categoriaId={Number(p.categoriaId)}
+                    anio={anioN}
+                    mes={mesN}
+                    fraccion={periodo === 'SEMANAL' ? fraccionSemana(Number(semana), anioN, mesN) : 1}
+                    onUsar={(importe) => updatePartida(p.key, { importe: String(importe) })}
+                  />
+                )}
               </div>
             ))}
             <div className={s.addRow}>

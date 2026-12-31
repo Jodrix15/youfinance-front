@@ -256,6 +256,7 @@
 .movimientos:hover {
   text-decoration: underline;
 }
+.rowName:hover { text-decoration: underline; }
 .rowName {
   display: block;
   font-size: 14px;

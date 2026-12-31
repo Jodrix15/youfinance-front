@@ -114,6 +114,20 @@ export default function Movimientos() {
     return () => clearTimeout(espera)
   }, [search, q])
 
+  // Texto que llega del buscador general (?q=): se busca en todas las fechas y sale
+  // de la dirección, para que después mande lo que se escriba aquí.
+  const textoPedido = params.get('q')
+  useEffect(() => {
+    if (textoPedido === null) return
+    setSearch(textoPedido)
+    setQ(textoPedido.trim())
+    setFTipo('TODOS')
+    setFMes('')
+    setFAnio('')
+    reiniciarLista()
+    setParams({}, { replace: true })
+  }, [textoPedido, setParams])
+
   function cambiarFiltro(fn: () => void) {
     fn()
     reiniciarLista()

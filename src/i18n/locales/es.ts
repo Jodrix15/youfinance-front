@@ -37,6 +37,9 @@ const es = {
     logout: 'Cerrar sesión',
     profile: 'Perfil',
     addMovement: 'Añadir movimiento',
+    hideAmounts: 'Ocultar importes',
+    showAmounts: 'Mostrar importes',
+    search: 'Buscar',
     movement: 'Movimiento',
   },
   login: {
@@ -85,6 +88,7 @@ const es = {
     'top-meses-gasto': 'Top 5 meses con más gasto',
     inversiones: 'Inversiones por categoría',
     'ingresos-familia': 'Ingresos por familia',
+    'ritmo-gasto': 'Gasto frente al mes pasado',
   },
   metrics: {
     patrimonioNeto: 'Patrimonio neto',

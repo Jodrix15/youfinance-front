@@ -100,9 +100,9 @@ export default function ListaCategorias({ tipo, titulo, categorias, grupos, usos
         {/* Las categorías antiguas pueden venir sin color: el de la paleta por posición, como en los gráficos. */}
         <IconoCategoria icono={c.icono} color={c.color ?? PALETTE[idx % PALETTE.length]} punto={s.rowColor} />
         <div className={s.rowTexto}>
-          <span className={s.rowName} title={c.nombre}>
+          <Link className={s.rowName} to={`/categorias/${id}`} title={`Ver ${c.nombre}`}>
             {c.nombre}
-          </span>
+          </Link>
           <span className={s.rowDatos}>
             {usos &&
               (n > 0 ? (

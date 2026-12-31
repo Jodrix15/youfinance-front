@@ -152,6 +152,13 @@ export interface MovimientosPage {
   dias?: TotalDia[]
 }
 
+/** Una de las partes en las que se reparte un movimiento. */
+export interface ParteMovimiento {
+  categoriaId: number
+  importe: number
+  descripcion?: string
+}
+
 export interface TotalDia {
   fecha: string
   movimientos: number

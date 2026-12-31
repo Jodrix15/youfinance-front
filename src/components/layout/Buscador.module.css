@@ -1,0 +1,11 @@
+.campo {
+  width: 100%; padding: 10px 12px; font-size: 16px; font-family: inherit;
+  background: var(--input-bg); color: var(--tx1);
+  border: 1px solid var(--border2); border-radius: var(--r-md);
+}
+.campo:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.15); }
+.lista { list-style: none; height: min(360px, 50vh); margin: 10px 0 12px; overflow-y: auto; }
+.fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; font-size: 14px; color: var(--tx1); border-radius: var(--r-sm); cursor: pointer; }
+.fila[aria-selected='true'] { background: var(--bg3); }
+.fila span { min-width: 0; overflow-wrap: anywhere; }
+.fila small { flex-shrink: 0; font-size: 12px; color: var(--tx2); }

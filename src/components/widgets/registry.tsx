@@ -11,6 +11,7 @@ import GastosCategoriaWidget from './GastosCategoriaWidget'
 import TopMesesGastoWidget from './TopMesesGastoWidget'
 import FlujoCajaWidget from './FlujoCajaWidget'
 import IngresosFamiliaWidget from './IngresosFamiliaWidget'
+import RitmoGastoWidget from './RitmoGastoWidget'
 
 export interface WidgetDef {
   id: string
@@ -110,6 +111,14 @@ export const WIDGETS: WidgetDef[] = [
     default: { x: 6, y: 26, w: 6, h: 8, minW: 3, minH: 5 },
     mobileOrder: 11,
   },
+  {
+    id: 'ritmo-gasto',
+    title: 'Gasto frente al mes pasado',
+    component: RitmoGastoWidget,
+    default: { x: 0, y: 34, w: 6, h: 8, minW: 3, minH: 6 },
+    mobileHeight: 300,
+    mobileOrder: 12,
+  },
 ]
 
 export const WIDGET_MAP: Record<string, WidgetDef> = Object.fromEntries(
@@ -121,7 +130,7 @@ export function defaultLayout(): Layout[] {
 }
 
 // Widgets visibles por defecto para un usuario nuevo (misma disposición que el
-// admin). Cuentas y Top 5 meses quedan disponibles en "Añadir widget" pero
+// admin). Cuentas, Top 5 meses y Gasto frente al mes pasado quedan disponibles en "Añadir widget" pero
 // ocultos de inicio.
 const DEFAULT_VISIBLE = [
   'metrics',

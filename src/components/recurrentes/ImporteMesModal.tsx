@@ -3,7 +3,7 @@ import { useNuevoPrecioRecurrente } from '@/hooks/useFinance'
 import Modal from '@/components/ui/Modal'
 import MoneyInput from '@/components/ui/MoneyInput'
 import { notifyOk, notifyError } from '@/lib/notify'
-import { currencySymbol, formatEur } from '@/lib/format'
+import { formatEur } from '@/lib/format'
 import {
   MESES_CORTOS,
   MESES_LARGOS,
@@ -110,7 +110,7 @@ export default function ImporteMesModal({ rec: mesRec, onClose }: { rec: GastoRe
                   onClick={() => elegirMes(mesAnio, m)}
                 >
                   {nombre}
-                  <span>{v != null ? `${Math.round(v)} ${currencySymbol()}` : ''}</span>
+                  <span>{v != null ? formatEur(v, false) : ''}</span>
                 </button>
               )
             })}

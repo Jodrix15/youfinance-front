@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { useRango } from '@/hooks/useFinance'
+import { alternarImportes, useImportesOcultos } from '@/lib/privacidad'
 import { LogoIcon } from '@/components/ui/LogoIcon'
 import FeedbackModal from '@/components/ui/FeedbackModal'
 import s from './Topbar.module.css'
@@ -63,6 +64,21 @@ const CONFIG_ICONS = {
       <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z" />
     </>
   ),
+  ojo: (
+    <>
+      <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z" />
+      <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0" />
+    </>
+  ),
+  ojoTachado: (
+    <>
+      <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z" />
+      <path d="M2.2 14.5 13.8 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </>
+  ),
+  buscar: (
+    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
+  ),
   feedback: (
     <path d="M2.678 11.894a1 1 0 0 1 .287.801 11 11 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8 8 0 0 0 8 14c3.996 0 7-2.807 7-6s-3.004-6-7-6-7 2.808-7 6c0 1.468.617 2.83 1.678 3.894m-.493 3.905a22 22 0 0 1-.713.129c-.2.032-.352-.176-.273-.362a10 10 0 0 0 .244-.637l.003-.01c.248-.72.45-1.548.524-2.319C.743 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7-3.582 7-8 7a9 9 0 0 1-2.347-.306c-.52.263-1.639.742-3.468 1.105" />
   ),
@@ -98,7 +114,12 @@ const NAV = [
   { to: '/logros', key: 'logros', icon: ICONS.logros },
 ]
 
-export default function Topbar({ onNuevoMovimiento }: { onNuevoMovimiento: () => void }) {
+interface Props {
+  onNuevoMovimiento: () => void
+  onBuscar: () => void
+}
+
+export default function Topbar({ onNuevoMovimiento, onBuscar }: Props) {
   const { user, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const { t } = useTranslation()
@@ -164,6 +185,9 @@ export default function Topbar({ onNuevoMovimiento }: { onNuevoMovimiento: () =>
   const themeLabel = t('menu.changeTheme', {
     mode: theme === 'dark' ? t('menu.light') : t('menu.dark'),
   })
+
+  const ocultos = useImportesOcultos()
+  const ocultarLabel = t(ocultos ? 'menu.showAmounts' : 'menu.hideAmounts')
 
   const avatarContent = user?.fotoPerfil ? (
     <img className={s.avatarImg} src={user.fotoPerfil} alt="" />
@@ -232,7 +256,21 @@ export default function Topbar({ onNuevoMovimiento }: { onNuevoMovimiento: () =>
         </button>
 
         <div className={s.scrollArea}>
-          <nav className={s.nav}>{navLinks()}</nav>
+          <nav className={s.nav}>
+            <button
+              type="button"
+              className={s.navBtn}
+              onClick={onBuscar}
+              title={collapsed ? `${t('menu.search')} (Ctrl+K)` : undefined}
+            >
+              <svg className={s.navIcon} viewBox="0 0 16 16" aria-hidden="true">
+                {CONFIG_ICONS.buscar}
+              </svg>
+              <span className={s.navLabel}>{t('menu.search')}</span>
+              <kbd className={`${s.navLabel} ${s.atajo}`}>Ctrl+K</kbd>
+            </button>
+            {navLinks()}
+          </nav>
           <div className={s.footerNav}>
             <NavLink
               to="/ajustes"
@@ -267,6 +305,17 @@ export default function Topbar({ onNuevoMovimiento }: { onNuevoMovimiento: () =>
                 {CONFIG_ICONS.feedback}
               </svg>
               <span className={s.navLabel}>{t('menu.feedback')}</span>
+            </button>
+
+            <button
+              className={s.navBtn}
+              onClick={alternarImportes}
+              title={collapsed ? ocultarLabel : undefined}
+            >
+              <svg className={s.navIcon} viewBox="0 0 16 16" aria-hidden="true">
+                {ocultos ? CONFIG_ICONS.ojo : CONFIG_ICONS.ojoTachado}
+              </svg>
+              <span className={s.navLabel}>{ocultarLabel}</span>
             </button>
 
             <button
@@ -340,6 +389,19 @@ export default function Topbar({ onNuevoMovimiento }: { onNuevoMovimiento: () =>
             </div>
             {/* Solo navegación: la configuración y la sesión viven en el menú
                 del avatar de la barra superior. */}
+            <button
+              type="button"
+              className={s.drawerItem}
+              onClick={() => {
+                setNavOpen(false)
+                onBuscar()
+              }}
+            >
+              <svg className={s.navIcon} viewBox="0 0 16 16" aria-hidden="true">
+                {CONFIG_ICONS.buscar}
+              </svg>
+              <span className={s.navLabel}>{t('menu.search')}</span>
+            </button>
             {navLinks(() => setNavOpen(false), s.drawerItem)}
           </nav>
         </div>
@@ -397,6 +459,13 @@ export default function Topbar({ onNuevoMovimiento }: { onNuevoMovimiento: () =>
                   {CONFIG_ICONS.feedback}
                 </svg>
                 {t('menu.feedback')}
+              </button>
+
+              <button className={s.sheetItem} onClick={alternarImportes}>
+                <svg className={s.navIcon} viewBox="0 0 16 16" aria-hidden="true">
+                  {ocultos ? CONFIG_ICONS.ojo : CONFIG_ICONS.ojoTachado}
+                </svg>
+                {ocultarLabel}
               </button>
 
               <button className={s.sheetItem} onClick={toggleTheme}>

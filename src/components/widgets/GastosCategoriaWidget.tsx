@@ -1,9 +1,12 @@
 import { Fragment, useState } from 'react'
-import { useGastosCategoria } from '@/hooks/useFinance'
+import { Link } from 'react-router-dom'
+import { useGastosCategoria, useMovimientos } from '@/hooks/useFinance'
 import { PALETTE } from '@/lib/chartSetup'
 import { formatEur } from '@/lib/format'
+import { diaDeCorte, gastoPorCategoria, sumarMeses } from '@/lib/gastos'
 import { DonutChart } from '@/components/ui/DonutChart'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
+import s from './GastosCategoriaWidget.module.css'
 
 const MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -11,6 +14,40 @@ const MESES = [
 ]
 
 const sum = (arr: number[]) => arr.reduce((a, b) => a + Number(b || 0), 0)
+
+const corta: React.CSSProperties = {
+  color: 'var(--tx1)',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+}
+
+/** Lleva a la página de la categoría. «Otros» son gastos sin categoría y no tiene. */
+function NombreCategoria({ id, nombre }: { id?: number | null; nombre: string }) {
+  if (!id) return <span style={corta}>{nombre}</span>
+  return (
+    <Link to={`/categorias/${id}`} style={corta} title={`Ver ${nombre}`}>
+      {nombre}
+    </Link>
+  )
+}
+
+/** Gastar más sale en rojo y gastar menos en verde, sin céntimos. */
+function Cambio({ valor }: { valor: number }) {
+  const v = Math.round(valor)
+  return (
+    <span
+      style={{
+        padding: '4px 0',
+        whiteSpace: 'nowrap',
+        textAlign: 'right',
+        color: v === 0 ? 'var(--tx3)' : v > 0 ? 'var(--down)' : 'var(--up)',
+      }}
+    >
+      {v === 0 ? '=' : `${v > 0 ? '+' : '−'}${formatEur(Math.abs(v), false)}`}
+    </span>
+  )
+}
 
 export default function GastosCategoriaWidget() {
   // Offset en meses respecto al mes actual (0 = este mes), igual que en gastos fijos.
@@ -22,6 +59,19 @@ export default function GastosCategoriaWidget() {
   const mes = sel.getMonth() + 1
   // Agregado por categoría del mes, calculado en el backend (ya viene ordenado desc).
   const { data, isLoading, isError } = useGastosCategoria({ anio, mes })
+
+  // Cambio frente al mes anterior. Un mes a medias se compara con los mismos días.
+  const { data: movimientos } = useMovimientos()
+  const anterior = sumarMeses({ anio, mes }, -1)
+  const corte = diaDeCorte({ anio, mes }, now)
+  const ahora = gastoPorCategoria(movimientos ?? [], { anio, mes }, corte)
+  const antes = gastoPorCategoria(movimientos ?? [], anterior, corte)
+  const cambio = (nombre: string) => (ahora.get(nombre) ?? 0) - (antes.get(nombre) ?? 0)
+  // En el futuro no hay nada que comparar.
+  const comparar = !!movimientos && offset <= 0 && antes.size > 0
+  const suma = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0)
+  const idDe = (nombre: string) =>
+    movimientos?.find((m) => m.tipoMovimiento === 'GASTO' && m.categoriaNombre === nombre)?.categoriaId
 
   const navBtn: React.CSSProperties = {
     background: 'var(--bg3)',
@@ -70,7 +120,7 @@ export default function GastosCategoriaWidget() {
   const cell: React.CSSProperties = { padding: '4px 0', whiteSpace: 'nowrap' }
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div className={s.widget}>
       {header}
 
       {isLoading ? (
@@ -80,24 +130,8 @@ export default function GastosCategoriaWidget() {
       ) : items.length === 0 ? (
         <WidgetEmpty message="Sin gastos este mes." />
       ) : (
-        // Rosco a la izquierda y desglose a la derecha; en anchos pequeños el
-        // desglose baja debajo en vez de estrujar el gráfico.
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 12,
-          }}
-        >
-          {/*
-            El rosco no crece: se dibuja como círculo centrado, así que ensanchar
-            su caja solo añadiría aire muerto entre el gráfico y la leyenda.
-          */}
-          <div style={{ flex: '0 1 170px', minWidth: 140, height: '100%', minHeight: 150 }}>
+        <div className={s.cuerpo}>
+          <div className={s.rosco}>
             <DonutChart
               legend={false}
               labels={items.map((i) => i.name)}
@@ -109,26 +143,7 @@ export default function GastosCategoriaWidget() {
               }}
             />
           </div>
-          {/*
-            Rejilla en vez de una fila flex por categoría: las columnas se ajustan
-            al contenido más ancho (y no al ancho del widget), así el nombre queda
-            pegado a su importe. `width: fit-content` deja el espacio sobrante para
-            el rosco en vez de repartirlo entre columnas.
-          */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) max-content max-content',
-              alignItems: 'center',
-              columnGap: 16,
-              width: 'fit-content',
-              maxWidth: '100%',
-              maxHeight: '100%',
-              overflow: 'auto',
-              paddingRight: 6,
-              fontSize: 12,
-            }}
-          >
+          <div className={`${s.lista} ${comparar ? s.conCambio : ''}`}>
             {items.map((i) => (
               <Fragment key={i.name}>
                 <span
@@ -144,43 +159,31 @@ export default function GastosCategoriaWidget() {
                       flexShrink: 0,
                     }}
                   />
-                  <span
-                    style={{
-                      color: 'var(--tx1)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {i.name}
-                  </span>
+                  <NombreCategoria id={idDe(i.name)} nombre={i.name} />
                 </span>
                 <span style={{ ...cell, fontWeight: 600, color: 'var(--tx1)', textAlign: 'right' }}>
                   {formatEur(i.amount)}
                 </span>
-                <span style={{ ...cell, color: 'var(--tx2)', textAlign: 'right', width: 30 }}>
+                <span className={s.pct} style={{ ...cell, color: 'var(--tx2)', textAlign: 'right', width: 30 }}>
                   {i.pct}%
                 </span>
+                {comparar && <Cambio valor={cambio(i.name)} />}
               </Fragment>
             ))}
-            <div
-              style={{
-                ...cell,
-                gridColumn: '1 / -1',
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: 16,
-                borderTop: '1px solid var(--border)',
-                paddingTop: 8,
-                marginTop: 4,
-                fontWeight: 700,
-                color: 'var(--tx1)',
-              }}
-            >
-              <span>Total</span>
-              {/* El hueco de la derecha alinea el importe con su columna (30 + gap). */}
-              <span style={{ paddingRight: 46 }}>{formatEur(total)}</span>
-            </div>
+            <div style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--border)', margin: '4px 0' }} />
+            <span style={{ ...cell, fontWeight: 700, color: 'var(--tx1)' }}>Total</span>
+            <span style={{ ...cell, fontWeight: 700, color: 'var(--tx1)', textAlign: 'right' }}>
+              {formatEur(total)}
+            </span>
+            <span className={s.pct} />
+            {comparar && <Cambio valor={suma(ahora) - suma(antes)} />}
+            {comparar && (
+              <small style={{ gridColumn: '1 / -1', color: 'var(--tx3)', fontSize: 11 }}>
+                {corte
+                  ? `Cambio frente al 1–${corte} de ${MESES[anterior.mes - 1].toLowerCase()}`
+                  : `Cambio frente a ${MESES[anterior.mes - 1].toLowerCase()}`}
+              </small>
+            )}
           </div>
         </div>
       )}

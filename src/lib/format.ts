@@ -60,6 +60,13 @@ export function getActiveCurrency(): Moneda {
   return activeCurrency
 }
 
+let importesOcultos = false
+
+/** Cambia todos los importes por puntos. Lo fija <App>, igual que la moneda. */
+export function setImportesOcultos(ocultos: boolean) {
+  importesOcultos = ocultos
+}
+
 /** Símbolo (€, $, £) de la moneda activa, para etiquetas y prefijos. */
 export function currencySymbol(): string {
   return CURRENCY_SYMBOLS[activeCurrency]
@@ -77,6 +84,8 @@ export function currencySymbol(): string {
  */
 export function formatEur(value: number | null | undefined, withCents = true): string {
   if (value == null || Number.isNaN(value)) return '—'
+  // Siempre los mismos puntos: ni la longitud ni el signo dan pistas.
+  if (importesOcultos) return `•••• ${currencySymbol()}`
   return withCents ? cents(activeCurrency).format(value) : whole(activeCurrency).format(value)
 }
 

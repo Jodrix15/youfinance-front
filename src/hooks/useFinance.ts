@@ -32,6 +32,7 @@ import type {
   NuevoPrecioRequest,
   OrdenCategorias,
   PagoDeudaDTO,
+  ParteMovimiento,
   PasoPatrimonio,
   PresupuestoDTO,
   RangoPatrimonio,
@@ -454,6 +455,15 @@ export function useEditarMovimientos() {
     },
     onError: (_err, _v, ctx) => ctx?.antes.forEach(([clave, datos]) => qc.setQueryData(clave, datos)),
     onSettled: () => invalidarMovimientos(qc),
+  })
+}
+
+export function usePartirMovimiento() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, partes }: { id: number; partes: ParteMovimiento[] }) =>
+      financeApi.partirMovimiento(id, partes),
+    onSuccess: () => invalidarMovimientos(qc),
   })
 }
 

@@ -37,6 +37,9 @@ const ca = {
     logout: 'Tanca la sessió',
     profile: 'Perfil',
     addMovement: 'Afegir moviment',
+    hideAmounts: 'Amagar imports',
+    showAmounts: 'Mostrar imports',
+    search: 'Cercar',
     movement: 'Moviment',
   },
   login: {
@@ -85,6 +88,7 @@ const ca = {
     'top-meses-gasto': 'Top 5 mesos amb més despesa',
     inversiones: 'Inversions per categoria',
     'ingresos-familia': 'Ingressos per família',
+    'ritmo-gasto': 'Despesa respecte al mes passat',
   },
   metrics: {
     patrimonioNeto: 'Patrimoni net',

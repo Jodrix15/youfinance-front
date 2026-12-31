@@ -8,6 +8,7 @@ import { notifyOk } from '@/lib/notify'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import PullToRefresh from '@/components/ui/PullToRefresh'
 import MovimientoModal from '@/components/cuentas/MovimientoModal'
+import Buscador from './Buscador'
 import Topbar from './Topbar'
 import s from './AppShell.module.css'
 
@@ -21,6 +22,19 @@ export default function AppShell() {
   const [nuevoMovimiento, setNuevoMovimiento] = useState(false)
   const cuentaAbierta = pathname.match(/^\/(?:inversiones\/)?cuentas\/(?:c-)?(\d+)/)?.[1]
     ?? (pathname === '/movimientos' ? new URLSearchParams(search).get('cuenta') : null)
+
+  // Ctrl+K abre el buscador desde cualquier pantalla, salvo con una ventana abierta:
+  // irse a otro sitio perdería lo que se está escribiendo en ella.
+  const [buscador, setBuscador] = useState(false)
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return
+      e.preventDefault()
+      if (!document.querySelector('[aria-modal="true"]')) setBuscador(true)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   // Título + subtítulo de cada sección para el encabezado global. Las rutas no
   // listadas (p. ej. el detalle de una cuenta) conservan su propia cabecera.
@@ -113,7 +127,7 @@ export default function AppShell() {
   return (
     <div className={s.shell}>
       <PullToRefresh onRefresh={refrescar} />
-      <Topbar onNuevoMovimiento={() => setNuevoMovimiento(true)} />
+      <Topbar onNuevoMovimiento={() => setNuevoMovimiento(true)} onBuscar={() => setBuscador(true)} />
       <main className={s.main}>
         {meta && (
           <header className={s.pageHeader}>
@@ -129,6 +143,9 @@ export default function AppShell() {
           </ErrorBoundary>
         </div>
       </main>
+      {buscador && (
+        <Buscador onNuevoMovimiento={() => setNuevoMovimiento(true)} onClose={() => setBuscador(false)} />
+      )}
       {nuevoMovimiento && (
         <MovimientoModal
           cuentaId={cuentaAbierta ? Number(cuentaAbierta) : undefined}

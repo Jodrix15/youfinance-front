@@ -393,3 +393,14 @@ describe('en el móvil', () => {
     expect(screen.getByRole('toolbar')).toHaveTextContent('1 marcado')
   })
 })
+
+it('desde el buscador general busca en todas las fechas', async () => {
+  lista([compra])
+  renderApp(<Movimientos />, '/movimientos?q=merca')
+  await waitFor(() =>
+    expect(api.movimientosPaginados).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: 'merca', anio: undefined, mes: undefined }),
+    ),
+  )
+  expect(await screen.findByRole('searchbox')).toHaveValue('merca')
+})

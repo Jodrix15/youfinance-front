@@ -1,7 +1,8 @@
 import { lazy, Suspense, type ReactElement } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
-import { setActiveCurrency } from '@/lib/format'
+import { setActiveCurrency, setImportesOcultos } from '@/lib/format'
+import { useImportesOcultos } from '@/lib/privacidad'
 import i18n, { normalizarIdioma } from '@/i18n'
 import AppShell from '@/components/layout/AppShell'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
@@ -21,6 +22,7 @@ const Movimientos = lazy(() => import('@/pages/Movimientos'))
 const ImportarMovimientos = lazy(() => import('@/pages/ImportarMovimientos'))
 const Ingresos = lazy(() => import('@/pages/Ingresos'))
 const Presupuestos = lazy(() => import('@/pages/Presupuestos'))
+const Categoria = lazy(() => import('@/pages/Categoria'))
 const Ajustes = lazy(() => import('@/pages/Ajustes'))
 const Incidencias = lazy(() => import('@/pages/Incidencias'))
 const Logros = lazy(() => import('@/pages/Logros'))
@@ -37,12 +39,15 @@ function RequireAdmin({ children }: { children: ReactElement }) {
 
 export default function App() {
   const { isAuthenticated, user } = useAuth()
+  const ocultos = useImportesOcultos()
 
   // Fija la moneda con la que se formatean los importes en toda la app antes de
   // renderizar las páginas hijas. Al cambiarla en Ajustes, applyProfile actualiza
   // el usuario y App vuelve a renderizar, propagando el nuevo símbolo a todas
   // las vistas montadas.
   setActiveCurrency(user?.moneda ?? 'EUR')
+  // Igual con los importes ocultos. La portada, con datos de muestra, no se tapa.
+  setImportesOcultos(isAuthenticated && ocultos)
 
   // Sincroniza el idioma de la interfaz con la preferencia del usuario.
   const idioma = normalizarIdioma(user?.idioma)
@@ -86,6 +91,7 @@ export default function App() {
         <Route path="/inversiones" element={<Inversiones />} />
         <Route path="/inversiones/cuentas/:id" element={<InversionCuentaDetalle />} />
         <Route path="/presupuestos" element={<Presupuestos />} />
+        <Route path="/categorias/:id" element={<Categoria />} />
         <Route path="/ajustes" element={<Ajustes />} />
         <Route path="/logros" element={<Logros />} />
         <Route

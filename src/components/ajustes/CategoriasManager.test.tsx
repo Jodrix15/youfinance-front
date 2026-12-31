@@ -63,6 +63,7 @@ it('el número de movimientos lleva a Movimientos ya filtrado', async () => {
   expect(screen.getByRole('link', { name: 'Ver 12 movimientos de Súper' })).toHaveAttribute(
     'href', '/movimientos?categoria=3',
   )
+  expect(screen.getByRole('link', { name: 'Súper' })).toHaveAttribute('href', '/categorias/3')
   expect(within(screen.getByText('Luz').closest('li')!).getByText('Sin movimientos')).toBeInTheDocument()
   expect(within(screen.getByText('Comida').closest('li')!).getByText('Sin usar')).toBeInTheDocument()
 })
