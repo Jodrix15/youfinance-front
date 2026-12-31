@@ -71,6 +71,10 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - En Cuentas se ve todo (corrientes, inversiones y deudas) y se cambia nombre, grupo y si cuenta en el patrimonio. Las posiciones se gestionan en Inversiones y los datos de una deuda, en Deudas.
 - Inversiones se abre desde fuera con `/inversiones?cuenta=ID` o `?posicion=ID`.
 - El valor de una posición con cantidad lo calcula el back (cantidad × precio): no se escribe.
+- Una hucha está en una sola cuenta corriente y no cambia su saldo: es una parte de él. Lo libre y lo que hay en cada una lo calcula el back. `vistaPrevia`, en `components/huchas/comun.ts`, repite su cuenta solo para el alta.
+- Las huchas se gestionan en Huchas (`/huchas`, ficha en `/huchas/ID`, alta desde una cuenta con `/huchas?nueva=ID`). En Cuentas se ven y se enlazan.
+- El dinero que va a una hucha no es un movimiento: no sale en Movimientos. Un gasto pagado con una hucha sí, con «con {hucha}».
+- Al importar un CSV, la hucha la elige siempre el usuario. No se propone ni se recuerda.
 - Un recurrente solo sale como pagado si está enlazado con su movimiento. Lo pasado sin enlazar es «Sin enlazar», nunca impagado. El enlace lo hace o lo confirma siempre el usuario.
 - El token va en una cookie httpOnly: no lo guardes en `localStorage`.
 - No edites `dist/` ni los `vite.config.ts.timestamp-*.mjs`: se generan solos.

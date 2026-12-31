@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { financeApi } from '@/lib/finance'
+import { financeApi, huchasApi } from '@/lib/finance'
 import { hoyISO } from '@/lib/fecha'
 import { renderApp } from '@/test/render'
 import MovimientoModal from './MovimientoModal'
 
 vi.mock('@/lib/finance', () => ({
+  huchasApi: { resumen: vi.fn() },
   authApi: {},
   userApi: {},
   financeApi: { cuentas: vi.fn(), categorias: vi.fn(), crearTransaccion: vi.fn() },
@@ -14,6 +15,7 @@ vi.mock('@/lib/finance', () => ({
 const api = vi.mocked(financeApi)
 
 beforeEach(() => {
+  vi.mocked(huchasApi.resumen).mockReset().mockResolvedValue({ huchas: [], cuentas: [] } as never)
   api.cuentas.mockReset().mockResolvedValue([
     { id: 5, nombreCuenta: 'Broker', tipo: 'INVERSION' },
     { id: 1, nombreCuenta: 'Diario', tipo: 'CORRIENTE' },
@@ -27,7 +29,7 @@ beforeEach(() => {
 })
 
 const campo = (name: string) => screen.getByRole('button', { name })
-async function elegir(user: ReturnType<typeof userEvent.setup>, nombre: string, opcion: string) {
+async function elegir(user: ReturnType<typeof userEvent.setup>, nombre: string, opcion: string | RegExp) {
   await user.click(campo(nombre))
   // Select elige en mousedown, no en click.
   fireEvent.mouseDown(await screen.findByRole('option', { name: opcion }))
@@ -76,6 +78,28 @@ describe('añadir un movimiento desde cualquier pantalla', () => {
     expect(campo('Categoría')).toHaveTextContent('Selecciona categoría')
     await user.click(campo('Tipo'))
     expect(screen.queryByRole('option', { name: 'Gasto' })).not.toBeInTheDocument()
+  })
+
+  it('un gasto se puede pagar con una hucha de su cuenta, y al cambiar de cuenta se suelta', async () => {
+    vi.mocked(huchasApi.resumen).mockResolvedValue({
+      cuentas: [],
+      huchas: [
+        { id: 7, cuentaId: 1, nombre: 'Viaje', disponible: 300, todaLaCuenta: false, archivadaEl: null },
+        { id: 8, cuentaId: 2, nombre: 'Coche', disponible: 90, todaLaCuenta: false, archivadaEl: null },
+      ],
+    } as never)
+    const user = userEvent.setup()
+    renderApp(<MovimientoModal cuentaId={1} onClose={() => {}} />)
+    await waitFor(() => expect(campo('Pagado con')).toHaveTextContent('Dinero libre'))
+    await elegir(user, 'Pagado con', /Hucha Viaje/)
+    await elegir(user, 'Cuenta', 'Ahorro')
+    expect(campo('Pagado con')).toHaveTextContent('Dinero libre')
+    await elegir(user, 'Pagado con', /Hucha Coche/)
+    fireEvent.change(screen.getByLabelText('Importe'), { target: { value: '20' } })
+    await elegir(user, 'Categoría', 'Comida')
+    await user.click(screen.getByRole('button', { name: 'Añadir movimiento' }))
+    await waitFor(() => expect(api.crearTransaccion).toHaveBeenCalled())
+    expect(api.crearTransaccion.mock.calls[0]).toEqual([2, expect.objectContaining({ importe: 20, huchaId: 8 })])
   })
 
   it('sin cuentas manda a crear una', async () => {

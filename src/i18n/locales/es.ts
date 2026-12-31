@@ -18,6 +18,7 @@ const es = {
     dashboard: 'Dashboard',
     movimientos: 'Movimientos',
     cuentas: 'Cuentas',
+    huchas: 'Huchas',
     ingresos: 'Ingresos',
     recurrentes: 'Recurrentes',
     suscripciones: 'Suscripciones',

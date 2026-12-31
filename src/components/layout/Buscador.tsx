@@ -21,6 +21,7 @@ const PANTALLAS: [string, string][] = [
   ['/', 'nav.dashboard'],
   ['/movimientos', 'nav.movimientos'],
   ['/cuentas', 'nav.cuentas'],
+  ['/huchas', 'nav.huchas'],
   ['/ingresos', 'nav.ingresos'],
   ['/recurrentes', 'nav.recurrentes'],
   ['/recurrentes/suscripciones', 'nav.suscripciones'],

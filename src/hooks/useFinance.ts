@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { financeApi, userApi } from '@/lib/finance'
+import { financeApi, huchasApi, userApi } from '@/lib/finance'
 import { readRangoCache, writeRangoCache } from '@/lib/rangoCache'
 import { useAuth } from '@/context/AuthContext'
 import type {
@@ -24,6 +24,7 @@ import type {
   FeedbackEstado,
   DeudaDTO,
   DeudaResponse,
+  EditarHuchaDTO,
   GastoRecurrenteResponse,
   GrupoCategoria,
   InversionDTO,
@@ -81,6 +82,7 @@ export function invalidarPatrimonio(qc: QC) {
 /** Lo que cambia al añadir, editar o borrar movimientos de una cuenta. */
 export function invalidarMovimientos(qc: QC) {
   invalidarEfectivo(qc)
+  qc.invalidateQueries({ queryKey: ['huchas'] })
   // Un movimiento puede ser el pago de un recurrente.
   qc.invalidateQueries({ queryKey: ['recurrentes'] })
   qc.invalidateQueries({ queryKey: ['inversionResumen'] })
@@ -937,3 +939,40 @@ export function useBorrarGrupo() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['patrimonio'] }),
   })
 }
+
+// ── Huchas ──
+export function useHuchas() {
+  return useQuery({ queryKey: ['huchas'], queryFn: huchasApi.resumen })
+}
+
+export function useActividadHucha(id: number, enabled: boolean) {
+  return useQuery({ queryKey: ['huchas', id, 'actividad'], queryFn: () => huchasApi.actividad(id), enabled })
+}
+
+export function useMovimientosDeHuchas(cuentaId: number, enabled: boolean) {
+  return useQuery({ queryKey: ['huchas', 'cuenta', cuentaId], queryFn: () => huchasApi.deCuenta(cuentaId), enabled })
+}
+
+/** Repartir el saldo no lo cambia: basta con recargar las huchas. */
+function useCambioDeHuchas<V, R>(mutationFn: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn, onSuccess: () => qc.invalidateQueries({ queryKey: ['huchas'] }) })
+}
+
+/** Crear o borrar una sí toca lo demás: puede subir el saldo inicial y soltar los gastos que pagaba. */
+function useCambioConSaldo<V, R>(mutationFn: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn, onSuccess: () => invalidarMovimientos(qc) })
+}
+
+export const useCrearHuchas = () => useCambioConSaldo(huchasApi.crear)
+export const useBorrarHucha = () => useCambioConSaldo(huchasApi.borrar)
+export const useEditarHucha = () =>
+  useCambioConSaldo(({ id, ...body }: { id: number } & EditarHuchaDTO) => huchasApi.editar(id, body))
+export const useOrdenarHuchas = () => useCambioDeHuchas(huchasApi.ordenar)
+export const useArchivarHucha = () => useCambioDeHuchas(huchasApi.archivar)
+export const useRecuperarHucha = () => useCambioDeHuchas(huchasApi.recuperar)
+export const useAsignarDinero = () => useCambioDeHuchas(huchasApi.asignar)
+export const useBorrarMovimientoHucha = () => useCambioDeHuchas(huchasApi.borrarMovimiento)
+export const useUsarCuentaParaHuchas = () =>
+  useCambioDeHuchas(({ id, usar }: { id: number; usar: boolean }) => huchasApi.usarCuenta(id, usar))

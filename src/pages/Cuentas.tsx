@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { HuchasPlegadas } from '@/components/huchas/HuchasDeCuenta'
 import AnadirModal from '@/components/patrimonio/AnadirModal'
 import CambioTexto from '@/components/patrimonio/CambioTexto'
 import EditarModal from '@/components/patrimonio/EditarModal'
@@ -29,6 +30,7 @@ import { useConfirm } from '@/components/ui/ConfirmProvider'
 import {
   useBorrarGrupo,
   useCambiarElemento,
+  useHuchas,
   usePatrimonio,
   usePatrimonioEvolucion,
   useReabrirCuenta,
@@ -59,6 +61,7 @@ export default function Cuentas() {
   const cerrar = () => setVentana(null)
 
   const { data, isLoading, isError, error } = usePatrimonio()
+  const { data: enHuchas } = useHuchas()
   const reabrir = useReabrirCuenta()
   const mostrar = useCambiarElemento()
   const borrarGrupo = useBorrarGrupo()
@@ -140,8 +143,11 @@ export default function Cuentas() {
     const delta = excluidos.includes(e.clave)
       ? null
       : <CambioTexto cambio={cambio(ev, valores, frase)} deuda={g.deDeudas} />
+    const cuenta = e.clase === 'CORRIENTE' ? enHuchas?.cuentas.find((c) => c.id === e.id) : undefined
+    const huchas = cuenta ? enHuchas!.huchas.filter((h) => h.cuentaId === cuenta.id && !h.archivadaEl) : []
     return (
-      <div key={e.clave} className={s.cuenta}>
+      <Fragment key={e.clave}>
+      <div className={s.cuenta}>
         <Icono clase={e.clase} color={g.color} />
         <Link className={s.nombre} to={`/cuentas/${e.clave}`}>
           <span>{nombreElemento(e)}</span>
@@ -165,6 +171,8 @@ export default function Cuentas() {
           </button>
         )}
       </div>
+      {cuenta && huchas.length > 0 && <HuchasPlegadas cuenta={cuenta} huchas={huchas} />}
+      </Fragment>
     )
   }
 

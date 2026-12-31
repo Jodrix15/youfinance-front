@@ -17,13 +17,14 @@ export interface LecturaCsv {
   avisos: string[]
 }
 
-/** Lleva categoría o la otra cuenta (transferencia), nunca las dos cosas. */
+/** Lleva categoría, la otra cuenta (transferencia) o una hucha de la cuenta: solo una de las tres. */
 export interface LineaImportar {
   fecha: string
   importe: number
   descripcion?: string
   categoriaId?: number
   otraCuentaId?: number
+  huchaId?: number
 }
 
 export const importacionApi = {

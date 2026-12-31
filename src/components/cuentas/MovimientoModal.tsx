@@ -6,6 +6,7 @@ import {
   useCrearCategoria,
   useCrearTransaccion,
   useCuentas,
+  useHuchas,
 } from '@/hooks/useFinance'
 import Modal from '@/components/ui/Modal'
 import PanelLateral from '@/components/ui/PanelLateral'
@@ -14,6 +15,7 @@ import MoneyInput from '@/components/ui/MoneyInput'
 import CategoriaSelect from '@/components/ui/CategoriaSelect'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { hoyISO } from '@/lib/fecha'
+import { formatEur } from '@/lib/format'
 import { FAMILIA_OPTIONS } from '@/lib/familias'
 import { guardarUltimaCuenta, leerUltimaCuenta } from '@/lib/ultimaCuenta'
 import type { Movimiento, OrigenIngreso, TipoMovimiento } from '@/types/api'
@@ -49,6 +51,7 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
     () => todas?.filter((c) => !c.cerradaEl || c.id === movimiento?.cuentaId || c.id === movimiento?.cuentaContrapartidaId),
     [todas, movimiento],
   )
+  const { data: enHuchas } = useHuchas()
   const crear = useCrearTransaccion()
   const actualizar = useActualizarTransaccion()
   const { borrar, borrando } = useBorrarConAviso()
@@ -64,6 +67,8 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
     descripcion: movimiento?.descripcion ?? '',
     fecha: movimiento?.fechaTransaccion ?? hoyISO(),
     origen: 'ACTIVO' as OrigenIngreso,
+    // Hucha con la que se paga un gasto; '0' = con lo libre.
+    huchaId: String(movimiento?.huchaId ?? 0),
     // Solo transferencias: la otra cuenta del traspaso.
     cuentaDestino:
       movimiento?.cuentaContrapartidaId != null ? String(movimiento.cuentaContrapartidaId) : '',
@@ -124,6 +129,11 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
   )
 
   const esTransferencia = tipo === 'TRANSFERENCIA'
+  // Las que usan toda la cuenta ya bajan solas. La que tiene puesta sale aunque esté archivada.
+  const huchas = (enHuchas?.huchas ?? [])
+    .filter((h) => h.cuentaId === cuenta?.id && !h.todaLaCuenta && (!h.archivadaEl || h.id === movimiento?.huchaId))
+  const pagable = tipo === 'GASTO' && huchas.length > 0
+  const cambiaHucha = form.huchaId !== String(movimiento?.huchaId ?? 0) || cambiaDeCuenta
   // Aportación o venta: la crea su posición, así que no cambia de cuenta.
   const deInversion = movimiento?.tipoMovimiento === 'INVERSION'
   // Una transferencia necesita otra cuenta: no tiene sentido traspasar a la misma.
@@ -148,6 +158,8 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
       // Las categorías que se ofrecen dependen del tipo de cuenta.
       catName: nueva.tipo === cuenta?.tipo ? form.catName : '',
       cuentaDestino: form.cuentaDestino === id ? '' : form.cuentaDestino,
+      // Una hucha solo paga gastos de su cuenta.
+      huchaId: '0',
     })
   }
 
@@ -206,7 +218,7 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
       // Una transferencia no lleva categoría: no es ni ingreso ni gasto.
       const dto = esTransferencia
         ? { tipoMovimiento: tipo, cuentaDestinoId: destinoId, ...base }
-        : { tipoMovimiento: tipo, categoriaId: await resolverCategoriaId(catName), ...base }
+        : { tipoMovimiento: tipo, categoriaId: await resolverCategoriaId(catName), huchaId: pagable && cambiaHucha ? Number(form.huchaId) : undefined, ...base }
       if (movimiento) {
         await actualizar.mutateAsync({
           cuentaId: movimiento.cuentaId ?? cuenta.id,
@@ -369,6 +381,23 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
             <p className={s.hint} style={{ color: 'var(--down)' }}>
               Necesitas al menos otra cuenta para poder hacer una transferencia.
             </p>
+          )}
+          {pagable && (
+            <div className={s.field}>
+              <label>Pagado con</label>
+              <Select
+                value={form.huchaId}
+                options={[
+                  { value: '0', label: 'Dinero libre' },
+                  ...huchas.map((h) => ({ value: String(h.id), label: `Hucha ${h.nombre} (${formatEur(Number(h.disponible))})` })),
+                ]}
+                onChange={(v) => set({ huchaId: v })}
+                ariaLabel="Pagado con"
+              />
+              <p className={s.hint} style={{ marginBlock: '6px 12px' }}>
+                Con una hucha baja la hucha y no lo libre. Si en el banco ya sacaste el dinero de ella, déjalo en «Dinero libre».
+              </p>
+            </div>
           )}
           {tipo === 'INGRESO' && categoriaEsNueva && !ingresoDeInversion && (
             <div className={s.row}>

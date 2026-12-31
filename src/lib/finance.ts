@@ -1,5 +1,11 @@
 import { api } from './api'
 import type {
+  ActividadHucha,
+  AsignarDineroDTO,
+  EditarHuchaDTO,
+  MovimientoDeHucha,
+  NuevaHucha,
+  ResumenHuchas,
   ActualizarGasto,
   ActualizarInversionDTO,
   BusquedaMovimientos,
@@ -309,4 +315,23 @@ export const financeApi = {
     api.put<PresupuestoResponse>(`/api/presupuesto/${id}`, body).then((r) => r.data),
   eliminarPresupuesto: (id: number) =>
     api.delete<void>(`/api/presupuesto/${id}`).then((r) => r.data),
+}
+
+// ── Huchas ──
+const nada = (r: { data: void }) => r.data
+export const huchasApi = {
+  resumen: () => api.get<ResumenHuchas>('/api/hucha').then((r) => r.data),
+  actividad: (id: number) => api.get<ActividadHucha>(`/api/hucha/${id}/actividad`).then((r) => r.data),
+  deCuenta: (cuentaId: number) =>
+    api.get<MovimientoDeHucha[]>(`/api/hucha/cuenta/${cuentaId}/movimientos`).then((r) => r.data),
+  crear: (huchas: NuevaHucha[]) => api.post<ResumenHuchas>('/api/hucha', { huchas }).then((r) => r.data),
+  editar: (id: number, body: EditarHuchaDTO) => api.put<void>(`/api/hucha/${id}`, body).then(nada),
+  borrar: (id: number) => api.delete<void>(`/api/hucha/${id}`).then(nada),
+  ordenar: (ids: number[]) => api.put<void>('/api/hucha/orden', { ids }).then(nada),
+  archivar: (id: number) => api.post<void>(`/api/hucha/${id}/archivo`).then(nada),
+  recuperar: (id: number) => api.delete<void>(`/api/hucha/${id}/archivo`).then(nada),
+  asignar: (body: AsignarDineroDTO) => api.post<void>('/api/hucha/asignacion', body).then(nada),
+  borrarMovimiento: (id: number) => api.delete<void>(`/api/hucha/movimiento/${id}`).then(nada),
+  usarCuenta: (cuentaId: number, paraHuchas: boolean) =>
+    api.put<void>(`/api/hucha/cuenta/${cuentaId}`, { paraHuchas }).then(nada),
 }

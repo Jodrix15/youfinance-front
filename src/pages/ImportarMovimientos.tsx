@@ -1,7 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useCategorias, useCuentas } from '@/hooks/useFinance'
+import { useCategorias, useCuentas, useHuchas } from '@/hooks/useFinance'
 import Select from '@/components/ui/Select'
 import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { apiErrorMessage } from '@/lib/api'
@@ -11,7 +11,7 @@ import { notifyError, notifyOk } from '@/lib/notify'
 import mov from './Movimientos.module.css'
 import s from './ImportarMovimientos.module.css'
 
-/** Destino de una línea: '' = no importar, 'cat:ID' = categoría, 'cta:ID' = transferencia. */
+/** Destino de una línea: '' = no importar, 'cat:ID' = categoría, 'cta:ID' = transferencia, 'huc:ID' = hucha. */
 type Destino = string
 const idDe = (d: Destino) => Number(d.slice(4))
 
@@ -21,6 +21,7 @@ export default function ImportarMovimientos() {
   const qc = useQueryClient()
   const cuentas = useCuentas()
   const categorias = useCategorias()
+  const enHuchas = useHuchas()
 
   const [lectura, setLectura] = useState<LecturaCsv | null>(null)
   const [desde, setDesde] = useState('')
@@ -38,10 +39,21 @@ export default function ImportarMovimientos() {
   const cuenta = cuentas.data?.find((c) => c.id === cuentaId)
   const esInversion = cuenta?.tipo === 'INVERSION'
 
+  const repartida = enHuchas.data?.cuentas.find((c) => c.id === cuentaId)
+  const huchas = useMemo(
+    () => (enHuchas.data?.huchas ?? []).filter((h) => h.cuentaId === cuentaId && !h.archivadaEl && !h.todaLaCuenta),
+    [enHuchas.data, cuentaId],
+  )
+
   // Solo tus categorías: aquí no se puede crear ninguna.
   const opciones = useMemo(() => {
     const para = (entra: boolean) => [
       { value: '', label: 'No importar' },
+      ...huchas.map((h) => ({
+        value: `huc:${h.id}`,
+        label: `${entra ? 'De' : 'A'} ${h.nombre}`,
+        grupo: entra ? 'De una hucha' : 'A una hucha',
+      })),
       ...opcionesCategoria(
         (categorias.data ?? [])
           .filter((c) => c.tipo === (entra ? 'INGRESO' : 'GASTO'))
@@ -55,10 +67,11 @@ export default function ImportarMovimientos() {
         .map((c) => ({
           value: `cta:${c.id}`,
           label: `Transferencia ${entra ? 'desde' : 'a'} ${c.nombreCuenta}`,
+          grupo: 'Otra cuenta',
         })),
     ]
     return { entra: para(true), sale: para(false) }
-  }, [categorias.data, cuentas.data, cuentaId, esInversion])
+  }, [categorias.data, cuentas.data, cuentaId, esInversion, huchas])
 
   if (cuentas.isLoading || categorias.isLoading)
     return <p style={{ color: 'var(--tx2)' }}>Cargando…</p>
@@ -68,8 +81,11 @@ export default function ImportarMovimientos() {
 
   const visibles = (lectura?.movimientos ?? []).filter((m) => !desde || m.fecha >= desde)
   const elegidos = visibles.filter((m) => destinos[m.linea])
-  const saldoFinal =
-    Number(cuenta.saldo) + elegidos.reduce((total, m) => total + Number(m.importe), 0)
+  // Una línea de hucha mueve dinero dentro de la cuenta: no cambia su saldo.
+  const deHucha = (m: MovimientoLeido) => destinos[m.linea].startsWith('huc:')
+  const sumar = (l: MovimientoLeido[]) => l.reduce((total, m) => total + Number(m.importe), 0)
+  const saldoFinal = Number(cuenta.saldo) + sumar(elegidos.filter((m) => !deHucha(m)))
+  const aHuchas = -sumar(elegidos.filter(deHucha))
   const ocupado = leer.isPending || importar.isPending
 
   async function elegirArchivo(e: ChangeEvent<HTMLInputElement>) {
@@ -103,7 +119,9 @@ export default function ImportarMovimientos() {
             descripcion: m.descripcion || undefined,
             ...(destino.startsWith('cat:')
               ? { categoriaId: idDe(destino) }
-              : { otraCuentaId: idDe(destino) }),
+              : destino.startsWith('huc:')
+                ? { huchaId: idDe(destino) }
+                : { otraCuentaId: idDe(destino) }),
           }
         }),
       )
@@ -176,11 +194,21 @@ export default function ImportarMovimientos() {
             </div>
             <div className={s.resumen}>
               <div>
-                <strong>{elegidos.length}</strong> de {visibles.length} con categoría o transferencia
+                <strong>{elegidos.length}</strong> de {visibles.length} con destino
               </div>
               <div>
                 Saldo: {formatEur(Number(cuenta.saldo))} → <strong>{formatEur(saldoFinal)}</strong>
               </div>
+              {repartida && huchas.length > 0 && (
+                <>
+                  <div>
+                    En huchas: {formatEur(Number(repartida.enHuchas))} → <strong>{formatEur(Number(repartida.enHuchas) + aHuchas)}</strong>
+                  </div>
+                  <div>
+                    Libre: {formatEur(Number(repartida.libre))} → <strong>{formatEur(saldoFinal - Number(repartida.enHuchas) - aHuchas)}</strong>
+                  </div>
+                </>
+              )}
             </div>
             <button
               type="button"
@@ -194,6 +222,7 @@ export default function ImportarMovimientos() {
           <p className={mov.hint} style={{ marginBottom: 12 }}>
             Deja fuera lo anterior al saldo inicial de la cuenta: ya está contado en él. El saldo
             resultante debería coincidir con el de tu banco.
+            {huchas.length > 0 && ' Lo que va o viene de una hucha se asigna a ella y no cambia el saldo. Si el archivo trae también la línea de la propia hucha, deja esa en «No importar».'}
           </p>
 
           {visibles.length === 0 ? (
@@ -205,7 +234,7 @@ export default function ImportarMovimientos() {
                   <th>Fecha</th>
                   <th>Descripción</th>
                   <th>Importe</th>
-                  <th className={s.asignarCol}>Categoría</th>
+                  <th className={s.asignarCol}>Destino</th>
                 </tr>
               </thead>
               <tbody>
@@ -228,14 +257,14 @@ export default function ImportarMovimientos() {
                         {entra ? '+' : '−'}
                         {formatEur(Math.abs(m.importe))}
                       </td>
-                      <td data-label="Categoría">
+                      <td data-label="Destino">
                         <Select
                           className={s.asignar}
                           value={destinos[m.linea] ?? ''}
                           options={entra ? opciones.entra : opciones.sale}
                           onChange={(v) => setDestinos((d) => ({ ...d, [m.linea]: v }))}
                           disabled={importar.isPending}
-                          ariaLabel={`Categoría de ${m.descripcion || m.fecha}`}
+                          ariaLabel={`Destino de ${m.descripcion || m.fecha}`}
                         />
                       </td>
                     </tr>

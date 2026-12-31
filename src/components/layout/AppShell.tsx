@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { financeApi } from '@/lib/finance'
+import { financeApi, huchasApi } from '@/lib/finance'
 import { useLogros } from '@/hooks/useFinance'
 import { notifyOk } from '@/lib/notify'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
@@ -49,6 +49,10 @@ export default function AppShell() {
       title: t('nav.cuentas'),
       subtitle: 'Lo que tienes y lo que debes. Pulsa una cuenta para ver su detalle.',
     },
+    '/huchas': {
+      title: t('nav.huchas'),
+      subtitle: 'Dinero apartado para algo dentro de tus cuentas. Su saldo no cambia.',
+    },
     '/ingresos': {
       title: t('nav.ingresos'),
       subtitle: 'De dónde proviene tu dinero, clasificado por esfuerzo',
@@ -74,8 +78,8 @@ export default function AppShell() {
       subtitle: 'Gestiona tu perfil y la configuración de la cuenta',
     },
   }
-  // Las pestañas de Recurrentes tienen dirección propia, pero comparten encabezado.
-  const meta = pageMeta[pathname.replace(/^(\/recurrentes)\/.*/, '$1')]
+  // Las pestañas tienen dirección propia, pero comparten encabezado.
+  const meta = pageMeta[pathname.replace(/^(\/recurrentes)\/.*|^(\/huchas)\/deudas$/, '$1$2')]
 
   // Evalúa logros al entrar y avisa con un toast de los recién desbloqueados.
   const { data: logros } = useLogros()
@@ -109,6 +113,7 @@ export default function AppShell() {
       { queryKey: ['recurrentes'], queryFn: financeApi.recurrentes },
       { queryKey: ['categorias'], queryFn: financeApi.categorias },
       { queryKey: ['movimientos'], queryFn: financeApi.movimientos },
+      { queryKey: ['huchas'], queryFn: huchasApi.resumen },
       { queryKey: ['patrimonio'], queryFn: financeApi.patrimonio },
       { queryKey: ['rango'], queryFn: financeApi.rango },
       // Resúmenes / KPIs

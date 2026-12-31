@@ -105,6 +105,9 @@ export interface TransaccionResponse {
   // La otra cuenta del traspaso (destino si importe < 0, origen si importe > 0).
   cuentaContrapartidaId: number | null
   cuentaContrapartidaNombre: string | null
+  // Hucha con la que se ha pagado un gasto; null si salió de lo libre.
+  huchaId?: number | null
+  huchaNombre?: string | null
 }
 
 export interface TransaccionDTO {
@@ -118,6 +121,8 @@ export interface TransaccionDTO {
   fecha: string
   // Solo al editar: cuenta a la que se cambia el movimiento.
   cuentaId?: number
+  // Hucha con la que se paga un gasto. Sin él no cambia; 0 = con lo libre.
+  huchaId?: number
 }
 
 /** Campos que se pueden cambiar en uno o varios movimientos a la vez. Lo que falta no se toca. */
@@ -792,4 +797,109 @@ export interface DeudaCambio {
   /** Lo que cambia lo pendiente: negativo en un pago. */
   importe: number
   cuentaNombre: string | null
+}
+
+// ── Huchas ──
+export type EstadoHucha = 'CONSEGUIDA' | 'ADELANTADA' | 'EN_PLAZO' | 'EN_RIESGO' | 'FUERA_DE_PLAZO'
+
+export interface Hucha {
+  id: number
+  cuentaId: number
+  cuentaNombre: string
+  nombre: string
+  imagen: string
+  meta: number | null
+  /** yyyy-mm */
+  fechaMeta: string | null
+  aportacionMes: number | null
+  /** Gastar de ella baja el avance. */
+  bajaAlGastar: boolean
+  /** Es el saldo entero de su cuenta. */
+  todaLaCuenta: boolean
+  archivadaEl: string | null
+  guardado: number
+  gastado: number
+  disponible: number
+  /** Lo que cuenta para la meta. */
+  avance: number
+  falta: number | null
+  haceFaltaMes: number | null
+  estado: EstadoHucha | null
+  mesesDeDiferencia: number | null
+}
+
+/** Cuenta corriente abierta, con lo que tiene sin repartir. */
+export interface CuentaHuchas {
+  id: number
+  nombre: string
+  saldo: number
+  enHuchas: number
+  /** Negativo si hay más en huchas que en la cuenta. */
+  libre: number
+  paraHuchas: boolean
+}
+
+export interface ResumenHuchas {
+  huchas: Hucha[]
+  cuentas: CuentaHuchas[]
+  previstoMes: number
+  apartadoMes: number
+  haceFaltaMes: number
+}
+
+export type OrigenHucha = 'INICIAL' | 'ASIGNADO' | 'IMPORTADO' | 'ARCHIVO'
+
+/** Lleva `movimientoId` si es de la hucha, o `transaccionId` si es un movimiento de la cuenta. */
+export interface ApunteHucha {
+  movimientoId: number | null
+  transaccionId: number | null
+  fecha: string
+  importe: number
+  descripcion: string | null
+  origen: OrigenHucha | null
+  enPresupuesto: boolean
+  otraHucha: string | null
+  categoria: string | null
+}
+
+export interface ActividadHucha {
+  saldoInicial: number
+  apuntes: ApunteHucha[]
+}
+
+export interface MovimientoDeHucha {
+  id: number
+  huchaId: number
+  huchaNombre: string
+  fecha: string
+  importe: number
+  descripcion: string | null
+  origen: OrigenHucha
+  desde: string | null
+}
+
+export interface EditarHuchaDTO {
+  nombre: string
+  imagen: string
+  meta: number | null
+  fechaMeta: string | null
+  aportacionMes: number | null
+  bajaAlGastar: boolean
+}
+
+export interface NuevaHucha extends EditarHuchaDTO {
+  cuentaId: number
+  guardado: number
+  /** Ese dinero no estaba en el saldo de la cuenta: se suma. */
+  faltaEnElSaldo: boolean
+  todaLaCuenta: boolean
+}
+
+/** El lado que va a null es lo libre de la cuenta. */
+export interface AsignarDineroDTO {
+  desdeHuchaId: number | null
+  aHuchaId: number | null
+  importe: number
+  fecha: string
+  enPresupuesto: boolean
 }

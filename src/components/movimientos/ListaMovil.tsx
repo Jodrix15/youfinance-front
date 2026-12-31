@@ -26,7 +26,7 @@ export default function ListaMovil({ filas, dias, porDia, todas, marcando, marca
         const { de, a } = sentido(m)
         const debajo = transferencia
           ? ['Transferencia', `${de} → ${a}`]
-          : [m.categoriaNombre ?? 'Sin categoría', todas ? m.cuentaNombre : null, m.pagoDe ? `↻ ${m.pagoDe.nombre}` : null]
+          : [m.categoriaNombre ?? 'Sin categoría', todas ? m.cuentaNombre : null, m.huchaNombre ? `con ${m.huchaNombre}` : null, m.pagoDe ? `↻ ${m.pagoDe.nombre}` : null]
         return (
           <Fragment key={m.id}>
             {porDia && (i === 0 || filas[i - 1].fechaTransaccion !== m.fechaTransaccion) && (

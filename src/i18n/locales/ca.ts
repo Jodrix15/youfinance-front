@@ -18,6 +18,7 @@ const ca = {
     dashboard: 'Tauler',
     movimientos: 'Moviments',
     cuentas: 'Comptes',
+    huchas: 'Guardioles',
     ingresos: 'Ingressos',
     recurrentes: 'Recurrents',
     suscripciones: 'Subscripcions',

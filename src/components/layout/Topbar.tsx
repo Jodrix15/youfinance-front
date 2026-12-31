@@ -19,6 +19,9 @@ const ICONS = {
   cuentas: (
     <path d="M12.136.326A1.5 1.5 0 0 1 14 1.78V3h.5A1.5 1.5 0 0 1 16 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5v-9a1.5 1.5 0 0 1 1.432-1.499zM5.562 3H13V1.78a.5.5 0 0 0-.621-.484zM1.5 4a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z" />
   ),
+  huchas: (
+    <path d="M7 2.5c-3.3 0-6 2-6 4.7 0 1.5.8 2.8 2 3.6v2.7h2.2v-1.4c.6.1 1.2.2 1.8.2s1.2-.1 1.8-.2v1.4H11v-2.7c.6-.4 1.1-1 1.5-1.6H15V5.800h-1.700c-.3-.6-.7-1.100-1.200-1.500L12.500 2l-2.300 1C9.200 2.700 8.100 2.500 7 2.500M5 4.600h4v1H5zM10.500 6.300a.8.8 0 1 1 0 1.600.8.8 0 0 1 0-1.600" />
+  ),
   ingresos: (
     <>
       <path d="M8 0a.5.5 0 0 1 .5.5v9.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 10.293V.5A.5.5 0 0 1 8 0" transform="rotate(180 8 8)" />
@@ -106,6 +109,7 @@ const NAV = [
   { to: '/', key: 'dashboard', end: true, icon: ICONS.dashboard },
   { to: '/movimientos', key: 'movimientos', icon: ICONS.movimientos },
   { to: '/cuentas', key: 'cuentas', icon: ICONS.cuentas },
+  { to: '/huchas', key: 'huchas', icon: ICONS.huchas },
   { to: '/ingresos', key: 'ingresos', icon: ICONS.ingresos },
   { to: '/recurrentes', key: 'recurrentes', icon: ICONS.recurrentes },
   { to: '/deudas', key: 'deudas', icon: ICONS.deudas },

@@ -17,6 +17,7 @@ vi.mock('react-chartjs-2', () => ({
   Chart: () => <div data-testid="barras" />,
 }))
 vi.mock('@/lib/finance', () => ({
+  huchasApi: { resumen: async () => ({ huchas: [], cuentas: [] }), deCuenta: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: {

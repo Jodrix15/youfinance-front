@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import PagarDeudaModal from '@/components/deudas/PagarDeudaModal'
+import HuchasDeCuenta from '@/components/huchas/HuchasDeCuenta'
 import { nombreActivo } from '@/components/inversiones/common'
 import CambioTexto from '@/components/patrimonio/CambioTexto'
 import CorregirMesesModal from '@/components/patrimonio/CorregirMesesModal'
@@ -22,6 +23,7 @@ import {
   useCambiosDeuda,
   useDeudas,
   useInversiones,
+  useMovimientosDeHuchas,
   useMovimientosPaginados,
   usePatrimonio,
   usePatrimonioEvolucion,
@@ -74,10 +76,11 @@ export default function CuentaFicha() {
       </div>
       <div className="pantalla-scroll">
         <Valor elemento={elemento} color={color} />
+        {elemento.clase === 'CORRIENTE' && elemento.id != null && <HuchasDeCuenta cuentaId={elemento.id} />}
         <div className={s.columnas}>
           <div>
             {elemento.clase === 'INVERSION' && <Posiciones elemento={elemento} />}
-            {elemento.clase === 'DEUDA' ? <Pagos id={elemento.id as number} /> : elemento.id != null && <Movimientos id={elemento.id} />}
+            {elemento.clase === 'DEUDA' ? <Pagos id={elemento.id as number} /> : elemento.id != null && <Movimientos id={elemento.id} conHuchas={elemento.clase === 'CORRIENTE'} />}
           </div>
           <Datos elemento={elemento} />
         </div>
@@ -158,8 +161,14 @@ function Posiciones({ elemento }: { elemento: ElementoPatrimonio }) {
   )
 }
 
-function Movimientos({ id }: { id: number }) {
+function Movimientos({ id, conHuchas }: { id: number; conHuchas: boolean }) {
   const { data, isError, error } = useMovimientosPaginados({ page: 0, size: ULTIMOS, sort: 'fechaTransaccion,desc', cuentaId: [id] })
+  const { data: deHuchas } = useMovimientosDeHuchas(id, conHuchas)
+  // Los de huchas no cambian el saldo: van en gris y no están en Movimientos.
+  const filas = [
+    ...(data?.contenido ?? []).map((m) => ({ fecha: m.fechaTransaccion ?? '', m, h: null })),
+    ...(deHuchas ?? []).map((h) => ({ fecha: h.fecha, m: null, h })),
+  ].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, ULTIMOS)
   return (
     <section className={`card ${s.grupo}`} aria-label="Últimos movimientos">
       <div className={s.bloque}>
@@ -167,8 +176,18 @@ function Movimientos({ id }: { id: number }) {
         <Link to={`/movimientos?cuenta=${id}`}>Ver y editar todos{data && ` (${data.totalElementos})`}</Link>
       </div>
       {isError && <p className={s.vacio}>{apiErrorMessage(error)}</p>}
-      {data?.contenido.length === 0 && <p className={s.vacio}>Todavía no hay movimientos.</p>}
-      {data?.contenido.map((m) => {
+      {data && filas.length === 0 && <p className={s.vacio}>Todavía no hay movimientos.</p>}
+      {data && filas.map(({ m, h }) => {
+        if (!m) {
+          const entraEnHucha = Number(h.importe) > 0
+          const texto = `${entraEnHucha ? 'A' : 'De'} la hucha ${h.huchaNombre}`
+          return (
+            <Link key={`h${h.id}`} to={`/huchas/${h.huchaId}`} className={s.apunte}>
+              <span>{h.descripcion || texto}<small>{[fechaCorta(h.fecha), h.descripcion && texto, h.desde && `desde ${h.desde}`, 'no cambia el saldo'].filter(Boolean).join(' · ')}</small></span>
+              <b className={s.neutro}>{formatEur(Math.abs(Number(h.importe)))}</b>
+            </Link>
+          )
+        }
         const transferencia = m.tipoMovimiento === 'TRANSFERENCIA'
         const entra = Number(m.importe) > 0
         const que = transferencia
@@ -176,7 +195,7 @@ function Movimientos({ id }: { id: number }) {
           : (m.categoriaNombre ?? '')
         return (
           <div key={m.id} className={s.apunte}>
-            <span>{m.descripcion || que}<small>{[m.fechaTransaccion && fechaCorta(m.fechaTransaccion), m.descripcion && que].filter(Boolean).join(' · ')}</small></span>
+            <span>{m.descripcion || que}<small>{[m.fechaTransaccion && fechaCorta(m.fechaTransaccion), m.descripcion && que, m.huchaNombre && `con ${m.huchaNombre}`].filter(Boolean).join(' · ')}</small></span>
             <b className={entra ? s.sube : undefined}>{entra && '+'}{formatEur(Number(m.importe))}</b>
           </div>
         )

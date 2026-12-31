@@ -19,6 +19,8 @@ const Cuentas = lazy(() => import('@/pages/Cuentas'))
 const CuentaFicha = lazy(() => import('@/pages/CuentaFicha'))
 const Movimientos = lazy(() => import('@/pages/Movimientos'))
 const ImportarMovimientos = lazy(() => import('@/pages/ImportarMovimientos'))
+const Huchas = lazy(() => import('@/pages/Huchas'))
+const HuchaFicha = lazy(() => import('@/pages/HuchaFicha'))
 const Ingresos = lazy(() => import('@/pages/Ingresos'))
 const Presupuestos = lazy(() => import('@/pages/Presupuestos'))
 const Categoria = lazy(() => import('@/pages/Categoria'))
@@ -88,6 +90,9 @@ export default function App() {
         <Route path="/cuentas" element={<Cuentas />} />
         <Route path="/cuentas/:id" element={<CuentaFicha />} />
         <Route path="/cuentas/:id/importar" element={<ImportarMovimientos />} />
+        <Route path="/huchas" element={<Huchas />} />
+        <Route path="/huchas/deudas" element={<Huchas />} />
+        <Route path="/huchas/:id" element={<HuchaFicha />} />
         <Route path="/ingresos" element={<Ingresos />} />
         <Route path="/recurrentes/:vista?" element={<Recurrentes />} />
         <Route path="/suscripciones" element={<Navigate to="/recurrentes/suscripciones" replace />} />
