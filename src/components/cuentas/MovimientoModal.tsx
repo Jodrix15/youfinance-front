@@ -15,7 +15,9 @@ import CategoriaSelect from '@/components/ui/CategoriaSelect'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { hoyISO } from '@/lib/fecha'
 import { FAMILIA_OPTIONS } from '@/lib/familias'
+import { guardarUltimaCuenta, leerUltimaCuenta } from '@/lib/ultimaCuenta'
 import type { Movimiento, OrigenIngreso, TipoMovimiento } from '@/types/api'
+import EnlaceRecurrente from './EnlaceRecurrente'
 import { TIPO_LABEL, TIPOS } from './tiposMovimiento'
 import PartirModal from './PartirModal'
 import { useBorrarConAviso } from './useBorrarConAviso'
@@ -25,27 +27,6 @@ const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
 
 /** Id del formulario del modal: permite que el botón de guardar viva en el footer. */
 const FORM_ID = 'form-movimiento'
-
-// Última cuenta corriente en la que se apuntó algo: es la que se propone al
-// añadir desde fuera de una cuenta. No lleva el usuario en la clave porque una
-// cuenta que no sea suya no aparece en su lista y se ignora.
-const ULTIMA_CUENTA = 'yf-ultima-cuenta'
-
-function leerUltimaCuenta(): number | null {
-  try {
-    return Number(localStorage.getItem(ULTIMA_CUENTA)) || null
-  } catch {
-    return null
-  }
-}
-
-function guardarUltimaCuenta(id: number) {
-  try {
-    localStorage.setItem(ULTIMA_CUENTA, String(id))
-  } catch {
-    // Sin persistencia (modo privado); se propondrá la primera cuenta.
-  }
-}
 
 interface Props {
   /** Cuenta del movimiento al editar; al añadir, la que sale elegida. */
@@ -87,8 +68,6 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
     cuentaDestino:
       movimiento?.cuentaContrapartidaId != null ? String(movimiento.cuentaContrapartidaId) : '',
   })
-  // Hay cambios sin guardar: partir ahora los perdería.
-  const [tocado, setTocado] = useState(false)
   const [partiendo, setPartiendo] = useState(false)
   const sePuedePartir =
     movimiento?.tipoMovimiento === 'GASTO' || movimiento?.tipoMovimiento === 'INGRESO'
@@ -99,6 +78,8 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
     movimiento?.tipoMovimiento === 'TRANSFERENCIA' && Number(movimiento.importe) > 0
 
   const [err, setErr] = useState<{ field: string; msg: string } | null>(null)
+  // Hay cambios sin guardar: al partir o enlazar se recarga el movimiento y se perderían.
+  const [tocado, setTocado] = useState(false)
   const fieldErr = (f: string) =>
     err?.field === f ? <div className={s.fieldError}>{err.msg}</div> : null
 
@@ -323,6 +304,7 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
           </Link>
         </p>
       ) : (
+        <>
         <form id={FORM_ID} onSubmit={submit} noValidate>
           <div className={s.row}>
             <div className={s.field}>
@@ -442,6 +424,8 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
             </p>
           )}
         </form>
+        {movimiento?.tipoMovimiento === 'GASTO' && <EnlaceRecurrente movimiento={movimiento} bloqueado={tocado} />}
+        </>
       )}
     </Contenedor>
     {partir}

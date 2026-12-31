@@ -134,6 +134,15 @@ export interface CambiosMovimiento {
 
 export interface Movimiento extends TransaccionResponse {
   cuentaNombre: string
+  // El recurrente que paga; ausente con un back anterior.
+  pagoDe?: PagoDe | null
+}
+
+/** Recurrente y mes ('2026-11') que paga un movimiento. */
+export interface PagoDe {
+  recurrenteId: number
+  nombre: string
+  mes: string
 }
 
 // Respuesta paginada del histórico global (incluye resumen del filtro completo)
@@ -327,6 +336,46 @@ export interface GastoRecurrenteResponse {
   historial: RecurrentePrecioResponse[]
   /** Todos los tramos de alta/baja, del más antiguo al más reciente. */
   periodos: RecurrentePeriodoResponse[]
+  /** Meses enlazados con su movimiento, del más antiguo al más reciente. Ausente con un back anterior. */
+  pagos?: RecurrentePagoResponse[]
+}
+
+/** Un mes pagado. El importe y la fecha son los del movimiento. */
+export interface RecurrentePagoResponse {
+  /** 'YYYY-MM' */
+  mes: string
+  transaccionId: number
+  fecha: string
+  importe: number
+  cuentaId: number
+  cuentaNombre: string
+  descripcion: string | null
+  /** Más de uno si el movimiento se partió: `importe` es la suma. */
+  movimientos: number
+}
+
+export interface ApuntarPagoDTO {
+  mes: string
+  cuentaId: number
+  importe: number
+  fecha: string
+  descripcion?: string
+}
+
+/** Gasto sin enlazar que podría ser el pago. `sugerido`: se parece bastante, pero decide el usuario. */
+export interface CandidatoPago {
+  transaccionId: number
+  fecha: string
+  importe: number
+  descripcion: string | null
+  categoriaNombre: string | null
+  cuentaNombre: string
+  sugerido: boolean
+}
+
+export interface SugerenciaPago {
+  recurrenteId: number
+  movimiento: CandidatoPago
 }
 
 /** El alta siempre nace activa; la baja se hace luego con ActualizarGasto. */

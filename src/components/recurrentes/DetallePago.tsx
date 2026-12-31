@@ -8,9 +8,10 @@ import { useConfirm } from '@/components/ui/ConfirmProvider'
 import { chartTheme } from '@/lib/chartSetup'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
-import { fechaCorta, historialOrdenado } from '@/lib/recurrentes'
+import { evolucion, fechaCorta, mayuscula, mesLargo, ultimosCobros } from '@/lib/recurrentes'
 import type { GastoRecurrenteResponse } from '@/types/api'
 import type { AbrirVentana } from './comun'
+import { EstadoPago, ImporteCobro } from './PagosMes'
 import s from './Recurrentes.module.css'
 
 type Props = { rec: GastoRecurrenteResponse; abrir: AbrirVentana; onClose: () => void }
@@ -20,22 +21,24 @@ export default function DetallePago({ rec, abrir, onClose }: Props) {
   const { theme } = useTheme()
   const confirm = useConfirm()
   const eliminar = useEliminarRecurrente()
-  const [tab, setTab] = useState<'precio' | 'periodos'>('precio')
+  const [tab, setTab] = useState<'pagos' | 'precio' | 'periodos'>('pagos')
   const t = chartTheme()
   const variable = rec.tipoImporte === 'VARIABLE'
-  const hist = historialOrdenado(rec)
+  const hist = evolucion(rec)
   // Del más reciente al más antiguo: lo último es lo que suele interesar.
   const filas = hist
-    .map((h, i) => ({ ...h, diff: i ? Number(h.importe) - Number(hist[i - 1].importe) : null }))
+    .map((h, i) => ({ ...h, diff: i ? h.importe - hist[i - 1].importe : null }))
     .reverse()
   const periodos = [...rec.periodos].reverse()
+  const cobros = ultimosCobros(rec, 12)
 
   async function borrar() {
     const ok = await confirm({
       title: `Eliminar ${rec.nombre}`,
       message: (
         <>
-          Se borra también su historial y no se puede deshacer. Si solo has dejado de pagarlo,
+          Se borra también su historial y no se puede deshacer. Los movimientos con los que lo has pagado se
+          quedan. Si solo has dejado de pagarlo,
           desactívalo con el interruptor de la lista.
         </>
       ),
@@ -90,11 +93,11 @@ export default function DetallePago({ rec, abrir, onClose }: Props) {
           <Line
             key={`${theme}-${rec.id}`}
             data={{
-              labels: hist.map((h) => fechaCorta(h.fechaVariacionImporte)),
+              labels: hist.map((h) => fechaCorta(h.fecha)),
               datasets: [
                 {
                   label: 'Precio',
-                  data: hist.map((h) => Number(h.importe || 0)),
+                  data: hist.map((h) => h.importe),
                   borderColor: '#2f81f7',
                   backgroundColor: 'rgba(47, 129, 247, 0.15)',
                   fill: true,
@@ -126,12 +129,36 @@ export default function DetallePago({ rec, abrir, onClose }: Props) {
         value={tab}
         onChange={setTab}
         options={[
+          { value: 'pagos', label: 'Pagos' },
           { value: 'precio', label: 'Historial de precios' },
           { value: 'periodos', label: 'Altas y bajas' },
         ]}
       />
 
-      {tab === 'precio' ? (
+      {tab === 'pagos' ? (
+        cobros.length === 0 ? (
+          <p className={s.hint}>Todavía no ha llegado el primer pago.</p>
+        ) : (
+          <>
+            <ul className={s.listaPagos}>
+              {cobros.map((c) => {
+                const anio = Number(c.fecha.slice(0, 4))
+                const mes = Number(c.fecha.slice(5, 7)) - 1
+                return (
+                  <li key={c.fecha}>
+                    <span>{mayuscula(mesLargo(c.fecha.slice(0, 7)))}</span>
+                    <ImporteCobro cobro={c} />
+                    <EstadoPago cobro={c} onClick={() => abrir({ tipo: 'pago', id: rec.id, anio, mes })} />
+                  </li>
+                )
+              })}
+            </ul>
+            <p className={s.hint}>
+              «Sin enlazar» no quiere decir que no se pagara: no consta con qué movimiento.
+            </p>
+          </>
+        )
+      ) : tab === 'precio' ? (
         filas.length === 0 ? (
           <p className={s.hint}>Todavía no hay precios guardados.</p>
         ) : (
@@ -145,8 +172,8 @@ export default function DetallePago({ rec, abrir, onClose }: Props) {
             </thead>
             <tbody>
               {filas.map((h) => (
-                <tr key={h.id}>
-                  <td>{fechaCorta(h.fechaVariacionImporte)}</td>
+                <tr key={h.fecha + h.importe}>
+                  <td>{fechaCorta(h.fecha)}</td>
                   <td>{formatEur(h.importe, true)}</td>
                   <td style={h.diff ? { color: h.diff > 0 ? 'var(--down)' : 'var(--up)' } : undefined}>
                     {h.diff === null ? 'Inicial' : `${h.diff > 0 ? '+' : ''}${formatEur(h.diff, true)}`}

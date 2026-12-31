@@ -10,16 +10,18 @@ import {
   cobroEnMes,
   cobrosDelMes,
   fechaCorta,
-  historialOrdenado,
+  evolucion,
+  pagados,
   sumaCobros,
 } from '@/lib/recurrentes'
 import type { GastoRecurrenteResponse, TipoPago } from '@/types/api'
 import type { AbrirVentana } from './comun'
+import { EstadoPago } from './PagosMes'
 import s from './Recurrentes.module.css'
 
 /** Línea mínima con la evolución del precio. */
 function Tendencia({ rec }: { rec: GastoRecurrenteResponse }) {
-  const v = historialOrdenado(rec).map((h) => Number(h.importe || 0))
+  const v = evolucion(rec).map((h) => h.importe)
   if (v.length < 2) return <span className={s.sinCambios}>Sin cambios</span>
   const min = Math.min(...v)
   const rango = Math.max(...v) - min || 1
@@ -136,6 +138,13 @@ export default function ListaPagos({ recs, tipoPago, abrir }: Props) {
           {formatEur(r.importeActual, true)}
           {cobro && cobro.importe === null && <small className={s.pendiente}>Falta este mes</small>}
         </span>
+        <span className={s.filaEstado}>
+          {cobro ? (
+            <EstadoPago cobro={cobro} onClick={() => abrir({ tipo: 'pago', id: r.id, anio, mes: mesActual })} />
+          ) : (
+            r.active && <small>No toca</small>
+          )}
+        </span>
         <span className={s.filaActivo}>
           <Toggle
             checked={r.active}
@@ -162,6 +171,7 @@ export default function ListaPagos({ recs, tipoPago, abrir }: Props) {
           <span>Próximo pago</span>
           <span className={s.filaTendencia}>Precio</span>
           <span className={s.filaImporte}>Importe</span>
+          <span className={s.filaEstado}>Este mes</span>
           <span className={s.filaActivo}>Activo</span>
         </div>
         <ul>{filas.map(fila)}</ul>
@@ -175,7 +185,13 @@ export default function ListaPagos({ recs, tipoPago, abrir }: Props) {
         <StatCard
           label="Este mes"
           value={formatEur(sumaCobros(esteMes), true)}
-          hint={porApuntar > 0 && `Sin contar ${porApuntar} por apuntar`}
+          hint={
+            <>
+              {esteMes.length > 0 &&
+                `Pagado ${formatEur(sumaCobros(pagados(esteMes)), true)}, ${pagados(esteMes).length} de ${esteMes.length}`}
+              {porApuntar > 0 && `. Sin contar ${porApuntar} por apuntar`}
+            </>
+          }
         />
         <StatCard label={`Todo ${anio}`} value={formatEur(totalAnio, true)} />
         <StatCard

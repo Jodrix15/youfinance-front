@@ -178,6 +178,7 @@ function GastoPrevio({
   anio,
   mes,
   fraccion,
+  sinFijos,
   onUsar,
 }: {
   movs: Movimiento[]
@@ -186,12 +187,14 @@ function GastoPrevio({
   mes: number
   /** Parte del mes que se presupuesta: 1, o la de la semana. */
   fraccion: number
+  /** Los gastos fijos se restan aparte: sus pagos no cuentan aquí. */
+  sinFijos: boolean
   onUsar: (importe: number) => void
 }) {
   const hoy = mesDe(new Date())
   const pedido = { anio, mes }
   const ultimo = sumarMeses(claveMes(pedido) < claveMes(hoy) ? pedido : hoy, -1)
-  const propios = movs.filter((m) => m.tipoMovimiento === 'GASTO' && m.categoriaId === categoriaId)
+  const propios = movs.filter((m) => m.tipoMovimiento === 'GASTO' && m.categoriaId === categoriaId && !(sinFijos && m.pagoDe))
   const meses = totalesPorMes(propios, ultimo, MESES_MEDIA)
   const media = mediaMensual(meses, primerMes(movs))
   if (media === null) return null
@@ -233,7 +236,7 @@ const nuevaFila = (tipo: 'categoria' | 'libre', nombre = '', importe = ''): Part
 // ── Tarjeta de un presupuesto guardado ──
 function BudgetCard({
   p,
-  movimientos,
+  movimientos: todos,
   onEdit,
   onDelete,
 }: {
@@ -243,6 +246,18 @@ function BudgetCard({
   onDelete: (p: PresupuestoResponse) => void
 }) {
   const [vista, setVista] = useState<'partidas' | 'semanas'>('partidas')
+  // Los gastos fijos ya se han restado del disponible, cada uno en el mes que paga:
+  // su movimiento no se vuelve a contar.
+  const yaDescontado = (m: Movimiento) => p.descontarGastosFijos && !!m.pagoDe
+  const movimientos = todos.filter((m) => !yaDescontado(m))
+  const catsPartidas = new Set(p.partidas.map((pa) => pa.categoriaId))
+  const hayDescontados = todos.some(
+    (m) =>
+      yaDescontado(m) &&
+      catsPartidas.has(m.categoriaId) &&
+      m.fechaTransaccion.startsWith(`${p.anio}-${pad(p.mes)}`) &&
+      (p.semana == null || enSemana(m.fechaTransaccion, p.semana, p.anio, p.mes)),
+  )
   const disponible = disponibleDe(p, useGastoFijo(p.anio, p.mes))
   const sinAsignar = disponible - p.totalPresupuestado
   const semanas = semanasEnMes(p.anio, p.mes)
@@ -377,6 +392,9 @@ function BudgetCard({
             })}
           </tbody>
         </table>
+      )}
+      {hayDescontados && (
+        <p className={s.cardMeta}>Los pagos de recurrentes no suman en lo gastado: ya se han restado del disponible.</p>
       )}
     </div>
   )
@@ -781,6 +799,7 @@ export default function Presupuestos() {
                     categoriaId={Number(p.categoriaId)}
                     anio={anioN}
                     mes={mesN}
+                    sinFijos={descontar}
                     fraccion={periodo === 'SEMANAL' ? fraccionSemana(Number(semana), anioN, mesN) : 1}
                     onUsar={(importe) => updatePartida(p.key, { importe: String(importe) })}
                   />

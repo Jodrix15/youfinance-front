@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GastoRecurrenteResponse } from '@/types/api'
-import { cobroEnMes, cobrosDelMes, precioInicial, sumaCobros } from './recurrentes'
+import { cobroEnMes, cobrosDelMes, evolucion, precioInicial, sumaCobros, ultimosCobros } from './recurrentes'
 
 type Datos = Partial<Omit<GastoRecurrenteResponse, 'historial' | 'periodos'>> & {
   precios?: [string, number][]
@@ -73,4 +73,34 @@ it('cobrosDelMes ordena por día, filtra por tipo y no suma los pendientes', () 
 
 it('precioInicial es el primero del historial, aunque llegue desordenado', () => {
   expect(precioInicial(pago({ precios: [['2026-05-01', 12], ['2026-01-10', 10]] }))).toBe(10)
+})
+
+describe('pagos enlazados', () => {
+  afterEach(() => void vi.useRealTimers())
+  const enlace = (mes: string, importe: number) =>
+    ({ mes, transaccionId: 1, fecha: `${mes}-28`, importe, cuentaId: 1, cuentaNombre: 'A', descripcion: null, movimientos: 1 })
+
+  it('distingue pagado, pendiente y sin enlazar', () => {
+    vi.useFakeTimers({ now: new Date(2026, 2, 10, 12) })
+    const r = pago({ precios: [['2026-01-10', 10]], pagos: [enlace('2026-01', 12)] })
+    expect(cobroEnMes(r, 2026, 0)).toMatchObject({ estado: 'PAGADO', importe: 12, dia: 10 })
+    expect(cobroEnMes(r, 2026, 1)).toMatchObject({ estado: 'SIN_ENLAZAR', importe: 10 })
+    // El mismo día del cobro todavía está pendiente.
+    expect(cobroEnMes(r, 2026, 2)?.estado).toBe('PENDIENTE')
+    expect(ultimosCobros(r, 12).map((c) => c.fecha.slice(0, 7))).toEqual(['2026-03', '2026-02', '2026-01'])
+    expect(ultimosCobros(r, 2)).toHaveLength(2)
+  })
+
+  it('un mes pagado sigue contando aunque luego se cambie el alta', () => {
+    const r = pago({ precios: [['2026-05-10', 10]], tramos: [['2026-05-10', null]], pagos: [enlace('2026-02', 9)] })
+    expect(cobroEnMes(r, 2026, 1)).toMatchObject({ estado: 'PAGADO', importe: 9 })
+    expect(cobroEnMes(r, 2026, 2)).toBeNull()
+  })
+
+  it('en un variable lo pagado manda sobre lo apuntado', () => {
+    const r = pago({ tipoImporte: 'VARIABLE', precios: [['2026-01-10', 50], ['2026-02-10', 55]], pagos: [enlace('2026-02', 58), enlace('2026-03', 61)] })
+    expect(importes(r).slice(0, 4)).toEqual([50, 58, 61, null])
+    expect(evolucion(r).map((e) => e.importe)).toEqual([50, 58, 61])
+    expect(precioInicial(r)).toBe(50)
+  })
 })

@@ -19,6 +19,9 @@ vi.mock('@/lib/finance', () => ({
     crearCategoria: vi.fn(),
     editarMovimientos: vi.fn(),
     borrarMovimientos: vi.fn(),
+    recurrentes: vi.fn(),
+    enlazarPagoRecurrente: vi.fn(),
+    desenlazarPagoRecurrente: vi.fn(),
   },
 }))
 const api = vi.mocked(financeApi)
@@ -65,6 +68,9 @@ beforeEach(() => {
   api.crearCategoria.mockResolvedValue({ id: 20 } as never)
   api.editarMovimientos.mockResolvedValue(undefined)
   api.borrarMovimientos.mockResolvedValue(undefined)
+  api.recurrentes.mockResolvedValue([])
+  api.enlazarPagoRecurrente.mockResolvedValue({} as never)
+  api.desenlazarPagoRecurrente.mockResolvedValue(undefined)
   lista([compra, cafe, nomina, traspaso, aportacion])
 })
 
@@ -403,4 +409,40 @@ it('desde el buscador general busca en todas las fechas', async () => {
     ),
   )
   expect(await screen.findByRole('searchbox')).toHaveValue('merca')
+})
+
+describe('pagos de recurrentes', () => {
+  const luz = {
+    id: 31, nombre: 'Luz', tipoPago: 'RECURRENTE', frecuencia: 'MENSUAL', tipoImporte: 'FIJO', active: true,
+    fechaPrimerPago: '2026-05-10', importeActual: 12, historial: [{ id: 1, importe: 12, fechaVariacionImporte: '2026-05-10' }],
+    periodos: [{ id: 1, fechaInicio: '2026-05-10', fechaFin: null, fechaUltimoPago: null }], pagos: [],
+  }
+
+  it('desde el detalle de un gasto se enlaza con el mes que paga', async () => {
+    api.recurrentes.mockResolvedValue([luz] as never)
+    const user = await abrir()
+    await user.click(boton('Ver el detalle de Mercado'))
+    await user.click(await screen.findByLabelText('Recurrente que paga'))
+    // El mes anterior no sale: aún no se había dado de alta.
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Luz, mayo 2026', 'Luz, junio 2026'])
+    await user.click(screen.getByRole('option', { name: 'Luz, mayo 2026' }))
+    await user.click(boton('Enlazar'))
+    await waitFor(() => expect(api.enlazarPagoRecurrente).toHaveBeenCalledWith(31, '2026-05', 7))
+  })
+
+  it('marca los que pagan un recurrente y deja quitar el enlace', async () => {
+    lista([{ ...compra, pagoDe: { recurrenteId: 31, nombre: 'Luz', mes: '2026-04' } }, nomina])
+    const user = await abrir()
+    expect(within(fila('Mercado')).getByRole('img', { name: 'Pago de Luz, abril 2026' })).toBeInTheDocument()
+    await user.click(boton('Ver el detalle de Mercado'))
+    await user.click(boton('Quitar'))
+    await waitFor(() => expect(api.desenlazarPagoRecurrente).toHaveBeenCalledWith(31, '2026-04', 7))
+  })
+
+  it('un ingreso no paga recurrentes', async () => {
+    api.recurrentes.mockResolvedValue([luz] as never)
+    const user = await abrir()
+    await user.click(boton('Ver el detalle de Paga'))
+    expect(screen.queryByText('Recurrente que paga')).toBeNull()
+  })
 })

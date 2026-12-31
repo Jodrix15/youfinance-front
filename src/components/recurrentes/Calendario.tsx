@@ -6,8 +6,10 @@ import {
   MESES_LARGOS,
   claveMes,
   cobrosDelMes,
+  ESTADO_LABEL,
   esAnual,
   mayuscula,
+  pagados,
   sumaCobros,
 } from '@/lib/recurrentes'
 import type { GastoRecurrenteResponse, TipoPago } from '@/types/api'
@@ -79,7 +81,7 @@ export default function Calendario({ recs, abrir }: Props) {
   const leyenda = (
     <p className={s.leyenda}>
       <span className={s.puntoAnual} /> Anuales <span className={s.puntoMensual} /> Mensuales
-      <span>Indica cuándo toca pagar, no si está pagado.</span>
+      <span>✓ Pagado, con su movimiento. «Sin enlazar» no es un impago: no consta qué movimiento lo pagó.</span>
     </p>
   )
 
@@ -92,7 +94,10 @@ export default function Calendario({ recs, abrir }: Props) {
       <>
         {barra}
         <p className={s.resumen}>
-          Total del mes <b>{formatEur(sumaCobros(cobros), true)}</b>
+          <span>Total del mes <b>{formatEur(sumaCobros(cobros), true)}</b></span>
+          {cobros.length > 0 && (
+            <span>Pagado <b>{formatEur(sumaCobros(pagados(cobros)), true)}</b>, {pagados(cobros).length} de {cobros.length}</span>
+          )}
         </p>
         <div className={`pantalla-scroll ${s.zona}`}>
         <div className={s.calMes}>
@@ -115,10 +120,10 @@ export default function Calendario({ recs, abrir }: Props) {
                       key={c.rec.id}
                       type="button"
                       className={`${s.evento} ${esAnual(c) ? s.eventoAnual : ''}`}
-                      aria-label={`${c.rec.nombre}, ${c.importe === null ? 'por apuntar' : formatEur(c.importe)}`}
-                      onClick={() => abrir({ tipo: 'detalle', id: c.rec.id })}
+                      aria-label={`${c.rec.nombre}, ${c.importe === null ? 'por apuntar' : formatEur(c.importe)}, ${ESTADO_LABEL[c.estado].toLowerCase()}`}
+                      onClick={() => abrir({ tipo: 'pago', id: c.rec.id, anio: sel.anio, mes: sel.mes })}
                     >
-                      <span>{c.rec.nombre}</span>
+                      <span>{c.pago && '✓ '}{c.rec.nombre}</span>
                       <b>{c.importe === null ? '?' : formatEur(c.importe, false)}</b>
                     </button>
                   ))}
@@ -129,7 +134,7 @@ export default function Calendario({ recs, abrir }: Props) {
         {/* En móvil los días solo llevan puntos: el detalle va en esta lista. */}
         <ul className={`card ${s.agenda}`}>
           {cobros.map((c) => (
-            <FilaCobro key={c.rec.id} cobro={c} abrir={abrir} />
+            <FilaCobro key={c.rec.id} cobro={c} anio={sel.anio} mes={sel.mes} abrir={abrir} />
           ))}
           {cobros.length === 0 && <li>No hay pagos este mes.</li>}
         </ul>
@@ -195,11 +200,14 @@ export default function Calendario({ recs, abrir }: Props) {
                   key={c.rec.id}
                   type="button"
                   className={s.anual}
-                  title={c.rec.nombre}
-                  onClick={() => abrir({ tipo: 'detalle', id: c.rec.id })}
+                  title={`${c.rec.nombre}: ${ESTADO_LABEL[c.estado].toLowerCase()}`}
+                  onClick={() => abrir({ tipo: 'pago', id: c.rec.id, anio: sel.anio, mes: m.mes })}
                 >
                   <i>{c.dia}</i>
-                  <span>{c.rec.nombre}</span>
+                  <span>
+                    {c.pago && <span role="img" aria-label="Pagado">✓ </span>}
+                    {c.rec.nombre}
+                  </span>
                   <ImporteCobro cobro={c} />
                 </button>
               ))}
@@ -212,6 +220,10 @@ export default function Calendario({ recs, abrir }: Props) {
                   </span>
                   <span>{formatEur(m.total - m.totalAnual, true)}</span>
                 </p>
+              )}
+              {/* Antes de enlazar nada no se dice «0 pagados»: parecería que se debe todo. */}
+              {pagados(m.cobros).length > 0 && (
+                <p className={s.mesPagados}>✓ {pagados(m.cobros).length} de {m.cobros.length} pagados</p>
               )}
             </section>
           )

@@ -10,6 +10,7 @@ import FormularioPago from '@/components/recurrentes/FormularioPago'
 import ImporteMesModal from '@/components/recurrentes/ImporteMesModal'
 import ListaPagos from '@/components/recurrentes/ListaPagos'
 import NuevoPrecioModal from '@/components/recurrentes/NuevoPrecioModal'
+import PagoModal from '@/components/recurrentes/PagoModal'
 import PagosMes from '@/components/recurrentes/PagosMes'
 import type { Ventana } from '@/components/recurrentes/comun'
 import s from '@/components/recurrentes/Recurrentes.module.css'
@@ -63,6 +64,9 @@ export default function Recurrentes() {
         />
       )}
       {rec && actual.tipo === 'detalle' && <DetallePago rec={rec} abrir={abrir} onClose={cerrar} />}
+      {rec && actual.tipo === 'pago' && (
+        <PagoModal rec={rec} anio={actual.anio} mes={actual.mes} onClose={cerrar} />
+      )}
       {rec && actual.tipo === 'editar' && <FormularioPago rec={rec} tipoPago={rec.tipoPago} onClose={cerrar} />}
       {rec && actual.tipo === 'precio' && <NuevoPrecioModal rec={rec} onClose={cerrar} />}
       {rec && actual.tipo === 'importe' && <ImporteMesModal rec={rec} onClose={cerrar} />}

@@ -3,7 +3,10 @@ import type {
   ActualizarGasto,
   ActualizarInversionDTO,
   CambiosElemento,
+  ApuntarPagoDTO,
   CambiosMovimiento,
+  CandidatoPago,
+  SugerenciaPago,
   CategoriaResponse,
   CrearCategoria,
   CrearGasto,
@@ -209,6 +212,20 @@ export const financeApi = {
     api
       .patch<RecurrentePrecioResponse>(`/api/recurrente/${id}/precio`, body)
       .then((r) => r.data),
+  // Pagos de un recurrente; el mes va como '2026-11'.
+  apuntarPagoRecurrente: (id: number, body: ApuntarPagoDTO) =>
+    api.post<GastoRecurrenteResponse>(`/api/recurrente/${id}/pagos`, body).then((r) => r.data),
+  enlazarPagoRecurrente: (id: number, mes: string, transaccionId: number) =>
+    api
+      .put<GastoRecurrenteResponse>(`/api/recurrente/${id}/pagos/${mes}`, { transaccionId })
+      .then((r) => r.data),
+  /** Con `transaccionId`, solo ese movimiento (un pago partido tiene varios). */
+  desenlazarPagoRecurrente: (id: number, mes: string, transaccionId?: number) =>
+    api.delete<void>(`/api/recurrente/${id}/pagos/${mes}`, { params: { transaccionId } }).then((r) => r.data),
+  candidatosPagoRecurrente: (id: number, mes: string) =>
+    api.get<CandidatoPago[]>(`/api/recurrente/${id}/pagos/${mes}/candidatos`).then((r) => r.data),
+  sugerenciasPagos: (mes: string) =>
+    api.get<SugerenciaPago[]>('/api/recurrente/sugerencias', { params: { mes } }).then((r) => r.data),
   removeRecurrente: (id: number) =>
     api.delete<void>(`/api/recurrente/${id}`).then((r) => r.data),
   categorias: () => api.get<CategoriaResponse[]>('/api/categoria').then((r) => r.data),

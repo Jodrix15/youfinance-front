@@ -11,6 +11,7 @@ import type {
   ActualizarGasto,
   ActualizarInversionDTO,
   CambiosElemento,
+  ApuntarPagoDTO,
   CambiosMovimiento,
   CategoriaResponse,
   CrearCategoria,
@@ -77,6 +78,8 @@ export function invalidarPatrimonio(qc: QC) {
 /** Lo que cambia al añadir, editar o borrar movimientos de una cuenta. */
 export function invalidarMovimientos(qc: QC) {
   invalidarEfectivo(qc)
+  // Un movimiento puede ser el pago de un recurrente.
+  qc.invalidateQueries({ queryKey: ['recurrentes'] })
   qc.invalidateQueries({ queryKey: ['inversionResumen'] })
   qc.invalidateQueries({ queryKey: ['ingresos'] })
   invalidarPatrimonio(qc)
@@ -773,10 +776,51 @@ export function useEliminarRecurrente() {
     onError: (_err, _id, ctx) => {
       if (ctx?.prev) qc.setQueryData(['recurrentes'], ctx.prev)
     },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: ['recurrentes'] })
-      invalidarPatrimonio(qc)
-    },
+    // Sus movimientos siguen, pero ya no son el pago de nada.
+    onSettled: () => invalidarMovimientos(qc),
+  })
+}
+
+// ── Pagos de recurrentes: el movimiento que paga cada mes ('2026-11') ──
+
+export function useSugerenciasPagos(mes: string) {
+  return useQuery({
+    queryKey: ['recurrentes', 'sugerencias', mes],
+    queryFn: () => financeApi.sugerenciasPagos(mes),
+  })
+}
+
+export function useCandidatosPago(id: number, mes: string, activo: boolean) {
+  return useQuery({
+    queryKey: ['recurrentes', 'candidatos', id, mes],
+    queryFn: () => financeApi.candidatosPagoRecurrente(id, mes),
+    enabled: activo,
+  })
+}
+
+export function useApuntarPago() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number } & ApuntarPagoDTO) => financeApi.apuntarPagoRecurrente(id, body),
+    onSettled: () => invalidarMovimientos(qc),
+  })
+}
+
+export function useEnlazarPago() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, mes, transaccionId }: { id: number; mes: string; transaccionId: number }) =>
+      financeApi.enlazarPagoRecurrente(id, mes, transaccionId),
+    onSettled: () => invalidarMovimientos(qc),
+  })
+}
+
+export function useDesenlazarPago() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, mes, transaccionId }: { id: number; mes: string; transaccionId?: number }) =>
+      financeApi.desenlazarPagoRecurrente(id, mes, transaccionId),
+    onSettled: () => invalidarMovimientos(qc),
   })
 }
 

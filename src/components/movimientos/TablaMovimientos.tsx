@@ -19,6 +19,7 @@ import {
   esDeInversion,
   esTransferencia,
   fechaCorta,
+  textoPagoDe,
   type Orden,
 } from './comun'
 import s from './Movimientos.module.css'
@@ -152,6 +153,11 @@ function Fila({ m, ...p }: { m: Movimiento } & Props) {
           onGuardar={(descripcion) => p.editar(m, { descripcion }, { descripcion })}
         >
           {m.descripcion ? <span className={s.corta}>{m.descripcion}</span> : <span className={s.vacio}>Añadir</span>}
+          {m.pagoDe && (
+            <span className={s.pagoDe} role="img" title={textoPagoDe(m.pagoDe)} aria-label={textoPagoDe(m.pagoDe)}>
+              ↻
+            </span>
+          )}
         </CeldaTexto>
       </td>
       <td>

@@ -58,3 +58,28 @@ it('si no se conocen los gastos fijos no inventa el disponible', async () => {
   const formulario = within(await screen.findByRole('dialog'))
   expect(texto(formulario.getByText(/Disponible:/))).toBe('Disponible: —')
 })
+
+it('un gasto fijo ya descontado no se vuelve a sumar con su movimiento', async () => {
+  const conPartida = (descontar: boolean) => ({
+    ...presupuesto(4, 'Casa', 3, descontar),
+    totalPresupuestado: 100,
+    partidas: [{ id: 1, categoriaId: 1, categoriaNombre: 'Vivienda', nombre: null, importe: 100 }],
+  })
+  const gasto = (id: number, importe: number, pagoDe: unknown = null) => ({
+    id, importe, pagoDe, tipoMovimiento: 'GASTO', categoriaId: 1, categoriaNombre: 'Vivienda', fechaTransaccion: '2026-03-04',
+  })
+  api.movimientos.mockResolvedValue([gasto(1, -40), gasto(2, -600, { recurrenteId: 5, nombre: 'Alquiler', mes: '2026-03' })] as never)
+
+  api.presupuestos.mockResolvedValue([conPartida(true)] as never)
+  const { unmount } = renderApp(<Presupuestos />)
+  await waitFor(async () => expect(texto(await tarjeta('Casa'))).toContain('40,00 €'))
+  expect(texto(await tarjeta('Casa'))).not.toContain('640,00 €')
+  expect(screen.getByText(/ya se han restado del disponible/)).toBeInTheDocument()
+  unmount()
+
+  // Si no se descuentan los fijos, su movimiento cuenta como cualquier gasto.
+  api.presupuestos.mockResolvedValue([conPartida(false)] as never)
+  renderApp(<Presupuestos />)
+  await waitFor(async () => expect(texto(await tarjeta('Casa'))).toContain('640,00 €'))
+  expect(screen.queryByText(/ya se han restado/)).toBeNull()
+})

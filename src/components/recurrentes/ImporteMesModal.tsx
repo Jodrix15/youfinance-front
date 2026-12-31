@@ -10,6 +10,7 @@ import {
   claveMes,
   fechaCobro,
   importesPorMes,
+  pagoDelMes,
 } from '@/lib/recurrentes'
 import type { GastoRecurrenteResponse } from '@/types/api'
 import { num } from './comun'
@@ -53,6 +54,7 @@ export default function ImporteMesModal({ rec: mesRec, onClose }: { rec: GastoRe
     }
   }
 
+  const pagado = pagoDelMes(mesRec, claveMes(mesSel.anio, mesSel.mes))
   const existente = porMes.get(claveMes(mesSel.anio, mesSel.mes))
   const prev = mesSel.mes === 0
     ? { anio: mesSel.anio - 1, mes: 11 }
@@ -74,7 +76,7 @@ export default function ImporteMesModal({ rec: mesRec, onClose }: { rec: GastoRe
           <button type="button" className="btn-ghost" onClick={onClose} disabled={saving}>
             Cancelar
           </button>
-          <button className={s.btn} type="submit" form={FORM_MES_ID} disabled={saving}>
+          <button className={s.btn} type="submit" form={FORM_MES_ID} disabled={saving || !!pagado}>
             {saving ? 'Guardando…' : 'Guardar'}
           </button>
         </>
@@ -130,6 +132,7 @@ export default function ImporteMesModal({ rec: mesRec, onClose }: { rec: GastoRe
               placeholder="0,00"
               value={mesImporte}
               aria-invalid={mesErr !== null}
+              disabled={!!pagado}
               onChange={(e) => {
                 setMesImporte(e.target.value)
                 setMesErr(null)
@@ -158,7 +161,13 @@ export default function ImporteMesModal({ rec: mesRec, onClose }: { rec: GastoRe
             </div>
           </div>
         </div>
-        {existente != null && (
+        {pagado && (
+          <p className={s.overwriteNote}>
+            Ya está pagado y cuenta lo que se pagó, {formatEur(pagado.importe, true)}. Para cambiarlo, corrige el
+            importe del movimiento.
+          </p>
+        )}
+        {existente != null && !pagado && (
           <p className={s.overwriteNote}>
             {MESES_LARGOS[mesSel.mes][0].toUpperCase() + MESES_LARGOS[mesSel.mes].slice(1)} ya tiene{' '}
             {formatEur(existente, true)}: al guardar se sustituye.

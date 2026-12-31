@@ -60,7 +60,7 @@
 .grupoTitulo { position: sticky; top: 0; z-index: 2; background: var(--card-bg); border-radius: var(--r-lg) var(--r-lg) 0 0; display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 8px; }
 .grupoTitulo h2 { font-size: 14px; font-weight: 700; }
 .grupoTitulo span { font-size: 12px; color: var(--tx2); }
-.fila { position: relative; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 100px 110px 60px; gap: 14px; align-items: center; padding: 9px 16px; font-size: 13px; border-top: 1px solid var(--border); }
+.fila { position: relative; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 100px 110px 104px 60px; gap: 14px; align-items: center; padding: 9px 16px; font-size: 13px; border-top: 1px solid var(--border); }
 li.fila:hover { background: var(--bg2); }
 .grupo ul li:last-child { border-radius: 0 0 var(--r-lg) var(--r-lg); }
 .cabecera { padding-block: 6px; font-size: 12px; color: var(--tx2); }
@@ -73,6 +73,16 @@ li.fila:hover { background: var(--bg2); }
 .cabecera .filaImporte { font-weight: 400; }
 .filaImporte small { display: block; font-size: 12px; }
 .filaActivo { position: relative; z-index: 1; justify-self: end; }
+.filaEstado { position: relative; z-index: 1; }
+.filaEstado small { font-size: 12px; color: var(--tx2); }
+.cabecera .filaEstado { z-index: auto; }
+/* Pagado, pendiente o sin enlazar */
+.estado { padding: 3px 9px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--tx2); background: none; border: 1px dashed var(--border2); border-radius: 999px; cursor: pointer; }
+.estado:hover { color: var(--tx1); border-color: var(--accent); }
+.estado[data-estado='PENDIENTE'] { color: var(--tx1); border-style: solid; }
+.estado[data-estado='PAGADO'], .pagadoTexto { color: var(--up); }
+.estado[data-estado='PAGADO'] { border: 1px solid color-mix(in srgb, var(--up) 40%, transparent); }
+.pagadoTexto { font-size: 13px; font-weight: 600; }
 .inactiva > *:not(.filaActivo) { opacity: 0.6; }
 .tendencia { display: block; width: 96px; height: 26px; }
 .tendencia path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
@@ -133,13 +143,33 @@ li.fila:hover { background: var(--bg2); }
 .mesBloque { display: flex; justify-content: space-between; margin-top: 12px; padding-bottom: 5px; font-size: 13px; color: var(--tx1); border-bottom: 1px solid var(--border); }
 .mesBloque span { font-weight: 500; color: var(--tx2); }
 .mesBloque + ul { list-style: none; }
+.mesPagados { font-size: 12px; color: var(--up); }
+.cobroFila { display: flex; align-items: center; gap: 10px; }
+.cobroFila .cobro { flex: 1; min-width: 0; }
+.cobroFila .estado { min-width: 92px; }
+.sugerencia { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px 30px; padding: 6px 8px 6px 10px; font-size: 12px; color: var(--tx2); background: var(--bg2); border-radius: var(--r-md); }
+.sugerencia button { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+.listaPagos { list-style: none; font-size: 13px; }
+.listaPagos li { display: grid; grid-template-columns: minmax(0, 1fr) auto 104px; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.listaPagos li:last-child { border-bottom: none; }
+.listaPagos .estado { justify-self: end; }
+
+/* Elegir el movimiento que paga */
+.candidatos { display: grid; gap: 6px; margin-top: 10px; }
+.candidato { display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-size: 13px; color: var(--tx1); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; }
+.candidato:hover { border-color: var(--border2); }
+.candidato:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.candidato > span { flex: 1; min-width: 0; }
+.candidato > span > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.candidato small { font-size: 12px; color: var(--tx2); }
+.candidato em { font-style: normal; font-weight: 600; color: var(--accent); }
 .cobro { padding: 8px 4px; font-size: 14px; background: none; border-radius: var(--r-sm); }
 .cobro:hover { background: var(--bg2); }
 .pieDetalle { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .pieDetalle > :first-child { margin-right: auto; }
 
 @media (max-width: 1100px) {
-  .fila { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 100px 50px; }
+  .fila { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 100px 104px 50px; }
   .filaTendencia { display: none; }
 }
 @media (max-width: 768px) {
@@ -147,9 +177,10 @@ li.fila:hover { background: var(--bg2); }
   .cabeceraPagina .btn { padding: 10px; }
   .pestanas a { flex: 1; padding-inline: 4px; text-align: center; }
   .cabecera, .filaCuando { display: none; }
-  .fila { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 12px; padding: 10px 14px; }
+  .fila { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; padding: 10px 14px; }
   .filaProximo { grid-area: 2 / 1; font-size: 12px; color: var(--tx2); }
-  .filaImporte { grid-area: 1 / 2 / 3 / 3; }
+  .filaImporte { grid-area: 1 / 2; }
+  .filaEstado { grid-area: 2 / 2; justify-self: end; }
   .filaActivo { grid-area: 1 / 3 / 3 / 4; }
   .hueco { display: none; }
   .barra button { min-height: 38px; }
@@ -159,6 +190,8 @@ li.fila:hover { background: var(--bg2); }
   .mes { min-height: 0; }
   .anual { padding: 9px 8px; }
   .cobro { padding: 11px 4px; }
+  .estado { padding-block: 6px; }
+  .candidato { padding-block: 11px; }
   .celda { min-height: 44px; padding: 4px 0; text-align: center; border-left: none; }
   .evento { display: inline-block; width: 7px; height: 7px; margin: 3px 1px 0; padding: 0; border-radius: 50%; background: var(--accent); }
   .eventoAnual { background: var(--amber); }

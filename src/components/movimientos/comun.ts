@@ -1,4 +1,5 @@
-import type { CategoriaResponse, CuentaResponse, Movimiento } from '@/types/api'
+import { mesLargo } from '@/lib/recurrentes'
+import type { CategoriaResponse, CuentaResponse, Movimiento, PagoDe } from '@/types/api'
 
 export type Orden =
   | 'fechaTransaccion'
@@ -9,6 +10,8 @@ export type Orden =
 export const esTransferencia = (m: Movimiento) => m.tipoMovimiento === 'TRANSFERENCIA'
 /** Aportación o venta de una posición: la crea la posición, no se apunta a mano. */
 export const esDeInversion = (m: Movimiento) => m.tipoMovimiento === 'INVERSION'
+
+export const textoPagoDe = (p: PagoDe) => `Pago de ${p.nombre}, ${mesLargo(p.mes)}`
 
 const diaMesCorto = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
 const diaMesAnioCorto = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: '2-digit' })

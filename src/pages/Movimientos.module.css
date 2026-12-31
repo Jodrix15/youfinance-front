@@ -43,3 +43,8 @@
 
 .error { color: var(--down); font-size: 12px; margin-top: 8px; }
 .hint { color: var(--tx2); font-size: 12px; margin-top: 8px; }
+
+/* Recurrente que paga un movimiento */
+.enlace { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.enlaceFila { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--tx1); }
+.enlaceFila > :first-child { flex: 1; min-width: 0; }
