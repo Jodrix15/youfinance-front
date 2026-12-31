@@ -1,0 +1,51 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: inherit;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  animation: entra 0.15s ease;
+}
+.panel:focus,
+.panel:focus-visible {
+  outline: none;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 8px 18px;
+}
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--tx1);
+}
+.body {
+  padding: 4px 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--tx2);
+  overflow-y: auto;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px 16px;
+}
+.footer button {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+@keyframes entra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+}

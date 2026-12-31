@@ -14,16 +14,21 @@ import s from './AppShell.module.css'
 export default function AppShell() {
   const queryClient = useQueryClient()
   const { t } = useTranslation()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
   // «+ Movimiento», disponible en todas las pantallas. Dentro de una cuenta, el
   // formulario se abre con esa cuenta ya elegida.
   const [nuevoMovimiento, setNuevoMovimiento] = useState(false)
   const cuentaAbierta = pathname.match(/^\/(?:inversiones\/)?cuentas\/(\d+)/)?.[1]
+    ?? (pathname === '/movimientos' ? new URLSearchParams(search).get('cuenta') : null)
 
   // Título + subtítulo de cada sección para el encabezado global. Las rutas no
   // listadas (p. ej. el detalle de una cuenta) conservan su propia cabecera.
   const pageMeta: Record<string, { title: string; subtitle: string }> = {
+    '/movimientos': {
+      title: t('nav.movimientos'),
+      subtitle: 'Todo lo que entra y sale. Pulsa lo que quieras cambiar.',
+    },
     '/cuentas': {
       title: t('nav.cuentas'),
       subtitle: 'Tus cuentas y su saldo. Haz clic en una para ver sus movimientos.',

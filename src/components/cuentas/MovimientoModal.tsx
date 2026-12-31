@@ -6,10 +6,9 @@ import {
   useCrearCategoria,
   useCrearTransaccion,
   useCuentas,
-  useEliminarTransaccion,
 } from '@/hooks/useFinance'
-import { useConfirm } from '@/components/ui/ConfirmProvider'
 import Modal from '@/components/ui/Modal'
+import PanelLateral from '@/components/ui/PanelLateral'
 import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
 import CategoriaSelect from '@/components/ui/CategoriaSelect'
@@ -18,6 +17,7 @@ import { hoyISO } from '@/lib/fecha'
 import { FAMILIA_OPTIONS } from '@/lib/familias'
 import type { Movimiento, OrigenIngreso, TipoMovimiento } from '@/types/api'
 import { TIPO_LABEL, TIPOS } from './tiposMovimiento'
+import { useBorrarConAviso } from './useBorrarConAviso'
 import s from '@/pages/Movimientos.module.css'
 
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
@@ -51,22 +51,25 @@ interface Props {
   cuentaId?: number
   /** Movimiento que se edita. Sin él, es un alta. */
   movimiento?: Movimiento
+  /** Se abre al lado de la lista en vez de encima. */
+  enPanel?: boolean
+  /** Se ha tocado algún campo y está sin guardar. */
+  onSucio?: () => void
   onClose: () => void
 }
 
 /** Alta y edición de un movimiento. Se monta al abrirse y se desmonta al cerrar. */
-export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props) {
+export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio, onClose }: Props) {
   const { data: categorias } = useCategorias()
   const { data: cuentas } = useCuentas()
-  const confirm = useConfirm()
   const crear = useCrearTransaccion()
   const actualizar = useActualizarTransaccion()
-  const eliminar = useEliminarTransaccion()
+  const { borrar, borrando } = useBorrarConAviso()
   const crearCategoria = useCrearCategoria()
 
   const [ultimaCuenta] = useState(leerUltimaCuenta)
   const [form, setForm] = useState({
-    cuentaId: cuentaId ?? null,
+    cuentaId: movimiento?.cuentaId ?? cuentaId ?? null,
     // null = el primero que admita la cuenta.
     tipo: movimiento?.tipoMovimiento ?? (null as TipoMovimiento | null),
     catName: movimiento?.categoriaNombre ?? '',
@@ -101,8 +104,9 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
   // aportar a una posición (se hace desde Posiciones). Al editar un apunte
   // antiguo de otro tipo se mantiene su tipo en la lista para no perderlo.
   const tiposBase: TipoMovimiento[] = esInversion ? ['INGRESO', 'TRANSFERENCIA'] : TIPOS
+  const cambiaDeCuenta = !!movimiento && cuenta?.id !== movimiento.cuentaId
   const tipoOptions =
-    movimiento && !tiposBase.includes(movimiento.tipoMovimiento)
+    movimiento && !cambiaDeCuenta && !tiposBase.includes(movimiento.tipoMovimiento)
       ? [...tiposBase, movimiento.tipoMovimiento]
       : tiposBase
   const tipo = form.tipo && tipoOptions.includes(form.tipo) ? form.tipo : tipoOptions[0]
@@ -128,6 +132,8 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
   )
 
   const esTransferencia = tipo === 'TRANSFERENCIA'
+  // Aportación o venta: la crea su posición, así que no cambia de cuenta.
+  const deInversion = movimiento?.tipoMovimiento === 'INVERSION'
   // Una transferencia necesita otra cuenta: no tiene sentido traspasar a la misma.
   const otrasCuentas = useMemo(
     () => (cuentas ?? []).filter((c) => c.id !== cuenta?.id),
@@ -138,6 +144,7 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
   function set(cambios: Partial<typeof form>) {
     setForm((f) => ({ ...f, ...cambios }))
     setErr(null)
+    onSucio?.()
   }
 
   function cambiarCuenta(id: string) {
@@ -152,21 +159,7 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
   }
 
   async function handleDelete() {
-    if (!movimiento || !cuenta) return
-    const ok = await confirm({
-      title: 'Eliminar movimiento',
-      message: '¿Seguro que quieres eliminar este movimiento? No se puede deshacer.',
-      confirmText: 'Eliminar',
-      variant: 'danger',
-    })
-    if (!ok) return
-    try {
-      await eliminar.mutateAsync({ cuentaId: cuenta.id, id: movimiento.id })
-      notifyOk('Movimiento eliminado')
-      onClose()
-    } catch (err) {
-      notifyError(err)
-    }
+    if (movimiento && (await borrar([movimiento]))) onClose()
   }
 
   async function resolverCategoriaId(name: string): Promise<number> {
@@ -222,8 +215,13 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
         ? { tipoMovimiento: tipo, cuentaDestinoId: destinoId, ...base }
         : { tipoMovimiento: tipo, categoriaId: await resolverCategoriaId(catName), ...base }
       if (movimiento) {
-        await actualizar.mutateAsync({ cuentaId: cuenta.id, id: movimiento.id, ...dto })
-        notifyOk('Transacción actualizada')
+        await actualizar.mutateAsync({
+          cuentaId: movimiento.cuentaId ?? cuenta.id,
+          id: movimiento.id,
+          cuentaNuevaId: cambiaDeCuenta ? cuenta.id : undefined,
+          ...dto,
+        })
+        notifyOk('Movimiento actualizado')
       } else {
         await crear.mutateAsync({ cuentaId: cuenta.id, ...dto })
         if (!esInversion) guardarUltimaCuenta(cuenta.id)
@@ -235,7 +233,7 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
     }
   }
 
-  const saving = crear.isPending || actualizar.isPending || crearCategoria.isPending || eliminar.isPending
+  const saving = crear.isPending || actualizar.isPending || crearCategoria.isPending || borrando
 
   const campoFecha = (
     <div className={s.field}>
@@ -253,25 +251,27 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
 
   const campoCuenta = (
     <div className={s.field}>
-      <label>{esTransferencia ? 'Cuenta de origen' : 'Cuenta'}</label>
+      <label>{!esTransferencia ? 'Cuenta' : entrada ? 'Cuenta de destino' : 'Cuenta de origen'}</label>
       <Select
         value={cuenta ? String(cuenta.id) : ''}
         options={(cuentas ?? []).map((c) => ({ value: String(c.id), label: c.nombreCuenta }))}
         onChange={cambiarCuenta}
         placeholder="Cargando…"
         ariaLabel="Cuenta"
+        disabled={deInversion}
       />
     </div>
   )
 
   const sinCuentas = cuentas?.length === 0
+  const Contenedor = enPanel ? PanelLateral : Modal
 
   return (
-    <Modal
+    <Contenedor
       open
       onClose={onClose}
       maxWidth={560}
-      title={movimiento ? 'Editar movimiento' : 'Nuevo movimiento'}
+      title={movimiento ? 'Detalle del movimiento' : 'Nuevo movimiento'}
       footer={
         <>
           {movimiento && (
@@ -333,7 +333,7 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
             </div>
           </div>
           <div className={s.row}>
-            {!movimiento && esTransferencia && campoCuenta}
+            {esTransferencia && campoCuenta}
             <div className={s.field}>
               {esTransferencia ? (
                 <>
@@ -362,8 +362,7 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
                 </>
               )}
             </div>
-            {/* Un movimiento ya apuntado no se puede cambiar de cuenta. */}
-            {movimiento ? campoFecha : !esTransferencia && campoCuenta}
+            {!esTransferencia && campoCuenta}
           </div>
           {esTransferencia && cuentas && otrasCuentas.length === 0 && (
             <p className={s.hint} style={{ color: 'var(--down)' }}>
@@ -387,7 +386,7 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
             </div>
           )}
           <div className={s.row}>
-            {!movimiento && campoFecha}
+            {campoFecha}
             <div className={s.field}>
               <label>Descripción</label>
               <input
@@ -399,6 +398,13 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
               />
             </div>
           </div>
+          {deInversion && (
+            <p className={s.hint}>
+              Es una aportación o una venta de una posición. Cambiar aquí el importe mueve el
+              efectivo de la cuenta, pero no el valor de la posición, que se edita desde sus
+              posiciones. Tampoco se puede pasar a otra cuenta.
+            </p>
+          )}
           {esTransferencia && (
             <p className={s.hint}>
               Una transferencia no cuenta como ingreso ni como gasto: solo mueve saldo entre tus
@@ -407,6 +413,6 @@ export default function MovimientoModal({ cuentaId, movimiento, onClose }: Props
           )}
         </form>
       )}
-    </Modal>
+    </Contenedor>
   )
 }

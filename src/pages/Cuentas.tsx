@@ -197,7 +197,7 @@ export default function Cuentas() {
         ) : (
           <div className={s.grid}>
             {list.map((c) => (
-              <div key={c.id} className={s.cuentaCard} onClick={() => navigate(`/cuentas/${c.id}`)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && navigate(`/cuentas/${c.id}`)}>
+              <div key={c.id} className={s.cuentaCard} onClick={() => navigate(`/movimientos?cuenta=${c.id}`)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && navigate(`/movimientos?cuenta=${c.id}`)}>
                 <div className={s.cuentaTop}>
                   <div className={s.cuentaIcon}><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h11A1.5 1.5 0 0 1 15 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5zm10.5 5a1 1 0 1 0 0 2 1 1 0 0 0 0-2M2 5h12V4H2z" /></svg></div>
                   <div className={s.cuentaName}>{c.nombreCuenta}</div>

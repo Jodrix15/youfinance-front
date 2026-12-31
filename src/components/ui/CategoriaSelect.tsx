@@ -5,7 +5,7 @@ import s from './CategoriaSelect.module.css'
 interface Props {
   value: string
   onChange: (nombre: string) => void
-  categorias: { nombre: string }[]
+  categorias: { nombre: string; color?: string | null }[]
   invalid?: boolean
   placeholder?: string
 }
@@ -13,7 +13,7 @@ interface Props {
 const NEW = '__new__'
 
 /**
- * Desplegable de categorías con una opción "Crear nueva categoría" que cambia a
+ * Desplegable de categorías con buscador y una opción "Crear nueva categoría" que cambia a
  * un input de texto. El valor es siempre el nombre de la categoría; si es uno
  * nuevo, el formulario lo crea al guardar (resolverCategoriaId).
  */
@@ -63,16 +63,20 @@ export default function CategoriaSelect({
   return (
     <Select
       value={known ? value : ''}
-      options={[
-        ...categorias.map((c) => ({ value: c.nombre, label: c.nombre })),
-        { value: NEW, label: '＋ Crear nueva categoría' },
-      ]}
+      options={categorias.map((c) => ({ value: c.nombre, label: c.nombre, color: c.color }))}
+      buscable
+      pie={(texto) => {
+        const existe = categorias.some((c) => c.nombre.toLowerCase() === texto.toLowerCase())
+        return existe
+          ? []
+          : [{ value: NEW, label: texto ? `＋ Crear «${texto}»` : '＋ Crear nueva categoría' }]
+      }}
       placeholder={placeholder}
       invalid={invalid}
       ariaLabel="Categoría"
-      onChange={(v) => {
+      onChange={(v, texto) => {
         if (v === NEW) {
-          onChange('')
+          onChange(texto)
           setCreating(true)
         } else {
           onChange(v)

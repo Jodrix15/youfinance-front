@@ -16,6 +16,7 @@ const ca = {
   },
   nav: {
     dashboard: 'Tauler',
+    movimientos: 'Moviments',
     cuentas: 'Comptes',
     ingresos: 'Ingressos',
     recurrentes: 'Recurrents',

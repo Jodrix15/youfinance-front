@@ -12,18 +12,40 @@ import s from './Select.module.css'
 export interface SelectOption<T extends string> {
   value: T
   label: string
+  /** Punto de color delante del texto (categorías). */
+  color?: string | null
 }
 
 interface SelectProps<T extends string> {
   value: T
   options: SelectOption<T>[]
-  onChange: (value: T) => void
+  /** `texto` es lo escrito en el buscador al elegir; vacío si no hay buscador. */
+  onChange: (value: T, texto: string) => void
   placeholder?: string
   disabled?: boolean
   invalid?: boolean
   id?: string
   ariaLabel?: string
   className?: string
+  /** Añade un buscador: se escriben unas letras y Enter elige la primera. */
+  buscable?: boolean
+  /** Opciones fijas al final de la lista, según lo escrito (p. ej. «Crear…»). */
+  pie?: (texto: string) => SelectOption<T>[]
+  /** Empieza desplegado (edición dentro de una tabla). */
+  abierto?: boolean
+  onClose?: () => void
+}
+
+const sinAcentos = (t: string) =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+/** Las que contienen el texto; primero las que empiezan por él. */
+function filtrar<T extends string>(options: SelectOption<T>[], texto: string): SelectOption<T>[] {
+  const t = sinAcentos(texto)
+  if (!t) return options
+  const con = options.filter((o) => o.value !== '' && sinAcentos(o.label).includes(t))
+  const empieza = (o: SelectOption<T>) => sinAcentos(o.label).startsWith(t)
+  return [...con.filter(empieza), ...con.filter((o) => !empieza(o))]
 }
 
 /**
@@ -41,15 +63,35 @@ export default function Select<T extends string>({
   id,
   ariaLabel,
   className,
+  buscable = false,
+  pie,
+  abierto = false,
+  onClose,
 }: SelectProps<T>) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(abierto)
+  const [texto, setTexto] = useState('')
   const [active, setActive] = useState(-1)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const buscadorRef = useRef<HTMLInputElement>(null)
   const [enModal, setEnModal] = useState<CSSProperties>()
   const autoId = useId()
   const fieldId = id ?? autoId
 
   const selected = options.find((o) => o.value === value)
+  const lista = buscable
+    ? [...filtrar(options, texto), ...(pie?.(texto.trim()) ?? [])]
+    : options
+
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
+  function setOpen(v: boolean) {
+    if (v) setTexto('')
+    setOpenState(v)
+    if (!v) onCloseRef.current?.()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -64,10 +106,11 @@ export default function Select<T extends string>({
 
   // Dentro de un modal el panel se saca del flujo (position: fixed): el cuerpo
   // del modal tiene scroll propio y lo cortaría. Se abre hacia arriba si debajo
-  // no cabe y arriba hay más sitio.
+  // no cabe y arriba hay más sitio. Con buscador va siempre así: se usa en tablas,
+  // donde la última fila no tendría sitio debajo.
   useLayoutEffect(() => {
     const wrap = wrapRef.current
-    if (!open || !wrap?.closest('[role="dialog"]')) return
+    if (!open || !wrap || (!buscable && !wrap.closest('[role="dialog"]'))) return
     function colocar() {
       const r = wrap!.getBoundingClientRect()
       const abajo = window.innerHeight - r.bottom - 12
@@ -77,10 +120,12 @@ export default function Select<T extends string>({
         position: 'fixed',
         left: r.left,
         right: 'auto',
-        width: r.width,
+        width: buscable ? Math.max(r.width, Math.min(240, window.innerWidth - r.left - 12)) : r.width,
         top: subir ? 'auto' : r.bottom + 6,
         bottom: subir ? window.innerHeight - r.top + 6 : 'auto',
-        maxHeight: Math.min(260, subir ? arriba : abajo),
+        maxHeight: Math.min(buscable ? 300 : 260, subir ? arriba : abajo),
+        // Por encima de las cabeceras fijas de la página.
+        zIndex: 200,
       })
     }
     colocar()
@@ -90,7 +135,14 @@ export default function Select<T extends string>({
       window.removeEventListener('scroll', colocar, true)
       window.removeEventListener('resize', colocar)
     }
-  }, [open])
+  }, [open, buscable])
+
+  // El foco pasa al buscador, menos en pantallas táctiles: ahí saldría el teclado
+  // y taparía la lista.
+  useEffect(() => {
+    if (open && buscable && !window.matchMedia('(pointer: coarse)').matches)
+      buscadorRef.current?.focus({ preventScroll: true })
+  }, [open, buscable])
 
   useEffect(() => {
     if (open) setActive(options.findIndex((o) => o.value === value))
@@ -98,17 +150,18 @@ export default function Select<T extends string>({
   }, [open])
 
   function choose(v: T) {
-    onChange(v)
+    onChange(v, texto.trim())
+    if (buscable) triggerRef.current?.focus({ preventScroll: true })
     setOpen(false)
   }
 
-  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+  function onKeyDown(e: KeyboardEvent<HTMLElement>) {
     if (disabled) return
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
         if (!open) setOpen(true)
-        else setActive((i) => Math.min(options.length - 1, i + 1))
+        else setActive((i) => Math.min(lista.length - 1, i + 1))
         break
       case 'ArrowUp':
         e.preventDefault()
@@ -117,15 +170,21 @@ export default function Select<T extends string>({
         break
       case 'Enter':
       case ' ':
+        // En el buscador, el espacio es una letra más.
+        if (e.key === ' ' && e.target === buscadorRef.current) return
         e.preventDefault()
         if (!open) setOpen(true)
-        else if (active >= 0) choose(options[active].value)
+        else if (lista[active]) choose(lista[active].value)
         break
       case 'Escape':
+        if (!open) return
+        // Cierra solo la lista, no el panel que la contiene.
+        e.preventDefault()
+        if (buscable) triggerRef.current?.focus({ preventScroll: true })
         setOpen(false)
         break
       case 'Tab':
-        setOpen(false)
+        if (open) setOpen(false)
         break
     }
   }
@@ -133,6 +192,7 @@ export default function Select<T extends string>({
   return (
     <div className={`${s.wrap} ${className ?? ''}`} ref={wrapRef}>
       <button
+        ref={triggerRef}
         type="button"
         id={fieldId}
         className={s.trigger}
@@ -141,10 +201,11 @@ export default function Select<T extends string>({
         aria-invalid={invalid || undefined}
         aria-label={ariaLabel}
         disabled={disabled}
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => !disabled && setOpen(!open)}
         onKeyDown={onKeyDown}
       >
         <span className={selected ? s.value : s.placeholder}>
+          {selected?.color && <span className={s.punto} style={{ background: selected.color }} />}
           {selected ? selected.label : placeholder}
         </span>
         <svg
@@ -158,7 +219,29 @@ export default function Select<T extends string>({
 
       {open && (
         <ul className={s.panel} style={enModal} role="listbox">
-          {options.map((o, i) => (
+          {buscable && (
+            <li role="presentation" className={s.buscador}>
+              <input
+                ref={buscadorRef}
+                type="text"
+                placeholder="Buscar…"
+                aria-label={`Buscar ${ariaLabel?.toLowerCase() ?? ''}`.trim()}
+                autoComplete="off"
+                value={texto}
+                onChange={(e) => {
+                  setTexto(e.target.value)
+                  setActive(0)
+                }}
+                onKeyDown={onKeyDown}
+              />
+            </li>
+          )}
+          {lista.length === 0 && (
+            <li role="presentation" className={s.vacio}>
+              Nada con «{texto.trim()}»
+            </li>
+          )}
+          {lista.map((o, i) => (
             <li
               key={o.value}
               role="option"
@@ -172,6 +255,7 @@ export default function Select<T extends string>({
                 choose(o.value)
               }}
             >
+              {o.color && <span className={s.punto} style={{ background: o.color }} />}
               <span className={s.optionLabel}>{o.label}</span>
               {o.value === value && (
                 <svg className={s.check} viewBox="0 0 16 16" aria-hidden="true">

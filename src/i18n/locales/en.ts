@@ -16,6 +16,7 @@ const en = {
   },
   nav: {
     dashboard: 'Dashboard',
+    movimientos: 'Transactions',
     cuentas: 'Accounts',
     ingresos: 'Income',
     recurrentes: 'Recurring',

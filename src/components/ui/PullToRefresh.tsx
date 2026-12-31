@@ -54,6 +54,8 @@ export default function PullToRefresh({ onRefresh }: Props) {
       // Con un modal abierto el body está bloqueado: recargar detrás no aporta.
       if (document.body.style.overflow === 'hidden') return false
       const el = target as HTMLElement | null
+      // En las pantallas fijas lo que baja es la lista, no la página.
+      if ((el?.closest?.('.pantalla-scroll')?.scrollTop ?? 0) > 0) return false
       return !el?.closest?.(
         '[role="dialog"], .widget-drag-handle, .react-resizable-handle',
       )

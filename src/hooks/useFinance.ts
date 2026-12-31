@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext'
 import type {
   ActualizarGasto,
   ActualizarInversionDTO,
+  CambiosMovimiento,
   CrearCategoria,
   CrearGasto,
   CuentaDTO,
@@ -21,6 +22,8 @@ import type {
   GastoRecurrenteResponse,
   InversionDTO,
   InversionResponse,
+  Movimiento,
+  MovimientosPage,
   RetiradaDTO,
   NuevoPrecioRequest,
   PagoDeudaDTO,
@@ -438,20 +441,53 @@ export function useCrearTransaccion() {
   })
 }
 
-export function useEliminarTransaccion() {
+/**
+ * Cambia campos sueltos de uno o varios movimientos. `vista` adelanta en la lista
+ * cómo queda cada uno, para no ver el valor antiguo mientras responde el back.
+ */
+export function useEditarMovimientos() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ cuentaId, id }: { cuentaId: number; id: number }) =>
-      financeApi.eliminarTransaccion(cuentaId, id),
-    onSuccess: () => invalidarMovimientos(qc),
+    mutationFn: ({ ids, cambios }: {
+      ids: number[]
+      cambios: CambiosMovimiento
+      vista?: (m: Movimiento) => Partial<Movimiento>
+    }) => financeApi.editarMovimientos(ids, cambios),
+    onMutate: async ({ ids, vista }) => {
+      if (!vista) return
+      await qc.cancelQueries({ queryKey: ['movimientosPaginados'] })
+      const antes = qc.getQueriesData<MovimientosPage>({ queryKey: ['movimientosPaginados'] })
+      qc.setQueriesData<MovimientosPage>({ queryKey: ['movimientosPaginados'] }, (p) =>
+        p && {
+          ...p,
+          contenido: p.contenido.map((m) => (ids.includes(m.id) ? { ...m, ...vista(m) } : m)),
+        },
+      )
+      return { antes }
+    },
+    onError: (_err, _v, ctx) => ctx?.antes.forEach(([clave, datos]) => qc.setQueryData(clave, datos)),
+    onSettled: () => invalidarMovimientos(qc),
+  })
+}
+
+export function useBorrarMovimientos() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: number[]) => financeApi.borrarMovimientos(ids),
+    onSettled: () => invalidarMovimientos(qc),
   })
 }
 
 export function useActualizarTransaccion() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ cuentaId, id, ...body }: { cuentaId: number; id: number } & TransaccionDTO) =>
-      financeApi.actualizarTransaccion(cuentaId, id, body),
+    // `cuentaId` es la cuenta en la que está; `cuentaNuevaId`, a la que se cambia.
+    mutationFn: ({ cuentaId, id, cuentaNuevaId, ...body }: {
+      cuentaId: number
+      id: number
+      cuentaNuevaId?: number
+    } & Omit<TransaccionDTO, 'cuentaId'>) =>
+      financeApi.actualizarTransaccion(cuentaId, id, { ...body, cuentaId: cuentaNuevaId }),
     onSuccess: () => invalidarMovimientos(qc),
   })
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactElement } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { setActiveCurrency } from '@/lib/format'
 import i18n, { normalizarIdioma } from '@/i18n'
@@ -17,7 +17,7 @@ const Deudas = lazy(() => import('@/pages/Deudas'))
 const Suscripciones = lazy(() => import('@/pages/Suscripciones'))
 const Recurrentes = lazy(() => import('@/pages/Recurrentes'))
 const Cuentas = lazy(() => import('@/pages/Cuentas'))
-const CuentaMovimientos = lazy(() => import('@/pages/CuentaMovimientos'))
+const Movimientos = lazy(() => import('@/pages/Movimientos'))
 const ImportarMovimientos = lazy(() => import('@/pages/ImportarMovimientos'))
 const Ingresos = lazy(() => import('@/pages/Ingresos'))
 const Presupuestos = lazy(() => import('@/pages/Presupuestos'))
@@ -33,6 +33,12 @@ function RequireAuth({ children }: { children: ReactElement }) {
 function RequireAdmin({ children }: { children: ReactElement }) {
   const { user } = useAuth()
   return user?.role === 'ROLE_ADMIN' ? children : <Navigate to="/" replace />
+}
+
+/** Los movimientos de una cuenta ya no tienen página propia: los enlaces antiguos van a la lista. */
+function MovimientosDeCuenta() {
+  const { id } = useParams()
+  return <Navigate to={`/movimientos?cuenta=${id}`} replace />
 }
 
 export default function App() {
@@ -75,8 +81,9 @@ export default function App() {
         }
       >
         <Route path="/" element={<Dashboard />} />
+        <Route path="/movimientos" element={<Movimientos />} />
         <Route path="/cuentas" element={<Cuentas />} />
-        <Route path="/cuentas/:id" element={<CuentaMovimientos />} />
+        <Route path="/cuentas/:id" element={<MovimientosDeCuenta />} />
         <Route path="/cuentas/:id/importar" element={<ImportarMovimientos />} />
         <Route path="/ingresos" element={<Ingresos />} />
         <Route path="/recurrentes" element={<Recurrentes />} />

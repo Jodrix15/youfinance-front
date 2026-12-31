@@ -109,3 +109,50 @@
   flex-shrink: 0;
   fill: var(--accent);
 }
+
+.punto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.option .punto {
+  margin-right: 0;
+}
+.buscador {
+  position: sticky;
+  top: -5px;
+  z-index: 1;
+  margin: -5px -5px 4px;
+  padding: 6px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+}
+.buscador input {
+  width: 100%;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--input-bg);
+  color: var(--tx1);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+}
+.buscador input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+.vacio {
+  padding: 9px 10px;
+  font-size: 13px;
+  color: var(--tx3);
+}
+/* 16px evita que el iPhone haga zoom al escribir. */
+@media (max-width: 768px) {
+  .buscador input {
+    font-size: 16px;
+  }
+}

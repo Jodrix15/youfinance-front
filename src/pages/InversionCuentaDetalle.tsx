@@ -143,7 +143,7 @@ export default function InversionCuentaDetalle() {
           <button type="button" className={s.btnGhost} onClick={() => setEditarCuentaOpen(true)}>
             Editar cuenta
           </button>
-          <button type="button" className={s.btnGhost} onClick={() => navigate(`/cuentas/${cuenta.id}`)}>
+          <button type="button" className={s.btnGhost} onClick={() => navigate(`/movimientos?cuenta=${cuenta.id}`)}>
             Movimientos
           </button>
           <button type="button" className={s.btn} onClick={() => setRetirarOpen(true)}>
@@ -234,7 +234,7 @@ export default function InversionCuentaDetalle() {
         <div className="card">
           <div className="block-head">
             <div className="sec-title">Últimos movimientos</div>
-            <button type="button" className={s.linkBtn} onClick={() => navigate(`/cuentas/${cuenta.id}`)}>
+            <button type="button" className={s.linkBtn} onClick={() => navigate(`/movimientos?cuenta=${cuenta.id}`)}>
               Ver todos →
             </button>
           </div>

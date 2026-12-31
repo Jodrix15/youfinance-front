@@ -123,7 +123,7 @@ export default function ImportarMovimientos() {
           <h1>Importar movimientos</h1>
           <p>{cuenta.nombreCuenta}</p>
         </div>
-        <button type="button" className={mov.btnGhost} onClick={() => navigate(`/cuentas/${cuentaId}`)}>
+        <button type="button" className={mov.btnGhost} onClick={() => navigate(`/movimientos?cuenta=${cuentaId}`)}>
           ← Movimientos
         </button>
       </div>

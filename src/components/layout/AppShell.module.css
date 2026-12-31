@@ -35,6 +35,24 @@
   margin-top: 2px;
 }
 
+/* Páginas que usan `.pantalla-fija` (ver global.css): no baja la página, solo su lista. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .main:has(:global(.pantalla-fija)) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  .main:has(:global(.pantalla-fija)) .mainInner {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding-top: 12px;
+    padding-bottom: 14px;
+  }
+}
+
 @media (max-width: 768px) {
   .shell {
     flex-direction: column;

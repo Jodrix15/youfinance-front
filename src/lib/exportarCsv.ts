@@ -16,8 +16,9 @@ function texto(v: string | null | undefined): string {
 /**
  * Movimientos en CSV para Excel y similares en español: separador «;», coma
  * decimal y BOM para que se lean los acentos. El importe va con su signo.
+ * `conCuenta` añade la cuenta de cada uno, para cuando salen de varias.
  */
-export function movimientosACsv(movimientos: Movimiento[]): string {
+export function movimientosACsv(movimientos: Movimiento[], conCuenta = false): string {
   const filas = movimientos.map((m) =>
     [
       m.fechaTransaccion ?? '',
@@ -26,9 +27,10 @@ export function movimientosACsv(movimientos: Movimiento[]): string {
       texto(m.descripcion),
       Number(m.importe).toFixed(2).replace('.', ','),
       texto(m.cuentaContrapartidaNombre),
+      ...(conCuenta ? [texto(m.cuentaNombre)] : []),
     ].join(';'),
   )
-  return '\uFEFF' + [CABECERA.join(';'), ...filas].join('\r\n') + '\r\n'
+  return '\uFEFF' + [[...CABECERA, ...(conCuenta ? ['Cuenta'] : [])].join(';'), ...filas].join('\r\n') + '\r\n'
 }
 
 /** Nombre de fichero sin acentos, espacios ni símbolos. */

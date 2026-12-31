@@ -1,0 +1,217 @@
+/* ── Saldo de cada cuenta ── */
+.saldos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.saldo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
+  text-align: left;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.saldo:hover { border-color: var(--border2); background: var(--bg2); }
+.saldo[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.saldoNombre { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--tx2); }
+.saldoNombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saldoNombre small { font-size: 11px; color: var(--tx3); }
+.saldoImporte { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; color: var(--tx1); white-space: nowrap; }
+.saldoImporte[data-negativo] { color: var(--down); }
+
+/* ── Lista y panel ── */
+.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.lista {
+  /* Donde se paran las cabeceras al bajar: bajo la barra superior del móvil, bajo
+     el título de la sección o, si solo se mueve la lista, arriba de ella. */
+  --tope: 81px;
+  min-width: 0;
+  scroll-margin-top: var(--tope);
+}
+.cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.filtros > div:not(.totales) { width: 150px; }
+.filtros > input {
+  flex: 1 1 140px; max-width: 220px; min-width: 0;
+  padding: 9px 12px; font-size: 14px; font-family: inherit;
+  background: var(--input-bg); color: var(--tx1);
+  border: 1px solid var(--border2); border-radius: var(--r-md);
+}
+.totales { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-left: auto; font-size: 12px; color: var(--tx2); }
+.totales b { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.enlace { padding: 0; font-size: 13px; color: var(--accent); background: none; border: none; cursor: pointer; }
+.enlace:hover { text-decoration: underline; }
+
+/* ── Tabla ── */
+.tabla { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.tabla th { text-align: left; font-weight: 500; color: var(--tx2); padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+/* Los nombres de las columnas y el día que se está viendo no se pierden al bajar. */
+.tabla thead th { position: sticky; top: var(--tope); z-index: 4; height: 34px; background: var(--card-bg); box-shadow: inset 0 -1px var(--border); }
+.tabla .dia > * { position: sticky; top: calc(var(--tope) + 32px); z-index: 3; background: var(--bg2); }
+.tabla td { padding: 3px 0; border-bottom: 1px solid var(--border); color: var(--tx1); }
+.tabla tbody tr:not(.dia):hover { background: var(--bg2); }
+.tabla tr[data-marcada], .tabla tr[data-abierta] { background: rgba(47, 129, 247, 0.09); }
+.tabla .colMarca { width: 32px; padding: 0 0 0 8px; }
+.colMarca input { display: block; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+.colFecha { width: 86px; }
+.colCategoria { width: 19%; }
+.colCuenta { width: 22%; }
+.tabla .colImporte { width: 124px; text-align: right; }
+.colAcciones { width: 66px; text-align: right; white-space: nowrap; }
+.ordenar { padding: 0; font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+.ordenar:hover { color: var(--tx1); }
+.ordenar span { display: inline-block; width: 14px; margin-left: 4px; font-size: 10px; text-align: center; color: var(--accent); }
+
+.tabla .dia th { padding: 7px 8px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.tabla .dia td { color: var(--tx2); }
+.tabla .dia .colImporte { padding: 7px 8px; font-weight: 600; white-space: nowrap; }
+.diaTitulo { color: var(--tx1); font-weight: 600; }
+.diaCuenta { font-size: 12px; color: var(--tx3); }
+
+/* Cada dato es un botón que se convierte en campo: el borde al pasar por encima
+   avisa de que se puede tocar. */
+.celda {
+  display: flex; align-items: center;
+  max-width: 100%; min-height: 32px;
+  padding: 4px 7px;
+  font: inherit; color: inherit; text-align: left;
+  background: none; border: 1px solid transparent; border-radius: var(--r-sm);
+  cursor: text;
+  /* Al ir con el tabulador, que no quede debajo de las cabeceras. */
+  scroll-margin: calc(var(--tope) + 76px) 0 70px;
+}
+.celda:hover { border-color: var(--border2); background: var(--input-bg); }
+.corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vacio { color: var(--tx3); opacity: 0; }
+.celda:hover .vacio, .celda:focus-visible .vacio { opacity: 1; }
+td > .celda:not(.fija) { width: 100%; }
+.colImporte .celda { justify-content: flex-end; font-weight: 600; white-space: nowrap; }
+.fecha { color: var(--tx3); font-size: 12px; white-space: nowrap; }
+.tabla:not([data-pordia]) .fecha { color: var(--tx1); }
+.neutro { color: var(--tx2); }
+.punto { width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.fija { cursor: pointer; }
+.fija:hover { border-color: transparent; background: none; }
+.colImporte .fija { width: 100%; }
+.candado { width: 11px; height: 11px; margin-left: 6px; flex-shrink: 0; fill: var(--tx3); }
+
+.celdaInput {
+  width: 100%; height: 32px; padding: 4px 7px;
+  font: inherit; color: var(--tx1);
+  background: var(--input-bg); border: 1px solid var(--accent); border-radius: var(--r-sm);
+}
+.celdaInput:focus, .celdaInput:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.15); }
+.celdaInput[aria-invalid='true'] { border-color: var(--down); box-shadow: 0 0 0 3px rgba(248, 81, 73, 0.15); }
+.colImporte .celdaInput { text-align: right; }
+/* En una columna estrecha, el campo de fecha se sale por encima de la siguiente. */
+.colFecha { position: relative; }
+.colFecha .celdaInput { position: relative; z-index: 2; width: 134px; font-size: 13px; }
+.celdaLista > button { height: 32px; padding: 4px 7px; font-size: 13px; border-radius: var(--r-sm); }
+
+.etiqueta { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Traspaso entre cuentas propias: ni ingreso ni gasto, de ahí el color neutro. */
+.etiquetaTransferencia { margin-left: 7px; color: var(--purple); background: rgba(139, 126, 200, 0.15); }
+.etiquetaInversion { color: var(--blue); background: rgba(47, 129, 247, 0.15); }
+.traspaso { display: flex; align-items: center; min-width: 0; }
+.traspaso > span { color: var(--tx3); flex-shrink: 0; }
+.traspaso > .celda { min-width: 0; flex: 0 1 auto; }
+.traspaso > .celda:first-child { flex-shrink: 0; max-width: 50%; }
+.traspaso > .celdaLista { flex: 1 1 60%; }
+
+/* ── Marcados y páginas ── */
+.barra {
+  position: sticky; bottom: 14px; z-index: 30;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  width: fit-content; margin: 14px auto 0; padding: 8px 10px 8px 16px;
+  font-size: 13px; color: var(--tx1);
+  background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r-lg);
+  box-shadow: 0 8px 32px var(--shadow);
+}
+.barra > span { margin-right: 6px; }
+.barra button { padding: 7px 14px; font-size: 13px; }
+.pie { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding-top: 10px; font-size: 12px; color: var(--tx2); }
+.pie .totales { margin-left: 0; }
+.paginas { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.paginas button:disabled { opacity: 0.5; cursor: default; }
+.elegirCuenta { display: grid; gap: 8px; padding-bottom: 14px; }
+.elegirCuenta button { text-align: left; }
+
+/* ── Pantallas estrechas: dos líneas por movimiento ── */
+.movilDia { position: sticky; top: var(--tope); z-index: 3; display: flex; justify-content: space-between; gap: 12px; padding: 7px 8px; font-size: 13px; color: var(--tx2); background: var(--bg2); border-radius: var(--r-sm); }
+.movilTotal { font-weight: 600; white-space: nowrap; }
+.movilFila { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 6px; font: inherit; text-align: left; color: var(--tx1); background: none; border: none; border-bottom: 1px solid var(--border); cursor: pointer; }
+.movilFila[aria-pressed='true'] { background: rgba(47, 129, 247, 0.09); }
+.movilTexto { flex: 1; min-width: 0; }
+.movilTexto span { display: block; overflow-wrap: anywhere; font-size: 14px; }
+.movilTexto small { display: block; font-size: 12px; color: var(--tx2); }
+.movilImporte { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.movilMarca { width: 20px; height: 20px; flex-shrink: 0; border: 1.5px solid var(--border2); border-radius: 6px; }
+.movilMarca[data-marcada] { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: var(--accent); }
+
+@media (min-width: 1024px) {
+  .cabeza { gap: 8px 12px; margin-bottom: 8px; }
+  .cabeza .filtros { flex: 1 1 560px; flex-wrap: nowrap; margin: 0; }
+  .cabeza .filtros > div { min-width: 0; }
+  .cabeza button { white-space: nowrap; }
+  .panel {
+    position: sticky; top: 95px; z-index: 35;
+    max-height: calc(100vh - 109px);
+    display: flex;
+  }
+}
+/* Sin sitio para los dos, el panel va por encima del borde derecho de la lista. */
+@media (min-width: 1024px) and (max-width: 1359px) {
+  .lista, .panel { grid-area: 1 / 1; }
+  .panel { justify-self: end; width: 350px; }
+  .panel > * { box-shadow: 0 12px 40px var(--shadow); }
+  .tabla[data-pordia] thead .colFecha { width: 74px; }
+}
+@media (min-width: 1360px) {
+  .cuerpo[data-panel] { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+/* Con el panel al lado sobra la fecha de cada fila: ya la da la cabecera del día. */
+@media (min-width: 1360px) and (max-width: 1599px) {
+  .cuerpo[data-panel] .tabla[data-pordia] .colFecha { width: 0; }
+  .cuerpo[data-panel] .tabla[data-pordia] .colFecha > * { display: none; }
+  .cuerpo[data-panel] .colImporte { width: 108px; }
+}
+/* Solo se mueve la lista (`.pantalla-fija`, en global.css). */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .lista { --tope: 0px; }
+  /* Con muchas cuentas, como mucho dos filas y media. */
+  .saldos { max-height: 160px; overflow-y: auto; }
+  .panel { top: 0; max-height: calc(100vh - 190px); }
+  .llena { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .llena > .lista { position: relative; padding-bottom: 10px; }
+  .llena > .panel { position: relative; max-height: 100%; min-height: 0; align-items: flex-start; }
+  .zona { margin-right: -0.6rem; padding-right: 0.6rem; }
+  .llena .barra { position: absolute; left: 50%; bottom: 60px; margin: 0; transform: translateX(-50%); white-space: nowrap; flex-wrap: nowrap; }
+  /* Que la barra de marcados no tape el último. */
+  .zona[data-marcados] { padding-bottom: 64px; }
+}
+@media (max-width: 1023px) {
+  .filtros > input { max-width: none; }
+  .totales { margin-left: 0; width: 100%; }
+}
+@media (max-width: 768px) {
+  .lista { --tope: 52px; }
+  .saldos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .saldo:first-child { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  /* El botón flotante «+ Movimiento» ya está siempre en pantalla. */
+  .anadir { display: none; }
+  .botones { width: 100%; }
+  .botones button { flex: 1; padding: 8px 6px; font-size: 12px; }
+  .filtros > div:not(.totales) { width: calc(50% - 4px); }
+  .filtros > input { flex: 1 1 calc(50% - 4px); font-size: 16px; padding: 7px 10px; }
+  .quitar { display: none; }
+  .barra { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}

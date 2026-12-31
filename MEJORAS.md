@@ -20,8 +20,8 @@ Se dejan para cuando se cambien el diseño y la forma de interactuar, para no ha
 - **Ingresos se desborda en móvil**: 55 px de más a 390 px de ancho (`front/pages/Ingresos.tsx` y su `.module.css`).
 - **Traducciones**: `es`, `ca` y `en` cubren menú, login, logros, resumen, cabecera y títulos del dashboard y parte de Ajustes. El resto está escrito en castellano. Importes y fechas usan siempre `es-ES` (`front/lib/format.ts`), y los mensajes del back también van en castellano.
 - **Cerrar con Esc y foco**: falta en el modal de feedback (`FeedbackModal.tsx`) y en los menús móviles (`front/components/layout/Topbar.tsx`).
-- **Skeletons y borrado optimista**: siguen con "Cargando…" los widgets (`WidgetState.tsx`), Incidencias, el paso a los movimientos de una cuenta y la carga de cada página. Borrado optimista solo en inversiones, deudas y recurrentes.
-- **Teclado**: las filas de movimientos y las cabeceras para ordenar solo responden al ratón (`front/components/cuentas/CuentaMovimientosDetalle.tsx`).
+- **Skeletons y borrado optimista**: siguen con "Cargando…" los widgets (`WidgetState.tsx`), Incidencias y la carga de cada página. Borrado optimista solo en inversiones, deudas y recurrentes.
+- **Teclado**: las cabeceras para ordenar posiciones solo responden al ratón (`PosicionesTabla.tsx`). En movimientos ya va con teclado.
 - **Contraste**: sin medir.
 - **Presupuestos con alertas**: la barra cambia de color al 80 % y al 100 %, sin aviso fuera de esa pantalla.
 - **Multimoneda y tema**: elegir €, $ o £ solo cambia el símbolo, no convierte. El tema no sigue el del sistema.
@@ -81,11 +81,11 @@ Se dejan para cuando se cambien el diseño y la forma de interactuar, para no ha
 | Recalcular saldo al editar o borrar | Hecho: el saldo se calcula, no se guarda | `back/service/impl/CuentaServiceImpl.java` |
 | Confirmación al borrar y avisos | Hecho | `front/components/ui/ConfirmProvider.tsx`, `front/lib/notify.ts` |
 | Estados vacíos con acción | Hecho | `front/components/ui/EmptyState.tsx` |
-| Ordenar tablas y paginar | Hecho en movimientos; en posiciones, solo ordenar | `CuentaMovimientosDetalle.tsx`, `PosicionesTabla.tsx` |
+| Ordenar tablas y paginar | Hecho en movimientos; en posiciones, solo ordenar | `TablaMovimientos.tsx`, `PosicionesTabla.tsx` |
 | Campo de importe con símbolo | Hecho | `front/components/ui/MoneyInput.tsx` |
 | Importes negativos colados | Hecho: la API los rechaza y el signo lo pone el back | `back/dto/cuenta/TransaccionDTO.java`, `CuentaServiceImpl.java` |
 | Token fuera de `localStorage` | Hecho: cookie httpOnly y CSRF | `back/config/AuthCookies.java` |
 | CORS en Spring | Hecho | `back/config/SecurityConfig.java` |
 | ErrorBoundary y errores centralizados | Hecho | `front/components/ui/ErrorBoundary.tsx`, `front/lib/api.ts` |
-| Borrar `Movimientos.tsx` | Hecho: ya no existe | `front/pages/` |
+| Una sola pantalla de movimientos | Hecho: todas las cuentas, con edición en la tabla, panel y varios a la vez | `front/pages/Movimientos.tsx`, `front/components/movimientos/` |
 | Tablas en móvil | Hecho: tarjetas apiladas | `front/styles/global.css`, `Movimientos.module.css` |

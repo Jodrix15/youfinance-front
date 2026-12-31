@@ -114,6 +114,20 @@ export interface TransaccionDTO {
   importe: number
   descripcion?: string
   fecha: string
+  // Solo al editar: cuenta a la que se cambia el movimiento.
+  cuentaId?: number
+}
+
+/** Campos que se pueden cambiar en uno o varios movimientos a la vez. Lo que falta no se toca. */
+export interface CambiosMovimiento {
+  fecha?: string
+  // Vacía = se borra.
+  descripcion?: string
+  categoriaId?: number
+  cuentaId?: number
+  // Solo transferencias: la otra cuenta del traspaso.
+  otraCuentaId?: number
+  importe?: number
 }
 
 export interface Movimiento extends TransaccionResponse {
