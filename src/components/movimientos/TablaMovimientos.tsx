@@ -18,6 +18,7 @@ import { Importe, TituloDia, TotalDelDia } from './CabeceraDia'
 import {
   categoriasPara,
   cuentasPara,
+  enPrestamos,
   esDeInversion,
   esTransferencia,
   fechaCorta,
@@ -149,6 +150,7 @@ function Fila({ m, ...p }: { m: Movimiento } & Props) {
   const transferencia = esTransferencia(m)
   const deInversion = esDeInversion(m)
   const importe = String(Math.abs(Number(m.importe)))
+  const prestado = enPrestamos(m)
   const abrir = () => p.abrir(m)
 
   return (
@@ -181,7 +183,12 @@ function Fila({ m, ...p }: { m: Movimiento } & Props) {
           valor={m.descripcion ?? ''}
           onGuardar={(descripcion) => p.editar(m, { descripcion }, { descripcion })}
         >
-          {m.descripcion ? <span className={s.corta}>{m.descripcion}</span> : <span className={s.vacio}>Añadir</span>}
+          {prestado ? (
+            <span className={s.conEtiqueta}>
+              <span className={s.corta}>{m.descripcion}</span>
+              <small className={s.etiquetaPrestamo}>{prestado.etiqueta}</small>
+            </span>
+          ) : m.descripcion ? <span className={s.corta}>{m.descripcion}</span> : <span className={s.vacio}>Añadir</span>}
           {m.huchaNombre && <span className={s.conHucha} title={`Pagado con la hucha ${m.huchaNombre}`}>con {m.huchaNombre}</span>}
           {m.pagoDe && (
             <span className={s.pagoDe} role="img" title={textoPagoDe(m.pagoDe)} aria-label={textoPagoDe(m.pagoDe)}>
@@ -241,7 +248,7 @@ function Fila({ m, ...p }: { m: Movimiento } & Props) {
               p.editar(m, { importe: Number(v) }, { importe: Number(m.importe) < 0 ? -Number(v) : Number(v) })
             }}
           >
-            <Importe importe={m.importe} neutro={transferencia && p.todas} />
+            <Importe importe={m.importe} neutro={transferencia && p.todas} nota={prestado?.nota} />
           </CeldaTexto>
         )}
       </td>
@@ -273,6 +280,8 @@ function CeldaCategoria({ m, nombre, ...p }: { m: Movimiento; nombre: string } &
   const opciones = categoriasPara(m, p.categorias, p.cuentas)
   const actual = p.categorias.find((c) => c.id === m.categoriaId)
   const enInversion = p.cuentas.find((c) => c.id === m.cuentaId)?.tipo === 'INVERSION'
+  // Un préstamo entero o su devolución no suman en ninguna categoría.
+  const sinCategoria = enPrestamos(m)?.categoria
 
   // «Crear…» solo si no existe ya. Un ingreso nuevo necesita familia, salvo en una
   // cuenta de inversión, donde siempre es la de Inversión.
@@ -303,8 +312,8 @@ function CeldaCategoria({ m, nombre, ...p }: { m: Movimiento; nombre: string } &
           p.editar(m, { categoriaId: elegida.id }, { categoriaId: elegida.id, categoriaNombre: elegida.nombre })
       }}
     >
-      <IconoCategoria icono={actual?.icono} color={actual?.color} punto={s.punto} />
-      <span className={s.corta}>{m.categoriaNombre ?? '—'}</span>
+      {!sinCategoria && <IconoCategoria icono={actual?.icono} color={actual?.color} punto={s.punto} />}
+      <span className={s.corta}>{sinCategoria ?? m.categoriaNombre ?? '—'}</span>
     </CeldaLista>
   )
 }

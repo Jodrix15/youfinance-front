@@ -8,6 +8,7 @@ import { renderApp } from '@/test/render'
 import Dashboard from './Dashboard'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: { getDashboard: vi.fn(), updateDashboard: vi.fn() },
   huchasApi: {},

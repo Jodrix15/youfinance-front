@@ -9,6 +9,7 @@ import { renderApp } from '@/test/render'
 import Buscador from './Buscador'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: { cuentas: vi.fn(), categorias: vi.fn() },

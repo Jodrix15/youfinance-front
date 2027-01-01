@@ -7,6 +7,7 @@ import { renderApp } from '@/test/render'
 import type { DeudaResponse } from '@/types/api'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: { cuentas: vi.fn(), categorias: vi.fn(), pagarDeuda: vi.fn(), crearCategoria: vi.fn() },

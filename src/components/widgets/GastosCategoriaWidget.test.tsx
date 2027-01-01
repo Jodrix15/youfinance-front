@@ -8,6 +8,7 @@ import GastosCategoriaWidget from './GastosCategoriaWidget'
 import RitmoGastoWidget from './RitmoGastoWidget'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: { gastosCategoria: vi.fn(), movimientos: vi.fn() },

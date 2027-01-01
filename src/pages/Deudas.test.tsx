@@ -12,6 +12,7 @@ vi.mock('react-chartjs-2', () => ({
   Line: ({ data }: { data: { datasets: { label: string }[] } }) => <div data-testid="linea">{data.datasets.map((d) => d.label).join('|')}</div>,
 }))
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: {

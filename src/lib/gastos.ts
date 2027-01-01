@@ -16,9 +16,12 @@ export const diasDelMes = ({ anio, mes }: Mes) => new Date(anio, mes, 0).getDate
 const diaDe = (m: Movimiento) => Number(m.fechaTransaccion?.slice(8, 10))
 const delMes = (m: Movimiento, clave: string) => !!m.fechaTransaccion?.startsWith(clave)
 
-/** Lo que suma un movimiento a su categoría: positivo si es lo normal en su tipo (un gasto que sale). */
+/**
+ * Lo que suma un movimiento a su categoría: positivo si es lo normal en su tipo (un gasto que sale).
+ * Sin lo que otros deben de él ni lo que solo es dinero que vuelve.
+ */
 export const magnitud = (m: Movimiento) =>
-  (m.tipoMovimiento === 'INGRESO' ? 1 : -1) * Number(m.importe || 0)
+  (m.tipoMovimiento === 'INGRESO' ? 1 : -1) * Number(m.propio ?? m.importe ?? 0)
 
 /** Redondea a céntimos: sumar decimales en coma flotante deja restos. */
 const centimos = (n: number) => Math.round(n * 100) / 100

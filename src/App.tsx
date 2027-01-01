@@ -96,7 +96,7 @@ export default function App() {
         <Route path="/ingresos" element={<Ingresos />} />
         <Route path="/recurrentes/:vista?" element={<Recurrentes />} />
         <Route path="/suscripciones" element={<Navigate to="/recurrentes/suscripciones" replace />} />
-        <Route path="/deudas" element={<Deudas />} />
+        <Route path="/deudas/:vista?" element={<Deudas />} />
         <Route path="/inversiones" element={<Inversiones />} />
         <Route path="/inversiones/cuentas/:id" element={<ACuentaDeInversion />} />
         <Route path="/presupuestos" element={<Presupuestos />} />

@@ -73,6 +73,9 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - El valor de una posición con cantidad lo calcula el back (cantidad × precio). Mientras el precio no sea automático se puede escribir lo que vale («Cambiar valor actual»): lo que se guarda es el precio, valor ÷ cantidad.
 - Una hucha está en una sola cuenta corriente y no cambia su saldo: es una parte de él. Lo libre y lo que hay en cada una lo calcula el back. `vistaPrevia`, en `components/huchas/comun.ts`, repite su cuenta solo para el alta.
 - La ficha de una cuenta enseña todos sus movimientos con la misma lista que Movimientos (`<Movimientos ficha={…}>`): lo que se cambie en una sale en la otra. Ahí no hay columna Cuenta, el detalle va en el hueco del panel de la ficha y lo que va a las huchas sale en gris, solo sin filtros.
+- Deudas tiene dos pestañas con dirección propia: Debo (`/deudas`) y Me deben (`/deudas/me-deben`, `?prestamo=` abre uno).
+- Para sumar gastos o ingresos de movimientos se usa `magnitud` (`lib/gastos`) o `propio`, nunca `importe`: una parte puede ser de otros o dinero que vuelve. Los saldos sí usan `importe`. Cómo sale en la lista lo dice `enPrestamos` (`movimientos/comun`).
+- Lo que le deben al usuario no suma en el patrimonio hasta que vuelve.
 - En Huchas solo se ahorra. Lo que se debe está en Deudas: `/huchas/deudas` lleva allí.
 - Las huchas se gestionan en Huchas (`/huchas`, ficha en `/huchas/ID`, alta desde una cuenta con `/huchas?nueva=ID`). En Cuentas y en la ficha de la cuenta, pulsar una abre su `PanelHucha` (meter, sacar, editar), sin salir de la página.
 - El dinero que va a una hucha no es un movimiento: no sale en Movimientos, solo en gris en la ficha de su cuenta. Un gasto pagado con una hucha sí, con «con {hucha}».

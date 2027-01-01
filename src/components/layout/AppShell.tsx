@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { financeApi, huchasApi } from '@/lib/finance'
+import { financeApi, huchasApi, prestamosApi } from '@/lib/finance'
 import { useLogros } from '@/hooks/useFinance'
 import { notifyOk } from '@/lib/notify'
 import { mayuscula } from '@/lib/recurrentes'
@@ -74,7 +74,7 @@ export default function AppShell() {
     },
     '/deudas': {
       title: t('nav.deudas'),
-      subtitle: 'Lo que debes, a quién y cuánto te queda por pagar',
+      subtitle: 'Lo que debes y lo que te deben',
     },
     '/inversiones': {
       title: t('nav.inversiones'),
@@ -90,7 +90,7 @@ export default function AppShell() {
     },
   }
   // Las pestañas tienen dirección propia, pero comparten encabezado.
-  const meta = pageMeta[pathname.replace(/^(\/recurrentes)\/.*/, '$1')]
+  const meta = pageMeta[pathname.replace(/^(\/recurrentes|\/deudas)\/.*/, '$1')]
 
   // Evalúa logros al entrar y avisa con un toast de los recién desbloqueados.
   const { data: logros } = useLogros()
@@ -125,6 +125,7 @@ export default function AppShell() {
       { queryKey: ['categorias'], queryFn: financeApi.categorias },
       { queryKey: ['movimientos'], queryFn: financeApi.movimientos },
       { queryKey: ['huchas'], queryFn: huchasApi.resumen },
+      { queryKey: ['prestamos'], queryFn: prestamosApi.todos },
       { queryKey: ['patrimonio'], queryFn: financeApi.patrimonio },
       { queryKey: ['rango'], queryFn: financeApi.rango },
       // Resúmenes / KPIs

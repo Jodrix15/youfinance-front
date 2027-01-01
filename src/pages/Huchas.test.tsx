@@ -11,6 +11,7 @@ import HuchaFicha from './HuchaFicha'
 import Huchas from './Huchas'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: {

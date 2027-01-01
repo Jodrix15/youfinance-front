@@ -17,6 +17,10 @@ function mensaje(movs: Movimiento[]): string {
     partes.push('Las transferencias se borran en las dos cuentas.')
   if (movs.some((m) => m.tipoMovimiento === 'INVERSION'))
     partes.push('Al borrar una aportación o una venta cambia el efectivo de la cuenta, pero no la posición.')
+  if (movs.some((m) => m.deben?.length))
+    partes.push('Lo que te deben sigue en «Me deben», sin enlazar.')
+  const vuelven = [...new Set(movs.flatMap((m) => m.devolucionDe?.quien ?? []))]
+  if (vuelven.length) partes.push(`${vuelven.join(' y ')} ${vuelven.length > 1 ? 'volverán' : 'volverá'} a deberte ese dinero.`)
   partes.push('No se puede deshacer.')
   return partes.join(' ')
 }

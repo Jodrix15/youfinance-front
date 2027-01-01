@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { totalMeDeben } from '@/components/deudas/prestamos'
+import { usePrestamos } from '@/hooks/useFinance'
 import { descargarCsv, texto } from '@/lib/exportarCsv'
 import { hoyISO } from '@/lib/fecha'
 import { formatEur } from '@/lib/format'
@@ -13,6 +16,8 @@ interface Props {
 
 /** Cuánto pesa cada grupo en lo que se tiene y en lo que se debe. */
 export default function Resumen({ grupos, elementos, subtotal }: Props) {
+  const teDeben = totalMeDeben(usePrestamos().data ?? [])
+
   function descargar() {
     const filas = elementos.map((e) => {
       const g = grupos.find((x) => x.clave === e.grupo)
@@ -61,6 +66,12 @@ export default function Resumen({ grupos, elementos, subtotal }: Props) {
       {lado('Lo que tienes', false)}
       <hr />
       {lado('Lo que debes', true)}
+      {teDeben > 0 && (
+        <div className={`${s.linea} ${s.teDeben}`}>
+          <span>Te deben<small>No suma en el patrimonio hasta que te lo devuelvan</small></span>
+          <b><Link to="/deudas/me-deben">{formatEur(teDeben)}</Link></b>
+        </div>
+      )}
       <hr />
       <button type="button" className={s.enlace} onClick={descargar}>Descargar CSV</button>
     </aside>

@@ -39,7 +39,7 @@ function totalesPorDia(movs: Movimiento[]): Map<string, TotalDia> {
   const dias = new Map<string, TotalDia>()
   for (const m of movs) {
     const d = dias.get(m.fechaTransaccion) ?? { fecha: m.fechaTransaccion, movimientos: 0, total: 0 }
-    dias.set(m.fechaTransaccion, { ...d, movimientos: d.movimientos + 1, total: Number(d.total) + Number(m.importe) })
+    dias.set(m.fechaTransaccion, { ...d, movimientos: d.movimientos + 1, total: Number(d.total) + Number(m.propio ?? m.importe) })
   }
   return dias
 }

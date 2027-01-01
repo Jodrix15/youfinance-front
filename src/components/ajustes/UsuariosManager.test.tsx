@@ -9,7 +9,8 @@ import { USER_KEY } from '@/lib/sesion'
 import Ajustes from '@/pages/Ajustes'
 import { renderApp } from '@/test/render'
 
-vi.mock('@/lib/finance', () => ({ authApi: {}, userApi: { me: vi.fn() }, financeApi: {} }))
+vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] }, authApi: {}, userApi: { me: vi.fn() }, financeApi: {} }))
 vi.mock('@/lib/adminApi', () => ({
   adminApi: { usuarios: vi.fn(), contrasenaTemporal: vi.fn() },
 }))

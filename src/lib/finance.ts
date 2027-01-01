@@ -1,5 +1,9 @@
 import { api } from './api'
 import type {
+  CobroDTO,
+  PersonaDebe,
+  PrestamoDTO,
+  PrestamoResponse,
   ActividadHucha,
   AsignarDineroDTO,
   EditarHuchaDTO,
@@ -357,4 +361,19 @@ export const huchasApi = {
   borrarMovimiento: (id: number) => api.delete<void>(`/api/hucha/movimiento/${id}`).then(nada),
   usarCuenta: (cuentaId: number, paraHuchas: boolean) =>
     api.put<void>(`/api/hucha/cuenta/${cuentaId}`, { paraHuchas }).then(nada),
+}
+
+// ── Me deben ──
+export const prestamosApi = {
+  todos: () => api.get<PrestamoResponse[]>('/api/prestamo').then((r) => r.data),
+  crear: (body: PrestamoDTO) => api.post<PrestamoResponse>('/api/prestamo', body).then((r) => r.data),
+  editar: (id: number, body: PrestamoDTO) => api.put<PrestamoResponse>(`/api/prestamo/${id}`, body).then((r) => r.data),
+  borrar: (id: number) => api.delete<void>(`/api/prestamo/${id}`).then(nada),
+  cobrar: (id: number, body: CobroDTO) => api.post<PrestamoResponse>(`/api/prestamo/${id}/cobro`, body).then((r) => r.data),
+  soltarCobro: (id: number, transaccionId: number) =>
+    api.delete<PrestamoResponse>(`/api/prestamo/${id}/cobro/${transaccionId}`).then((r) => r.data),
+  perder: (id: number, perdido: boolean) =>
+    api.request<PrestamoResponse>({ method: perdido ? 'post' : 'delete', url: `/api/prestamo/${id}/perdido` }).then((r) => r.data),
+  repartir: (transaccionId: number, personas: PersonaDebe[]) =>
+    api.post<void>(`/api/transacciones/${transaccionId}/prestamos`, { personas }).then(nada),
 }

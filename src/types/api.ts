@@ -123,6 +123,8 @@ export interface TransaccionDTO {
   cuentaId?: number
   // Hucha con la que se paga un gasto. Sin él no cambia; 0 = con lo libre.
   huchaId?: number
+  // Solo al crear un gasto: quién debe una parte.
+  deben?: PersonaDebe[]
 }
 
 /** Campos que se pueden cambiar en uno o varios movimientos a la vez. Lo que falta no se toca. */
@@ -141,7 +143,54 @@ export interface Movimiento extends TransaccionResponse {
   cuentaNombre: string
   // El recurrente que paga; ausente con un back anterior.
   pagoDe?: PagoDe | null
+  // La parte que es gasto o ingreso del usuario, con signo. Es lo que se suma en los totales.
+  propio?: number
+  // Quién debe parte de este gasto.
+  deben?: { prestamoId: number; quien: string; importe: number; pendiente: number; perdido: number }[]
+  // El préstamo que devuelve este ingreso.
+  devolucionDe?: { prestamoId: number; quien: string } | null
 }
+
+export interface PersonaDebe {
+  quien: string
+  importe: number
+}
+
+/** Movimiento con el que salió o volvió lo que le deben. */
+export interface MovimientoPrestamo {
+  id: number
+  descripcion: string | null
+  fecha: string
+  importe: number
+  cuentaNombre: string
+}
+
+/** Dinero del usuario que tiene otra persona. */
+export interface PrestamoResponse extends PersonaDebe {
+  id: number
+  motivo: string | null
+  fecha: string
+  prevista: string | null
+  perdidoEl: string | null
+  devuelto: number
+  /** 0 si se ha dado por perdido. */
+  pendiente: number
+  perdido: number
+  /** null = no está apuntado. */
+  movimiento: MovimientoPrestamo | null
+  cobros: MovimientoPrestamo[]
+}
+
+export interface PrestamoDTO extends PersonaDebe {
+  motivo: string | null
+  fecha: string
+  prevista: string | null
+  /** Solo al crearlo: cuenta de la que sale. null = no crea ningún movimiento. */
+  cuentaId?: number | null
+}
+
+/** Un ingreso ya apuntado, o los datos para apuntarlo. */
+export type CobroDTO = { transaccionId: number } | { cuentaId: number; importe: number; fecha: string }
 
 /** Recurrente y mes ('2026-11') que paga un movimiento. */
 export interface PagoDe {

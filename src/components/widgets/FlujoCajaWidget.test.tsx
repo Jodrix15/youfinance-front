@@ -7,6 +7,7 @@ import { renderApp } from '@/test/render'
 import FlujoCajaWidget from './FlujoCajaWidget'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: { flujoCaja: vi.fn(), gastosCategoria: vi.fn(), ingresosPorCategoria: vi.fn() },

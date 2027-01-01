@@ -10,6 +10,7 @@ import Inversiones from './Inversiones'
 vi.mock('@/context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('react-chartjs-2', () => ({ Line: () => null, Bar: () => null, Doughnut: () => null, Chart: () => null }))
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: new Proxy({} as Record<string, unknown>, {

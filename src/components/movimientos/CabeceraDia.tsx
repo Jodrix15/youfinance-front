@@ -26,15 +26,18 @@ export function TotalDelDia({ dia }: { dia?: TotalDia }) {
 
 /**
  * Importe con su signo. En una transferencia vista desde todas las cuentas no hay
- * signo: el dinero ni entra ni sale, solo cambia de sitio.
+ * signo: el dinero ni entra ni sale, solo cambia de sitio. `nota` va debajo: lo que
+ * cuenta de verdad cuando una parte es de otros.
  */
-export function Importe({ importe, neutro }: { importe: number; neutro: boolean }) {
+export function Importe({ importe, neutro, nota }: { importe: number; neutro: boolean; nota?: string }) {
   const n = Number(importe)
   if (neutro) return <span className={s.neutro}>{formatEur(Math.abs(n))}</span>
   return (
-    <span style={{ color: n < 0 ? 'var(--down)' : 'var(--up)' }}>
+    // Lo que vuelve no es un ingreso: sin el verde.
+    <span style={{ color: n < 0 ? 'var(--down)' : nota ? 'var(--tx1)' : 'var(--up)' }}>
       {n < 0 ? '−' : '+'}
       {formatEur(Math.abs(n))}
+      {nota && <small className={s.notaImporte}>{nota}</small>}
     </span>
   )
 }

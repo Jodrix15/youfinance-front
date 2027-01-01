@@ -23,7 +23,12 @@ import EnlaceRecurrente from './EnlaceRecurrente'
 import { TIPO_LABEL, TIPOS } from './tiposMovimiento'
 import PartirModal from './PartirModal'
 import { useBorrarConAviso } from './useBorrarConAviso'
+import EnPrestamos from '@/components/deudas/EnPrestamos'
+import FilasPersonas from '@/components/deudas/FilasPersonas'
+import RepartirModal from '@/components/deudas/RepartirModal'
+import { leerPersonas, personaVacia, type Persona } from '@/components/deudas/prestamos'
 import s from '@/pages/Movimientos.module.css'
+import d from '@/components/deudas/Deudas.module.css'
 
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
 
@@ -80,6 +85,10 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
   const [partiendo, setPartiendo] = useState(false)
   const sePuedePartir =
     movimiento?.tipoMovimiento === 'GASTO' || movimiento?.tipoMovimiento === 'INGRESO'
+  const enPrestamo = !!movimiento?.deben?.length || !!movimiento?.devolucionDe
+  const [repartiendo, setRepartiendo] = useState(false)
+  // Al añadir un gasto: quién debe una parte. null = nadie.
+  const [personas, setPersonas] = useState<Persona[] | null>(null)
   // Si el apunte que se edita es el que recibe el dinero (importe positivo). Se
   // conserva su papel para que editar desde el lado receptor no invierta el
   // sentido de la transferencia sin avisar.
@@ -200,7 +209,7 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
         return setErr({ field: 'cuentaDestino', msg: `Elige la ${labelOtraCuenta.toLowerCase()}.` })
       if (destinoId === cuenta.id)
         return setErr({ field: 'cuentaDestino', msg: 'Tiene que ser una cuenta distinta a esta.' })
-    } else if (!catName) {
+    } else if (!catName && !(movimiento && movimiento.categoriaId == null && tipo === movimiento.tipoMovimiento)) {
       return setErr({ field: 'catName', msg: 'Indica una categoría.' })
     } else if (ingresoDeInversion) {
       // Una categoría de ingreso de otra familia con ese nombre no se puede reutilizar aquí.
@@ -217,12 +226,19 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
         })
     }
 
+    let deben
+    if (!movimiento && tipo === 'GASTO' && personas) {
+      const r = leerPersonas(personas, importe)
+      if ('error' in r) return setErr({ field: 'personas', msg: r.error })
+      deben = r.deben
+    }
+
     try {
       const base = { importe, descripcion: form.descripcion.trim() || undefined, fecha: form.fecha }
       // Una transferencia no lleva categoría: no es ni ingreso ni gasto.
       const dto = esTransferencia
         ? { tipoMovimiento: tipo, cuentaDestinoId: destinoId, ...base }
-        : { tipoMovimiento: tipo, categoriaId: await resolverCategoriaId(catName), huchaId: pagable && cambiaHucha ? Number(form.huchaId) : undefined, ...base }
+        : { tipoMovimiento: tipo, categoriaId: catName ? await resolverCategoriaId(catName) : undefined, deben, huchaId: pagable && cambiaHucha ? Number(form.huchaId) : undefined, ...base }
       if (movimiento) {
         const guardado = await actualizar.mutateAsync({
           cuentaId: movimiento.cuentaId ?? cuenta.id,
@@ -283,6 +299,10 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
   )
   // En ventana, una sustituye a la otra: dos a la vez se cerrarían juntas con Escape.
   if (partir && !enPanel) return partir
+  const repartir = movimiento && repartiendo && (
+    <RepartirModal movimiento={movimiento} onClose={() => setRepartiendo(false)} />
+  )
+  if (repartir && !enPanel) return repartir
 
   return (
     <>
@@ -445,12 +465,28 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
               />
             </div>
           </div>
+          {!movimiento && tipo === 'GASTO' && (
+            <>
+              <label className={d.opcion}>
+                <input type="checkbox" checked={!!personas} onChange={(e) => { setPersonas(e.target.checked ? [personaVacia()] : null); set({}) }} />
+                <span>Me deben una parte<small>Para cuando pagas por otros o prestas dinero</small></span>
+              </label>
+              {personas && (
+                <FilasPersonas
+                  personas={personas}
+                  total={num(form.importe) || 0}
+                  error={err?.field === 'personas' ? err.msg : null}
+                  onChange={(p) => { setPersonas(p); set({}) }}
+                />
+              )}
+            </>
+          )}
           {sePuedePartir && (
             <button
               type="button"
               className={s.btnGhost}
-              disabled={tocado}
-              title={tocado ? 'Guarda antes los cambios' : undefined}
+              disabled={tocado || enPrestamo}
+              title={enPrestamo ? 'Está en «Me deben»: quítalo antes de allí' : tocado ? 'Guarda antes los cambios' : undefined}
               onClick={() => setPartiendo(true)}
             >
               Partir en varias categorías
@@ -471,10 +507,14 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
           )}
         </form>
         {movimiento?.tipoMovimiento === 'GASTO' && <EnlaceRecurrente movimiento={movimiento} bloqueado={tocado} />}
+        {movimiento && sePuedePartir && !esInversion && (
+          <EnPrestamos movimiento={movimiento} bloqueado={tocado} onRepartir={() => setRepartiendo(true)} />
+        )}
         </>
       )}
     </Contenedor>
     {partir}
+    {repartir}
     </>
   )
 }

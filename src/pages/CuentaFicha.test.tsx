@@ -9,6 +9,7 @@ import { renderApp } from '@/test/render'
 
 vi.mock('react-chartjs-2', () => ({ Line: () => <div />, Chart: () => <div /> }))
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   huchasApi: { resumen: vi.fn(), deCuenta: vi.fn(), actividad: vi.fn() },
   authApi: {},
   userApi: {},

@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { financeApi, huchasApi, userApi } from '@/lib/finance'
+import { financeApi, huchasApi, prestamosApi, userApi } from '@/lib/finance'
 import { readRangoCache, writeRangoCache } from '@/lib/rangoCache'
 import { useAuth } from '@/context/AuthContext'
 import type {
@@ -24,7 +24,10 @@ import type {
   FeedbackEstado,
   DeudaDTO,
   DeudaResponse,
+  CobroDTO,
   EditarHuchaDTO,
+  PersonaDebe,
+  PrestamoDTO,
   GastoRecurrenteResponse,
   GrupoCategoria,
   ClasificacionInversion,
@@ -84,6 +87,7 @@ export function invalidarPatrimonio(qc: QC) {
 export function invalidarMovimientos(qc: QC) {
   invalidarEfectivo(qc)
   qc.invalidateQueries({ queryKey: ['huchas'] })
+  qc.invalidateQueries({ queryKey: ['prestamos'] })
   // Un movimiento puede ser el pago de un recurrente.
   qc.invalidateQueries({ queryKey: ['recurrentes'] })
   qc.invalidateQueries({ queryKey: ['inversionResumen'] })
@@ -1039,3 +1043,26 @@ export const useAsignarDinero = () => useCambioDeHuchas(huchasApi.asignar)
 export const useBorrarMovimientoHucha = () => useCambioDeHuchas(huchasApi.borrarMovimiento)
 export const useUsarCuentaParaHuchas = () =>
   useCambioDeHuchas(({ id, usar }: { id: number; usar: boolean }) => huchasApi.usarCuenta(id, usar))
+
+// ── Me deben ──
+export function usePrestamos() {
+  return useQuery({ queryKey: ['prestamos'], queryFn: prestamosApi.todos })
+}
+
+/** Prestar y cobrar mueven dinero y cambian qué cuenta como gasto o ingreso. */
+function useCambioDePrestamos<V, R>(mutationFn: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn, onSuccess: () => invalidarMovimientos(qc) })
+}
+export const useCrearPrestamo = () => useCambioDePrestamos(prestamosApi.crear)
+export const useActualizarPrestamo = () =>
+  useCambioDePrestamos(({ id, ...body }: { id: number } & PrestamoDTO) => prestamosApi.editar(id, body))
+export const useEliminarPrestamo = () => useCambioDePrestamos(prestamosApi.borrar)
+export const useCobrarPrestamo = () =>
+  useCambioDePrestamos(({ id, ...body }: { id: number } & CobroDTO) => prestamosApi.cobrar(id, body))
+export const useSoltarCobro = () =>
+  useCambioDePrestamos((v: { id: number; transaccionId: number }) => prestamosApi.soltarCobro(v.id, v.transaccionId))
+export const usePerderPrestamo = () =>
+  useCambioDePrestamos((v: { id: number; perdido: boolean }) => prestamosApi.perder(v.id, v.perdido))
+export const useRepartirGasto = () =>
+  useCambioDePrestamos((v: { id: number; personas: PersonaDebe[] }) => prestamosApi.repartir(v.id, v.personas))

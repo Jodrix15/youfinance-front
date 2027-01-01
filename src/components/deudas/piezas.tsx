@@ -33,3 +33,10 @@ export const Nada = () => <span className={s.nada}>—</span>
 export const Linea = ({ nombre, children }: { nombre: string; children: ReactNode }) => (
   <div className={s.linea}><span>{nombre}</span><b>{children}</b></div>
 )
+
+/** Las dos primeras letras de una persona, con su color. */
+export const Iniciales = ({ nombre, color, grande }: { nombre: string; color: string; grande?: boolean }) => (
+  <span className={`${s.dibujo} ${s.iniciales}`} data-grande={grande || undefined} style={{ '--c': color } as CSSProperties} aria-hidden="true">
+    {nombre.slice(0, 2)}
+  </span>
+)

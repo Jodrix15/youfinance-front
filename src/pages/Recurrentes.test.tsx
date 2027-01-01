@@ -8,6 +8,7 @@ import { renderApp } from '@/test/render'
 import Recurrentes from './Recurrentes'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: {

@@ -200,6 +200,20 @@ export default function Movimientos({ ficha }: { ficha?: EnFicha }) {
   // Los totales vienen del back porque un día puede seguir en la página siguiente.
   const dias = new Map((data?.dias ?? []).map((d) => [d.fecha, d]))
 
+  // Uno en concreto (?ver=12), cuando ya está en la lista.
+  const verPedido = params.get('ver')
+  const pedido = verPedido && !desdePedido ? filas.find((m) => String(m.id) === verPedido) : undefined
+  useEffect(() => {
+    if (enFicha || !pedido) return
+    setUltimoAbierto(pedido)
+    setLateral({ tipo: 'detalle', id: pedido.id })
+    setParams((p) => {
+      const quedan = new URLSearchParams(p)
+      quedan.delete('ver')
+      return quedan
+    }, { replace: true })
+  }, [enFicha, pedido, setParams])
+
   // Al borrar o mover lo último de la última página, esa página deja de existir.
   useEffect(() => {
     if (data && !query.isPlaceholderData && page > 0 && page >= data.totalPaginas)

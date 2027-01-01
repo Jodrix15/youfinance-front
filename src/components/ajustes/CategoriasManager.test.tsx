@@ -6,6 +6,7 @@ import { renderApp } from '@/test/render'
 import CategoriasManager from './CategoriasManager'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   financeApi: {

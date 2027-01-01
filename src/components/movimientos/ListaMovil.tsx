@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import type { Movimiento, MovimientoDeHucha, TotalDia } from '@/types/api'
 import { Importe, TituloDia, TotalDelDia } from './CabeceraDia'
 import { formatEur } from '@/lib/format'
-import { esTransferencia, fechaCorta, juntar, sentido, textoHucha } from './comun'
+import { enPrestamos, esTransferencia, fechaCorta, juntar, sentido, textoHucha } from './comun'
 import s from './Movimientos.module.css'
 
 interface Props {
@@ -51,9 +51,10 @@ export default function ListaMovil({ filas, dias, porDia, todas, marcando, marca
         const marcado = marcados.has(m.id)
         const transferencia = esTransferencia(m)
         const { de, a } = sentido(m)
+        const prestado = enPrestamos(m)
         const debajo = transferencia
           ? ['Transferencia', `${de} → ${a}`]
-          : [m.categoriaNombre ?? 'Sin categoría', todas ? m.cuentaNombre : null, m.huchaNombre ? `con ${m.huchaNombre}` : null, m.pagoDe ? `↻ ${m.pagoDe.nombre}` : null]
+          : [prestado?.categoria ?? m.categoriaNombre ?? 'Sin categoría', todas ? m.cuentaNombre : null, m.huchaNombre ? `con ${m.huchaNombre}` : null, m.pagoDe ? `↻ ${m.pagoDe.nombre}` : null]
         return (
           <Fragment key={m.id}>
             {dia}
@@ -69,9 +70,10 @@ export default function ListaMovil({ filas, dias, porDia, todas, marcando, marca
                 <small>
                   {[porDia ? null : fechaCorta(m.fechaTransaccion), ...debajo].filter(Boolean).join(' · ')}
                 </small>
+                {prestado && <small className={s.etiquetaPrestamo}>{prestado.etiqueta}</small>}
               </span>
               <span className={s.movilImporte}>
-                <Importe importe={m.importe} neutro={transferencia && todas} />
+                <Importe importe={m.importe} neutro={transferencia && todas} nota={prestado?.nota} />
               </span>
             </button>
           </Fragment>

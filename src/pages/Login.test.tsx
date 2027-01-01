@@ -9,6 +9,7 @@ import { renderApp } from '@/test/render'
 import Login from './Login'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: { login: vi.fn(), register: vi.fn(), logout: vi.fn() },
   userApi: { me: vi.fn() },
   financeApi: {},

@@ -8,6 +8,7 @@ import PresupuestoWidget from './PresupuestoWidget'
 import UltimosMovimientosWidget from './UltimosMovimientosWidget'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
   huchasApi: { resumen: async () => ({ huchas: [], cuentas: [] }), deCuenta: async () => [] },

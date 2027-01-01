@@ -7,6 +7,7 @@ import { renderApp } from '@/test/render'
 import MovimientoModal from './MovimientoModal'
 
 vi.mock('@/lib/finance', () => ({
+  prestamosApi: { todos: async () => [] },
   huchasApi: { resumen: vi.fn() },
   authApi: {},
   userApi: {},

@@ -1,3 +1,4 @@
+import { formatEur } from '@/lib/format'
 import { mesLargo } from '@/lib/recurrentes'
 import type { CategoriaResponse, CuentaResponse, Movimiento, MovimientoDeHucha, PagoDe } from '@/types/api'
 
@@ -12,6 +13,24 @@ export const esTransferencia = (m: Movimiento) => m.tipoMovimiento === 'TRANSFER
 export const esDeInversion = (m: Movimiento) => m.tipoMovimiento === 'INVERSION'
 
 export const textoPagoDe = (p: PagoDe) => `Pago de ${p.nombre}, ${mesLargo(p.mes)}`
+
+/** Cómo sale en la lista un gasto del que te deben una parte, o su devolución. null = es uno normal. */
+export function enPrestamos(m: Movimiento): { etiqueta: string; nota: string; categoria?: string } | null {
+  if (m.devolucionDe)
+    return { etiqueta: `Devolución de ${m.devolucionDe.quien}`, nota: 'no es ingreso', categoria: 'Devolución' }
+  const suma = (f: (d: NonNullable<Movimiento['deben']>[number]) => number) =>
+    Math.round((m.deben ?? []).reduce((t, d) => t + f(d), 0) * 100) / 100
+  // Lo perdido vuelve a ser gasto.
+  const deOtros = suma((d) => Number(d.importe) - Number(d.perdido))
+  if (!deOtros) return null
+  const pendiente = suma((d) => Number(d.pendiente))
+  const tuyo = Math.round((Math.abs(Number(m.importe)) - deOtros) * 100) / 100
+  return {
+    etiqueta: pendiente > 0 ? `Te deben ${formatEur(pendiente)}` : 'Devuelto',
+    nota: tuyo > 0 ? `gasto tuyo: ${formatEur(tuyo)}` : 'no es gasto',
+    categoria: tuyo > 0 ? undefined : 'Préstamo',
+  }
+}
 
 const diaMesCorto = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
 const diaMesAnioCorto = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: '2-digit' })
