@@ -18,7 +18,7 @@ import { hoyISO } from '@/lib/fecha'
 import { formatEur } from '@/lib/format'
 import { FAMILIA_OPTIONS } from '@/lib/familias'
 import { guardarUltimaCuenta, leerUltimaCuenta } from '@/lib/ultimaCuenta'
-import type { Movimiento, OrigenIngreso, TipoMovimiento } from '@/types/api'
+import type { Movimiento, OrigenIngreso, TipoMovimiento, TransaccionResponse } from '@/types/api'
 import EnlaceRecurrente from './EnlaceRecurrente'
 import { TIPO_LABEL, TIPOS } from './tiposMovimiento'
 import PartirModal from './PartirModal'
@@ -40,10 +40,14 @@ interface Props {
   /** Se ha tocado algún campo y está sin guardar. */
   onSucio?: () => void
   onClose: () => void
+  /** Con él, guardar no cierra: se sigue con el panel abierto. */
+  onGuardado?: (guardado: TransaccionResponse) => void
+  onAnterior?: () => void
+  onSiguiente?: () => void
 }
 
 /** Alta y edición de un movimiento. Se monta al abrirse y se desmonta al cerrar. */
-export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio, onClose }: Props) {
+export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio, onClose, onGuardado, onAnterior, onSiguiente }: Props) {
   const { data: categorias } = useCategorias()
   const { data: todas } = useCuentas()
   // Una cuenta cerrada no admite movimientos; solo se ve si el que se edita es suyo.
@@ -220,13 +224,16 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
         ? { tipoMovimiento: tipo, cuentaDestinoId: destinoId, ...base }
         : { tipoMovimiento: tipo, categoriaId: await resolverCategoriaId(catName), huchaId: pagable && cambiaHucha ? Number(form.huchaId) : undefined, ...base }
       if (movimiento) {
-        await actualizar.mutateAsync({
+        const guardado = await actualizar.mutateAsync({
           cuentaId: movimiento.cuentaId ?? cuenta.id,
           id: movimiento.id,
           cuentaNuevaId: cambiaDeCuenta ? cuenta.id : undefined,
           ...dto,
         })
-        notifyOk('Movimiento actualizado')
+        // Con el panel abierto, abajo a la derecha taparía «Guardar cambios».
+        notifyOk('Movimiento actualizado', onGuardado && 'bottom-center')
+        setTocado(false)
+        if (onGuardado) return onGuardado(guardado)
       } else {
         await crear.mutateAsync({ cuentaId: cuenta.id, ...dto })
         if (!esInversion) guardarUltimaCuenta(cuenta.id)
@@ -317,6 +324,16 @@ export default function MovimientoModal({ cuentaId, movimiento, enPanel, onSucio
         </p>
       ) : (
         <>
+        {movimiento && (onAnterior || onSiguiente) && (
+          <div className={s.pasar}>
+            <button type="button" className="icon-btn" title="Anterior" aria-label="Movimiento anterior" disabled={!onAnterior} onClick={onAnterior}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.3 2.9 8.4a.6.6 0 0 0 .9.9L7.4 5.7v7a.6.6 0 0 0 1.2 0v-7l3.6 3.6a.6.6 0 0 0 .9-.9z" /></svg>
+            </button>
+            <button type="button" className="icon-btn" title="Siguiente" aria-label="Movimiento siguiente" disabled={!onSiguiente} onClick={onSiguiente}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 12.7 5.1-5.1a.6.6 0 0 0-.9-.9l-3.6 3.6v-7a.6.6 0 0 0-1.2 0v7L3.8 6.7a.6.6 0 0 0-.9.9z" /></svg>
+            </button>
+          </div>
+        )}
         <form id={FORM_ID} onSubmit={submit} noValidate>
           <div className={s.row}>
             <div className={s.field}>

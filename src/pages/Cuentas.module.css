@@ -145,3 +145,17 @@ a.apunte:hover, button.apunte:hover { background: var(--bg2); text-decoration: n
 }
 /* Con el panel de una hucha al lado, ocupa el sitio del resumen. */
 .columnas[data-panel] { grid-template-columns: minmax(0, 1fr); }
+
+/* Con la lista entera, los datos van antes: debajo no se verían nunca. */
+@media (max-width: 1279px) {
+  .columnas { grid-template-columns: minmax(0, 1fr); }
+  .columnas > .resumen { position: static; order: -1; }
+}
+@media (min-width: 769px) and (max-width: 1279px) {
+  .columnas > .resumen { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; padding-block: 10px; }
+  .columnas > .resumen h2 { margin: 0; padding: 0; border: 0; }
+  .columnas > .resumen hr { display: none; }
+}
+@media (min-width: 1280px) {
+  .columnas[data-panel] > .resumen { display: none; }
+}

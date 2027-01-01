@@ -48,3 +48,6 @@
 .enlace { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
 .enlaceFila { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--tx1); }
 .enlaceFila > :first-child { flex: 1; min-width: 0; }
+
+.pasar { display: flex; gap: 6px; margin: -4px 0 10px; }
+.pasar button { width: 34px; height: 34px; border: 1px solid var(--border2); border-radius: 50%; }

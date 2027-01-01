@@ -3,11 +3,13 @@ import IconButton from '@/components/ui/IconButton'
 import IconoCategoria from '@/components/ui/IconoCategoria'
 import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { FAMILIAS } from '@/lib/familias'
+import { formatEur } from '@/lib/format'
 import type {
   CambiosMovimiento,
   CategoriaResponse,
   CuentaResponse,
   Movimiento,
+  MovimientoDeHucha,
   OrigenIngreso,
   TotalDia,
 } from '@/types/api'
@@ -19,6 +21,8 @@ import {
   esDeInversion,
   esTransferencia,
   fechaCorta,
+  juntar,
+  textoHucha,
   textoPagoDe,
   type Orden,
 } from './comun'
@@ -47,6 +51,10 @@ interface Props extends AccionesFila {
   marcados: Set<number>
   /** El que está abierto en el panel. */
   abierto?: number
+  /** En la ficha de una cuenta: sin la columna Cuenta. */
+  enFicha?: boolean
+  deHuchas?: MovimientoDeHucha[]
+  onHucha?: (hucha: number, apunte: string) => void
 }
 
 export default function TablaMovimientos(p: Props) {
@@ -88,30 +96,51 @@ export default function TablaMovimientos(p: Props) {
           {cabecera('fechaTransaccion', 'Fecha', s.colFecha)}
           <th scope="col">Descripción</th>
           {cabecera('categoria.nombreCategoria', 'Categoría', s.colCategoria)}
-          {cabecera('cuenta.nombreCuenta', 'Cuenta', s.colCuenta)}
+          {!p.enFicha && cabecera('cuenta.nombreCuenta', 'Cuenta', s.colCuenta)}
           {cabecera('importe', 'Importe', s.colImporte)}
           <th className={s.colAcciones} aria-label="Acciones" />
         </tr>
       </thead>
       <tbody>
-        {filas.map((m, i) => (
-          <Fragment key={m.id}>
-            {porDia && (i === 0 || filas[i - 1].fechaTransaccion !== m.fechaTransaccion) && (
+        {juntar(filas, p.deHuchas, orden.dir).map(({ fecha, m, h }, i, todos) => (
+          <Fragment key={m ? m.id : `h${h!.id}`}>
+            {porDia && (i === 0 || todos[i - 1].fecha !== fecha) && (
               <tr className={s.dia}>
-                <th colSpan={5} scope="rowgroup">
-                  <TituloDia fecha={m.fechaTransaccion} dia={p.dias.get(m.fechaTransaccion)} />
+                <th colSpan={p.enFicha ? 4 : 5} scope="rowgroup">
+                  <TituloDia fecha={fecha} dia={p.dias.get(fecha)} />
                 </th>
                 <td className={s.colImporte}>
-                  <TotalDelDia dia={p.dias.get(m.fechaTransaccion)} />
+                  <TotalDelDia dia={p.dias.get(fecha)} />
                 </td>
                 <td />
               </tr>
             )}
-            <Fila m={m} {...p} />
+            {m ? <Fila m={m} {...p} /> : <FilaHucha h={h!} onHucha={p.onHucha} />}
           </Fragment>
         ))}
       </tbody>
     </table>
+  )
+}
+
+/** Dinero que entra o sale de una hucha: no cambia el saldo ni se edita aquí. */
+function FilaHucha({ h, onHucha }: { h: MovimientoDeHucha; onHucha: Props['onHucha'] }) {
+  const texto = textoHucha(h)
+  return (
+    <tr className={s.deHucha} onClick={() => onHucha?.(h.huchaId, `m${h.id}`)}>
+      <td className={s.colMarca} />
+      <td className={s.colFecha}><span className={`${s.celda} ${s.fija} ${s.fecha}`}>{fechaCorta(h.fecha)}</span></td>
+      <td><span className={`${s.celda} ${s.fija}`}><span className={s.corta}>{h.descripcion || texto}</span></span></td>
+      <td><span className={`${s.celda} ${s.fija}`}><span className={s.corta}>{h.descripcion ? texto : 'No cambia el saldo'}</span></span></td>
+      <td className={s.colImporte}><span className={`${s.celda} ${s.fija}`}>{formatEur(Math.abs(Number(h.importe)))}</span></td>
+      <td className={s.colAcciones}>
+        <button type="button" className="icon-btn" title="Ver la hucha" aria-label={`Ver la hucha ${h.huchaNombre}`}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708" />
+          </svg>
+        </button>
+      </td>
+    </tr>
   )
 }
 
@@ -162,7 +191,9 @@ function Fila({ m, ...p }: { m: Movimiento } & Props) {
         </CeldaTexto>
       </td>
       <td>
-        {transferencia ? (
+        {transferencia && p.enFicha ? (
+          <OtraCuenta m={m} {...p} />
+        ) : transferencia ? (
           <span className={`${s.etiqueta} ${s.etiquetaTransferencia}`} title="Una transferencia no lleva categoría">
             Transferencia
           </span>
@@ -174,6 +205,7 @@ function Fila({ m, ...p }: { m: Movimiento } & Props) {
           <CeldaCategoria m={m} nombre={nombre} {...p} />
         )}
       </td>
+      {!p.enFicha && (
       <td>
         {transferencia ? (
           <CuentasTransferencia m={m} {...p} />
@@ -192,6 +224,7 @@ function Fila({ m, ...p }: { m: Movimiento } & Props) {
           </CeldaLista>
         )}
       </td>
+      )}
       <td className={s.colImporte}>
         {deInversion ? (
           <CeldaFija motivo="Es una aportación o venta de una posición: se cambia en el detalle" onClick={abrir}>
@@ -273,6 +306,30 @@ function CeldaCategoria({ m, nombre, ...p }: { m: Movimiento; nombre: string } &
       <IconoCategoria icono={actual?.icono} color={actual?.color} punto={s.punto} />
       <span className={s.corta}>{m.categoriaNombre ?? '—'}</span>
     </CeldaLista>
+  )
+}
+
+/** En la ficha de una cuenta solo hace falta decir cuál es la otra. */
+function OtraCuenta({ m, ...p }: { m: Movimiento } & Props) {
+  const sale = Number(m.importe) < 0
+  return (
+    <div className={s.traspaso} title="Transferencia entre tus cuentas">
+      <span className={`${s.etiqueta} ${s.etiquetaTransferencia}`}>{sale ? 'Transf. a' : 'Transf. de'}</span>
+      <CeldaLista
+        etiqueta={sale ? 'Cuenta de destino' : 'Cuenta de origen'}
+        valor={String(m.cuentaContrapartidaId ?? '')}
+        opciones={p.cuentas
+          .filter((c) => c.id !== m.cuentaId && (!c.cerradaEl || c.id === m.cuentaContrapartidaId))
+          .map((c) => ({ value: String(c.id), label: c.nombreCuenta }))}
+        onElegir={(v) => {
+          const cuenta = p.cuentas.find((c) => String(c.id) === v)
+          if (cuenta)
+            p.editar(m, { otraCuentaId: cuenta.id }, { cuentaContrapartidaId: cuenta.id, cuentaContrapartidaNombre: cuenta.nombreCuenta })
+        }}
+      >
+        <span className={s.corta}>{m.cuentaContrapartidaNombre ?? 'otra cuenta'}</span>
+      </CeldaLista>
+    </div>
   )
 }
 

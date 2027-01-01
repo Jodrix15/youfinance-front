@@ -17,6 +17,8 @@ interface Props {
   filtros: Filtros
   categorias: CategoriaResponse[]
   cuentas: CuentaResponse[]
+  /** En la ficha de una cuenta no se elige cuenta. */
+  sinCuentas?: boolean
   onAplicar: (f: Filtros) => void
   onCancelar: () => void
 }
@@ -24,7 +26,7 @@ interface Props {
 const SECCIONES = ['Categorías', 'Cuentas', 'Tipo', 'Importe'] as const
 
 /** Se eligen todos los que se quieran y se aplican de una vez. */
-export default function PanelFiltros({ filtros, categorias, cuentas, onAplicar, onCancelar }: Props) {
+export default function PanelFiltros({ filtros, categorias, cuentas, sinCuentas, onAplicar, onCancelar }: Props) {
   const [b, setB] = useState(filtros)
   const [seccion, setSeccion] = useState<(typeof SECCIONES)[number]>('Categorías')
 
@@ -68,7 +70,7 @@ export default function PanelFiltros({ filtros, categorias, cuentas, onAplicar, 
       }}
     >
       <div className={s.secciones} role="tablist" aria-label="Qué filtrar">
-        {SECCIONES.map((n) => (
+        {SECCIONES.filter((n) => !(sinCuentas && n === 'Cuentas')).map((n) => (
           <button key={n} type="button" role="tab" aria-selected={n === seccion} onClick={() => setSeccion(n)}>
             {n}
             {cuantos[n] > 0 && <span className={s.cuenta}>{cuantos[n]}</span>}

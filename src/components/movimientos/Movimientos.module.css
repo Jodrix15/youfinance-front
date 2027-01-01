@@ -184,3 +184,28 @@ td > .celda:not(.fija) { width: 100%; }
 /* Marca de los que pagan un recurrente */
 .conHucha { margin-left: 8px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--tx2); }
 .pagoDe { margin-left: 6px; flex-shrink: 0; font-size: 12px; color: var(--accent); }
+
+/* Al pasar de uno a otro desde el panel, que no quede debajo de las cabeceras. */
+.tabla tr[data-abierta] { scroll-margin: calc(var(--tope) + 76px) 0 70px; }
+
+/* ── Dentro de la ficha de una cuenta ── */
+.deHucha { cursor: pointer; }
+.tabla .deHucha td, .deHucha { color: var(--tx2); }
+.deHucha .colImporte .celda { font-weight: 400; }
+.enFicha .lista { padding-top: 0; --tope: var(--cabeza, 96px); margin-bottom: 14px; scroll-margin-top: 0; }
+.cabezaFicha { position: sticky; top: 0; z-index: 6; padding-top: 12px; margin: 0 -1.1rem; padding-inline: 1.1rem; background: var(--card-bg); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.enFicha .cabeza { flex-wrap: nowrap; margin-bottom: 8px; }
+.tituloFicha { font-size: 15px; white-space: nowrap; }
+.tituloFicha small { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--tx2); }
+.enFicha .filtros { margin: 0; padding-bottom: 8px; }
+.enFicha .colCategoria { width: 30%; }
+.enFicha .traspaso .etiqueta { flex-shrink: 0; margin-left: 7px; color: var(--purple); }
+.enFicha .traspaso > .celdaLista, .enFicha .traspaso > .celda { flex: 1 1 auto; max-width: none; }
+@media (max-width: 1023px), (max-height: 599px) {
+  .cabezaFicha { position: static; margin-inline: 0; padding-inline: 0; }
+  .enFicha .lista { --tope: 0px; }
+}
+@media (max-width: 768px) {
+  .enFicha .lista { --tope: 52px; }
+  .enFicha .cabeza { flex-wrap: wrap; }
+}

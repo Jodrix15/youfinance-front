@@ -1,9 +1,9 @@
-import toast from 'react-hot-toast'
+import toast, { type ToastPosition } from 'react-hot-toast'
 import { apiErrorMessage } from '@/lib/api'
 
-/** Toast de éxito con el estilo tematizado global. */
-export function notifyOk(message: string) {
-  return toast.success(message)
+/** Toast de éxito con el estilo tematizado global. `position`, si en su sitio taparía algo. */
+export function notifyOk(message: string, position?: ToastPosition) {
+  return toast.success(message, { position })
 }
 
 /** Toast de error. Acepta un mensaje o un error de API (lo formatea solo). */

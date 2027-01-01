@@ -1,7 +1,8 @@
 import { Fragment } from 'react'
-import type { Movimiento, TotalDia } from '@/types/api'
+import type { Movimiento, MovimientoDeHucha, TotalDia } from '@/types/api'
 import { Importe, TituloDia, TotalDelDia } from './CabeceraDia'
-import { esTransferencia, fechaCorta, sentido } from './comun'
+import { formatEur } from '@/lib/format'
+import { esTransferencia, fechaCorta, juntar, sentido, textoHucha } from './comun'
 import s from './Movimientos.module.css'
 
 interface Props {
@@ -14,13 +15,39 @@ interface Props {
   marcados: Set<number>
   onMarcar: (ms: Movimiento[], marcado: boolean) => void
   onAbrir: (m: Movimiento) => void
+  deHuchas?: MovimientoDeHucha[]
+  dir?: 'asc' | 'desc'
+  onHucha?: (hucha: number, apunte: string) => void
 }
 
 /** La lista en pantallas estrechas: dos líneas por movimiento; al tocarlo se abre el detalle. */
-export default function ListaMovil({ filas, dias, porDia, todas, marcando, marcados, onMarcar, onAbrir }: Props) {
+export default function ListaMovil({ filas, dias, porDia, todas, marcando, marcados, onMarcar, onAbrir, deHuchas, dir, onHucha }: Props) {
   return (
     <div className={s.movil}>
-      {filas.map((m, i) => {
+      {juntar(filas, deHuchas, dir).map(({ fecha, m, h }, i, lista) => {
+        const dia = porDia && (i === 0 || lista[i - 1].fecha !== fecha) && (
+          <div className={s.movilDia} role="heading" aria-level={3}>
+            <span>
+              <TituloDia fecha={fecha} />
+            </span>
+            <span className={s.movilTotal}>
+              <TotalDelDia dia={dias.get(fecha)} />
+            </span>
+          </div>
+        )
+        if (!m)
+          return (
+            <Fragment key={`h${h!.id}`}>
+              {dia}
+              <button type="button" className={`${s.movilFila} ${s.deHucha}`} onClick={() => onHucha?.(h!.huchaId, `m${h!.id}`)}>
+                <span className={s.movilTexto}>
+                  <span>{h!.descripcion || textoHucha(h!)}</span>
+                  <small>{[h!.descripcion && textoHucha(h!), 'no cambia el saldo'].filter(Boolean).join(' · ')}</small>
+                </span>
+                <span className={s.movilImporte}>{formatEur(Math.abs(Number(h!.importe)))}</span>
+              </button>
+            </Fragment>
+          )
         const marcado = marcados.has(m.id)
         const transferencia = esTransferencia(m)
         const { de, a } = sentido(m)
@@ -29,16 +56,7 @@ export default function ListaMovil({ filas, dias, porDia, todas, marcando, marca
           : [m.categoriaNombre ?? 'Sin categoría', todas ? m.cuentaNombre : null, m.huchaNombre ? `con ${m.huchaNombre}` : null, m.pagoDe ? `↻ ${m.pagoDe.nombre}` : null]
         return (
           <Fragment key={m.id}>
-            {porDia && (i === 0 || filas[i - 1].fechaTransaccion !== m.fechaTransaccion) && (
-              <div className={s.movilDia} role="heading" aria-level={3}>
-                <span>
-                  <TituloDia fecha={m.fechaTransaccion} />
-                </span>
-                <span className={s.movilTotal}>
-                  <TotalDelDia dia={dias.get(m.fechaTransaccion)} />
-                </span>
-              </div>
-            )}
+            {dia}
             <button
               type="button"
               className={s.movilFila}

@@ -1,5 +1,5 @@
 import { mesLargo } from '@/lib/recurrentes'
-import type { CategoriaResponse, CuentaResponse, Movimiento, PagoDe } from '@/types/api'
+import type { CategoriaResponse, CuentaResponse, Movimiento, MovimientoDeHucha, PagoDe } from '@/types/api'
 
 export type Orden =
   | 'fechaTransaccion'
@@ -50,5 +50,41 @@ export function cuentasPara(m: Movimiento, cuentas: CuentaResponse[]): CuentaRes
     (c) =>
       c.id === m.cuentaId ||
       (!c.cerradaEl && (c.tipo !== 'INVERSION' || m.tipoMovimiento !== 'GASTO')),
+  )
+}
+
+export const textoHucha = (h: MovimientoDeHucha) =>
+  `${Number(h.importe) > 0 ? 'A' : 'De'} la hucha ${h.huchaNombre}${h.desde ? `, desde ${h.desde}` : ''}`
+
+/** Los movimientos con los de huchas en su día. Sin estos, el orden es el que llega. */
+export function juntar(filas: Movimiento[], deHuchas: MovimientoDeHucha[] = [], dir: 'asc' | 'desc' = 'desc') {
+  const todos = [
+    ...filas.map((m) => ({ fecha: m.fechaTransaccion, m, h: null as MovimientoDeHucha | null })),
+    ...deHuchas.map((h) => ({ fecha: h.fecha, m: null as Movimiento | null, h: h as MovimientoDeHucha | null })),
+  ]
+  if (deHuchas.length) todos.sort((a, b) => (dir === 'desc' ? 1 : -1) * b.fecha.localeCompare(a.fecha))
+  return todos
+}
+
+interface Pagina {
+  desde: string
+  hasta: string
+  dir: 'asc' | 'desc'
+  /** Fecha del primer movimiento de esta página; sin ella, es la primera. */
+  primera?: string
+  /** Fecha del primero de la página siguiente; sin ella, es la última. */
+  siguiente?: string
+}
+
+/** Los movimientos de huchas que tocan en una página de la lista. */
+export function deLaPagina(todos: MovimientoDeHucha[], { desde, hasta, dir, primera, siguiente }: Pagina) {
+  /** a va antes que b en la lista, o es el mismo día. */
+  const antes = (a: string, b: string) => (dir === 'desc' ? a >= b : a <= b)
+  return todos.filter(
+    ({ fecha }) =>
+      (!desde || fecha >= desde) &&
+      (!hasta || fecha <= hasta) &&
+      (!primera || antes(primera, fecha)) &&
+      (!siguiente || !antes(siguiente, fecha)),
   )
 }

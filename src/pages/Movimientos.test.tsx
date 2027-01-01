@@ -337,7 +337,22 @@ describe('borrar, detalle y varios a la vez', () => {
         tipoMovimiento: 'GASTO', categoriaId: 3, importe: 15, descripcion: 'Mercado', fecha: '2026-05-03',
       }),
     )
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    // Guardado: sigue abierto y se pasa al siguiente sin que avise.
+    await user.click(within(panel).getByRole('button', { name: 'Movimiento siguiente' }))
+    await waitFor(() => expect(screen.getByRole('dialog')).toContainElement(screen.getByDisplayValue('Café')))
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument()
+  })
+
+  it('las flechas del panel pasan de uno a otro y se paran en los extremos', async () => {
+    const user = await abrir()
+    await user.click(boton('Ver el detalle de Mercado'))
+    expect(boton('Movimiento anterior')).toBeDisabled()
+    await user.click(boton('Movimiento siguiente'))
+    expect(await screen.findByDisplayValue('Café')).toBeInTheDocument()
+    await user.type(within(screen.getByRole('dialog')).getByLabelText('Descripción'), '!')
+    await user.click(boton('Movimiento anterior'))
+    await user.click(await screen.findByRole('button', { name: 'Descartar' }))
+    expect(await screen.findByDisplayValue('Mercado')).toBeInTheDocument()
   })
 
   it('desde el panel también se cambia de cuenta', async () => {

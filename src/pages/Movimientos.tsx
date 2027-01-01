@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useCategorias,
   useCrearCategoria,
   useCuentas,
   useEditarMovimientos,
+  useMovimientosDeHuchas,
   useMovimientosPaginados,
 } from '@/hooks/useFinance'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -20,7 +22,7 @@ import EditarVarios from '@/components/movimientos/EditarVarios'
 import FiltroFechas from '@/components/movimientos/FiltroFechas'
 import FiltrosActivos from '@/components/movimientos/FiltrosActivos'
 import PanelFiltros from '@/components/movimientos/PanelFiltros'
-import type { Orden } from '@/components/movimientos/comun'
+import { deLaPagina, type Orden } from '@/components/movimientos/comun'
 import { SIN_FILTROS, type Filtros } from '@/components/movimientos/filtros'
 import { apiErrorMessage } from '@/lib/api'
 import { descargarCsv, movimientosACsv, nombreFichero } from '@/lib/exportarCsv'
@@ -29,7 +31,8 @@ import { financeApi } from '@/lib/finance'
 import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
 import { CUALQUIER_FECHA, esteMes, iguales, type Periodo } from '@/lib/periodo'
-import type { Movimiento } from '@/types/api'
+import type { Movimiento, TransaccionResponse } from '@/types/api'
+import panelFicha from '@/components/inversiones/Cartera.module.css'
 import f from './Movimientos.module.css'
 import fil from '@/components/movimientos/Filtros.module.css'
 import s from '@/components/movimientos/Movimientos.module.css'
@@ -47,13 +50,26 @@ function idsDe(valor: string | null, lista?: { id: number }[]): number[] {
 /** Qué hay abierto a un lado (o encima, en pantallas estrechas). */
 type Lateral = { tipo: 'detalle'; id: number } | { tipo: 'varios' } | null
 
+/** La lista dentro de la ficha de una cuenta: solo la suya, y el detalle en el hueco de la ficha. */
+export interface EnFicha {
+  cuentaId: number
+  conHuchas: boolean
+  cerrada: boolean
+  hueco: HTMLElement | null
+  onPanel: (abierto: boolean) => void
+  onHucha: (hucha: number, apunte: string) => void
+  /** Cierra el detalle si se puede; false = hay cambios y se sigue editando. */
+  ref: Ref<{ cerrar: () => Promise<boolean> }>
+}
+
 /**
  * Todos los movimientos, de una cuenta o de todas. Aquí se apuntan, corrigen,
- * ordenan y borran; Cuentas queda para ver y gestionar las cuentas.
+ * ordenan y borran. La ficha de una cuenta usa esta misma lista, con `ficha`.
  */
-export default function Movimientos() {
+export default function Movimientos({ ficha }: { ficha?: EnFicha }) {
   const navigate = useNavigate()
   const confirm = useConfirm()
+  const enFicha = !!ficha
   // Sin sitio para la tabla: lista de dos líneas y el detalle en una ventana.
   const estrecha = useMediaQuery('(max-width: 1023px)')
   const { data: cuentas } = useCuentas()
@@ -64,8 +80,9 @@ export default function Movimientos() {
 
   // Cuentas y categorías van en la dirección, para poder enlazarlas desde otras pantallas.
   const [params, setParams] = useSearchParams()
-  const cuentaIds = idsDe(params.get('cuenta'), cuentas)
-  const categoriaIds = idsDe(params.get('categoria'), categorias)
+  const [catsFicha, setCatsFicha] = useState<number[]>([])
+  const cuentaIds = ficha ? [ficha.cuentaId] : idsDe(params.get('cuenta'), cuentas)
+  const categoriaIds = ficha ? catsFicha : idsDe(params.get('categoria'), categorias)
   // Con una sola, la pantalla es la de esa cuenta.
   const cuenta = cuentaIds.length === 1 ? cuentas?.find((c) => c.id === cuentaIds[0]) : undefined
 
@@ -73,7 +90,7 @@ export default function Movimientos() {
   const filtros: Filtros = { ...resto, cuentas: cuentaIds, categorias: categoriaIds }
   // Quien llega desde una cuenta o una categoría quiere ver todo lo suyo, no solo lo de este mes.
   const [periodo, setPeriodo] = useState<Periodo>(() =>
-    params.has('cuenta') || params.has('categoria') ? CUALQUIER_FECHA : esteMes(),
+    ficha || params.has('cuenta') || params.has('categoria') ? CUALQUIER_FECHA : esteMes(),
   )
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -113,14 +130,14 @@ export default function Movimientos() {
   // de la dirección, para que después mande lo que se escriba aquí.
   const textoPedido = params.get('q')
   useEffect(() => {
-    if (textoPedido === null) return
+    if (enFicha || textoPedido === null) return
     setSearch(textoPedido)
     setQ(textoPedido.trim())
     setResto({ tipos: [], min: '', max: '' })
     setPeriodo(CUALQUIER_FECHA)
     reiniciarLista()
     setParams({}, { replace: true })
-  }, [textoPedido, setParams])
+  }, [enFicha, textoPedido, setParams])
 
   function cambiarPeriodo(p: Periodo) {
     setPeriodo(p)
@@ -128,6 +145,10 @@ export default function Movimientos() {
   }
   function cambiarFiltros({ cuentas, categorias, ...otros }: Filtros) {
     setResto(otros)
+    if (ficha) {
+      setCatsFicha(categorias)
+      return reiniciarLista()
+    }
     setParams(
       {
         ...(cuentas.length > 0 && { cuenta: cuentas.join(',') }),
@@ -186,6 +207,22 @@ export default function Movimientos() {
       confirmText: 'Descartar',
       cancelText: 'Seguir editando',
     })
+  }
+  /** El panel sigue abierto con lo guardado, aunque ya no esté en esta página. */
+  function alGuardar(r: TransaccionResponse) {
+    sucio.current = false
+    if (ficha && r.cuentaId && r.cuentaId !== ficha.cuentaId) return cerrarLateral()
+    if (abierto)
+      setUltimoAbierto({ ...abierto, ...r, cuentaNombre: cuentas?.find((c) => c.id === r.cuentaId)?.nombreCuenta ?? abierto.cuentaNombre })
+  }
+  // Anterior y siguiente, sin volver a la lista.
+  const pos = filas.findIndex((m) => m.id === abiertoId)
+  async function irA(m: Movimiento | undefined) {
+    if (!m || !(await puedeDejarElPanel())) return
+    sucio.current = false
+    setUltimoAbierto(m)
+    setLateral({ tipo: 'detalle', id: m.id })
+    requestAnimationFrame(() => listaRef.current?.querySelector('[data-abierta]')?.scrollIntoView({ block: 'nearest' }))
   }
   async function abrirLateral(l: NonNullable<Lateral>, m?: Movimiento) {
     if (l.tipo === 'detalle' && l.id === abiertoId) return cerrarLateral()
@@ -290,8 +327,50 @@ export default function Movimientos() {
     vistaAnterior.current = vista
     if (zonaRef.current) zonaRef.current.scrollTop = 0
     // Si lo que baja es la página, solo hace falta cuando la lista ha quedado por encima.
-    if ((listaRef.current?.getBoundingClientRect().top ?? 0) < 0) listaRef.current?.scrollIntoView()
+    // En la ficha baja el contenido, no la ventana.
+    const tope = listaRef.current?.closest('.pantalla-scroll')?.getBoundingClientRect().top ?? 0
+    if ((listaRef.current?.getBoundingClientRect().top ?? 0) < Math.max(0, tope)) listaRef.current?.scrollIntoView()
   }, [vista])
+
+  // En la ficha, los nombres de las columnas y el día se paran debajo de la barra de la lista.
+  const cabezaRef = useRef<HTMLDivElement>(null)
+  const lista = !!data && !!cuentas
+  useLayoutEffect(() => {
+    const el = cabezaRef.current
+    if (!enFicha || !el) return
+    const medir = () => listaRef.current?.style.setProperty('--cabeza', `${el.offsetHeight}px`)
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [enFicha, lista])
+
+  // El dinero que va a una hucha no cambia el saldo: sale en gris y solo sin filtros.
+  const { data: todosHuchas } = useMovimientosDeHuchas(ficha?.cuentaId ?? 0, !!ficha?.conHuchas)
+  const limpia = ficha && porDia && !q && !categoriaIds.length && !resto.tipos.length && !resto.min && !resto.max
+  const conHuchas = !!limpia && !!todosHuchas?.length
+  const hayMas = page < totalPaginas - 1
+  // Cada página lleva los suyos hasta donde empieza la siguiente: así no falta ni se repite ninguno.
+  const { data: siguiente } = useMovimientosPaginados({ page: (page + 1) * size, size: 1, ...busqueda }, conHuchas && hayMas)
+  const deHuchas = !conHuchas || query.isPlaceholderData ? [] : deLaPagina(todosHuchas, {
+    desde: periodo.desde,
+    hasta: periodo.hasta,
+    dir: orden.dir,
+    primera: page > 0 ? filas[0]?.fechaTransaccion : undefined,
+    siguiente: hayMas ? (siguiente?.contenido[0]?.fechaTransaccion ?? filas.at(-1)?.fechaTransaccion) : undefined,
+  })
+
+  useImperativeHandle(ficha?.ref, () => ({
+    async cerrar() {
+      if (!(await puedeDejarElPanel())) return false
+      sucio.current = false
+      setLateral(null)
+      return true
+    },
+  }))
+  const conPanel = !estrecha && (!!abierto || (lateral?.tipo === 'varios' && marcados.size > 0))
+  const avisar = ficha?.onPanel
+  useEffect(() => avisar?.(conPanel), [avisar, conPanel])
 
   if (query.isError) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(query.error)}</p>
   if (!data || !cuentas)
@@ -316,8 +395,10 @@ export default function Movimientos() {
   const enPanel = !estrecha
   const hayPanel = !!abierto || varios
 
+  // En la ficha la cuenta no es un filtro.
+  const elegibles = ficha ? { ...filtros, cuentas: [] } : filtros
   const puestos =
-    cuentaIds.length + categoriaIds.length + resto.tipos.length + (resto.min || resto.max ? 1 : 0)
+    elegibles.cuentas.length + categoriaIds.length + resto.tipos.length + (resto.min || resto.max ? 1 : 0)
   const totales = (
     <div className={s.totales}>
       <span>
@@ -358,7 +439,8 @@ export default function Movimientos() {
       >
         {(cerrar) => (
           <PanelFiltros
-            filtros={filtros}
+            filtros={elegibles}
+            sinCuentas={!!ficha}
             categorias={categorias ?? []}
             cuentas={cuentas}
             onAplicar={(x) => {
@@ -372,64 +454,105 @@ export default function Movimientos() {
     </div>
   )
   const activos = (
-    <FiltrosActivos filtros={filtros} categorias={categorias ?? []} cuentas={cuentas} onCambiar={cambiarFiltros} />
+    <FiltrosActivos filtros={elegibles} categorias={categorias ?? []} cuentas={cuentas} onCambiar={cambiarFiltros} />
+  )
+
+  const detalle = hayPanel && (
+    <div ref={colRef} className={enPanel ? (ficha ? panelFicha.panel : s.panel) : undefined}>
+      {varios ? (
+        <EditarVarios
+          movimientos={elegidos}
+          categorias={categorias ?? []}
+          cuentas={cuentas}
+          enPanel={enPanel}
+          onSucio={() => (sucio.current = true)}
+          onClose={cerrarLateral}
+          onHecho={dejarDeMarcar}
+        />
+      ) : (
+        abierto && (
+          <MovimientoModal
+            // Si cambia en la tabla con el panel abierto, el panel se pone al día.
+            key={JSON.stringify(abierto)}
+            movimiento={abierto}
+            enPanel={enPanel}
+            onSucio={() => (sucio.current = true)}
+            onClose={cerrarLateral}
+            onGuardado={enPanel ? alGuardar : undefined}
+            onAnterior={pos > 0 ? () => void irA(filas[pos - 1]) : undefined}
+            onSiguiente={pos >= 0 && pos < filas.length - 1 ? () => void irA(filas[pos + 1]) : undefined}
+          />
+        )
+      )}
+    </div>
   )
 
   return (
-    <div className="pantalla-fija">
-      <div className={`${s.cuerpo} ${s.llena} pantalla-cuerpo`} data-panel={(enPanel && hayPanel) || undefined}>
-        <div ref={listaRef} className={`card ${s.lista} pantalla-cuerpo`}>
-          <div className={s.cabeza}>
-            {estrecha ? (
-              <div className="sec-title" style={{ marginBottom: 0 }}>
-                {cuenta ? cuenta.nombreCuenta : 'Movimientos'} ({total})
-              </div>
-            ) : (
-              filtrosLista
-            )}
-            <div className={s.botones}>
-              {estrecha && total > 0 && (
+    <div className={ficha ? s.enFicha : 'pantalla-fija'}>
+      <div
+        className={ficha ? undefined : `${s.cuerpo} ${s.llena} pantalla-cuerpo`}
+        data-panel={(!ficha && enPanel && hayPanel) || undefined}
+      >
+        <div ref={listaRef} className={`card ${s.lista} ${ficha ? '' : 'pantalla-cuerpo'}`}>
+          <div ref={cabezaRef} className={ficha ? s.cabezaFicha : undefined}>
+            <div className={s.cabeza}>
+              {ficha ? (
+                <h3 className={s.tituloFicha}>Movimientos <small>{total}</small></h3>
+              ) : estrecha ? (
+                <div className="sec-title" style={{ marginBottom: 0 }}>
+                  {cuenta ? cuenta.nombreCuenta : 'Movimientos'} ({total})
+                </div>
+              ) : (
+                filtrosLista
+              )}
+              <div className={s.botones}>
+                {estrecha && total > 0 && (
+                  <button
+                    type="button"
+                    className={f.btnGhost}
+                    onClick={() => (marcando ? dejarDeMarcar() : setMarcando(true))}
+                  >
+                    {marcando ? 'Dejar de marcar' : 'Marcar varios'}
+                  </button>
+                )}
+                {!ficha?.cerrada && (
+                  <button
+                    type="button"
+                    className={f.btnGhost}
+                    onClick={() => navigate(cuenta ? `/importar?cuenta=${cuenta.id}` : '/importar')}
+                  >
+                    Importar CSV
+                  </button>
+                )}
                 <button
                   type="button"
                   className={f.btnGhost}
-                  onClick={() => (marcando ? dejarDeMarcar() : setMarcando(true))}
+                  onClick={exportar}
+                  disabled={exportando || total === 0}
                 >
-                  {marcando ? 'Dejar de marcar' : 'Marcar varios'}
+                  {exportando ? 'Exportando…' : 'Exportar CSV'}
                 </button>
-              )}
-              <button
-                type="button"
-                className={f.btnGhost}
-                onClick={() => navigate(cuenta ? `/importar?cuenta=${cuenta.id}` : '/importar')}
-              >
-                Importar CSV
-              </button>
-              <button
-                type="button"
-                className={f.btnGhost}
-                onClick={exportar}
-                disabled={exportando || total === 0}
-              >
-                {exportando ? 'Exportando…' : 'Exportar CSV'}
-              </button>
-              <button type="button" className={`${f.btn} ${s.anadir}`} onClick={() => setAlta(true)}>
-                + Añadir movimiento
-              </button>
+                {!ficha?.cerrada && (
+                  <button type="button" className={`${f.btn} ${s.anadir}`} onClick={() => setAlta(true)}>
+                    + Añadir movimiento
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
 
-          {estrecha && filtrosLista}
-          {activos}
+            {(estrecha || ficha) && filtrosLista}
+            {activos}
+          </div>
           {estrecha && totales}
 
           <div
             ref={zonaRef}
-            className={`${s.zona} pantalla-scroll`}
+            className={ficha ? undefined : `${s.zona} pantalla-scroll`}
             data-marcados={elegidos.length > 0 || undefined}
           >
-            {filas.length === 0 ? (
+            {filas.length === 0 && deHuchas.length === 0 ? (
               <p className={f.empty}>
-                No hay movimientos con estos filtros.{' '}
+                {limpia && iguales(periodo, CUALQUIER_FECHA) ? 'Todavía no hay movimientos.' : 'No hay movimientos con estos filtros.'}{' '}
                 {!iguales(periodo, CUALQUIER_FECHA) && (
                   <button
                     type="button"
@@ -450,6 +573,9 @@ export default function Movimientos() {
                 marcados={new Set(marcados.keys())}
                 onMarcar={acciones.marcar}
                 onAbrir={acciones.abrir}
+                dir={orden.dir}
+                deHuchas={deHuchas}
+                onHucha={ficha?.onHucha}
               />
             ) : (
               <TablaMovimientos
@@ -463,6 +589,9 @@ export default function Movimientos() {
                 onOrdenar={ordenar}
                 marcados={new Set(marcados.keys())}
                 abierto={abiertoId}
+                enFicha={!!ficha}
+                deHuchas={deHuchas}
+                onHucha={ficha?.onHucha}
               />
             )}
           </div>
@@ -519,32 +648,7 @@ export default function Movimientos() {
           </div>
         </div>
 
-        {hayPanel && (
-          <div ref={colRef} className={enPanel ? s.panel : undefined}>
-            {varios ? (
-              <EditarVarios
-                movimientos={elegidos}
-                categorias={categorias ?? []}
-                cuentas={cuentas}
-                enPanel={enPanel}
-                onSucio={() => (sucio.current = true)}
-                onClose={cerrarLateral}
-                onHecho={dejarDeMarcar}
-              />
-            ) : (
-              abierto && (
-                <MovimientoModal
-                  // Si cambia en la tabla con el panel abierto, el panel se pone al día.
-                  key={JSON.stringify(abierto)}
-                  movimiento={abierto}
-                  enPanel={enPanel}
-                  onSucio={() => (sucio.current = true)}
-                  onClose={cerrarLateral}
-                />
-              )
-            )}
-          </div>
-        )}
+        {ficha && enPanel ? ficha.hueco && createPortal(detalle, ficha.hueco) : detalle}
       </div>
 
       {alta && <MovimientoModal cuentaId={cuenta?.id} onClose={() => setAlta(false)} />}

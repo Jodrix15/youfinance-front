@@ -276,10 +276,11 @@ export function useActualizarEstadoFeedback() {
   })
 }
 
-export function useMovimientosPaginados(params: BusquedaMovimientos) {
+export function useMovimientosPaginados(params: BusquedaMovimientos, enabled = true) {
   return useQuery({
     queryKey: ['movimientosPaginados', params],
     queryFn: () => financeApi.movimientosPaginados(params),
+    enabled,
     placeholderData: keepPreviousData,
   })
 }

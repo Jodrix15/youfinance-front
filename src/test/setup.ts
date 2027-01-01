@@ -6,6 +6,14 @@ import { afterEach } from 'vitest'
 window.matchMedia ??= (query: string) =>
   ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList
 
+// Tampoco ResizeObserver: aquí nada tiene tamaño.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Element.prototype.scrollIntoView ??= () => {}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
