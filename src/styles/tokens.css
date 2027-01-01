@@ -61,4 +61,13 @@
   --r-xl: 16px;
 
   --app-width: 1200px;
+  /* Línea de arriba de cada sección y margen a los lados. */
+  --alto-cabecera: 52px;
+  --margen: 24px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --margen: 1rem;
+  }
 }

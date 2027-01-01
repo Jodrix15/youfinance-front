@@ -25,6 +25,7 @@ import {
 import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import { MESES_CORTOS, MESES_LARGOS, mayuscula } from '@/lib/recurrentes'
 import type { Movimiento, TotalDia } from '@/types/api'
+import Cabecera from '@/components/layout/Cabecera'
 import f from './Movimientos.module.css'
 import l from '@/components/movimientos/Movimientos.module.css'
 import s from './Categoria.module.css'
@@ -115,15 +116,15 @@ export default function Categoria() {
 
   return (
     <div className="pantalla-fija">
-      <div className={s.cabeza}>
+      <Cabecera titulo={(
+        <>
+          <IconoCategoria icono={categoria.icono} color={color} punto={s.punto} />
+          <span>{categoria.nombre} <small className={s.tipo}>{TIPO_LABEL[categoria.tipo]}</small></span>
+        </>
+      )}>
         <button type="button" className={f.btnGhost} onClick={() => navigate(-1)}>
           ‹ Volver
         </button>
-        <h1 className={s.titulo}>
-          <IconoCategoria icono={categoria.icono} color={color} punto={s.punto} />
-          {categoria.nombre}
-        </h1>
-        <span className={s.tipo}>{TIPO_LABEL[categoria.tipo]}</span>
         <div className={s.otra}>
           <Select
             value={String(id)}
@@ -143,7 +144,7 @@ export default function Categoria() {
             ariaLabel="Ver otra categoría"
           />
         </div>
-      </div>
+      </Cabecera>
 
       <div className={`card ${s.resumen}`}>
         <dl className={s.cifras}>

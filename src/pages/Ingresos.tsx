@@ -15,6 +15,7 @@ import { chartTheme, crosshairPlugin, hoverIndex, puntoHover, tooltipTheme } fro
 import { formatEur, formatPct } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/api'
 import type { EvolucionIngresoResponse, OrigenIngreso } from '@/types/api'
+import Cabecera from '@/components/layout/Cabecera'
 import s from './Ingresos.module.css'
 
 // Metadatos de cada familia (orden, etiqueta y color). null = ingresos cuya
@@ -150,7 +151,7 @@ export default function Ingresos() {
 
   return (
     <div>
-      <div className={s.filters}>
+      <Cabecera>
         <div className={s.filterSelect}>
           <Select
             value={fMes}
@@ -176,10 +177,10 @@ export default function Ingresos() {
             ariaLabel="Filtrar por año"
           />
         </div>
-      </div>
+      </Cabecera>
 
       {resumen.isLoading ? (
-        <div style={{ display: 'flex', gap: 12, marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} width="100%" height={72} radius="var(--r-lg)" />
           ))}

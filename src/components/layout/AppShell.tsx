@@ -3,24 +3,22 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { financeApi, huchasApi, prestamosApi } from '@/lib/finance'
-import { mayuscula } from '@/lib/recurrentes'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import PullToRefresh from '@/components/ui/PullToRefresh'
 import MovimientoModal from '@/components/cuentas/MovimientoModal'
 import AvisosPendientes from '@/components/trofeos/AvisosPendientes'
 import Buscador from './Buscador'
 import Topbar from './Topbar'
+import type { HuecosCabecera } from './Cabecera'
+import c from './Cabecera.module.css'
 import s from './AppShell.module.css'
 
-/** Sitio a la derecha del título de la sección, para el botón de la página. */
-export interface HuecoCabecera {
-  hueco: HTMLElement | null
-}
-
 export default function AppShell() {
-  const [hueco, setHueco] = useState<HTMLElement | null>(null)
+  const [titulo, setTitulo] = useState<HTMLElement | null>(null)
+  const [pestanas, setPestanas] = useState<HTMLElement | null>(null)
+  const [acciones, setAcciones] = useState<HTMLElement | null>(null)
   const queryClient = useQueryClient()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { pathname, search } = useLocation()
 
   // «+ Movimiento», disponible en todas las pantallas. Dentro de una cuenta, el
@@ -44,56 +42,23 @@ export default function AppShell() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  // Título + subtítulo de cada sección para el encabezado global. Las rutas no
-  // listadas (p. ej. el detalle de una cuenta) conservan su propia cabecera.
-  const pageMeta: Record<string, { title: string; subtitle: string }> = {
-    '/': {
-      title: t('dashboard.title'),
-      subtitle: mayuscula(new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())),
-    },
-    '/movimientos': {
-      title: t('nav.movimientos'),
-      subtitle: 'Todo lo que entra y sale. Pulsa lo que quieras cambiar.',
-    },
-    '/cuentas': {
-      title: t('nav.cuentas'),
-      subtitle: 'Lo que tienes y lo que debes. Pulsa una cuenta para ver su detalle.',
-    },
-    '/huchas': {
-      title: t('nav.huchas'),
-      subtitle: 'Dinero apartado para algo dentro de tus cuentas. Su saldo no cambia.',
-    },
-    '/ingresos': {
-      title: t('nav.ingresos'),
-      subtitle: 'De dónde proviene tu dinero, clasificado por esfuerzo',
-    },
-    '/recurrentes': {
-      title: t('nav.recurrentes'),
-      subtitle: 'Lo que pagas cada mes y cada año, y cuándo te toca',
-    },
-    '/deudas': {
-      title: t('nav.deudas'),
-      subtitle: 'Lo que debes y lo que te deben',
-    },
-    '/inversiones': {
-      title: t('nav.inversiones'),
-      subtitle: 'Controla en qué categorías estás invirtiendo y su rentabilidad',
-    },
-    '/presupuestos': {
-      title: t('nav.presupuestos'),
-      subtitle: 'Reparte tu dinero por partidas y compáralo con el gasto real',
-    },
-    '/trofeos': {
-      title: t('nav.trofeos'),
-      subtitle: t('trofeos.subtitle'),
-    },
-    '/ajustes': {
-      title: t('menu.settings'),
-      subtitle: 'Gestiona tu perfil y la configuración de la cuenta',
-    },
+  // Título de cada sección. Las rutas que no están (la ficha de una cuenta, una
+  // categoría) ponen el suyo con `Cabecera`.
+  const titulos: Record<string, string> = {
+    '/': t('dashboard.title'),
+    '/movimientos': t('nav.movimientos'),
+    '/cuentas': t('nav.cuentas'),
+    '/huchas': t('nav.huchas'),
+    '/ingresos': t('nav.ingresos'),
+    '/recurrentes': t('nav.recurrentes'),
+    '/deudas': t('nav.deudas'),
+    '/inversiones': t('nav.inversiones'),
+    '/presupuestos': t('nav.presupuestos'),
+    '/trofeos': t('nav.trofeos'),
+    '/ajustes': t('menu.settings'),
   }
-  // Las pestañas tienen dirección propia, pero comparten encabezado.
-  const meta = pageMeta[pathname.replace(/^(\/recurrentes|\/deudas)\/.*/, '$1')]
+  // Las pestañas tienen dirección propia, pero comparten título.
+  const nombre = titulos[pathname.replace(/^(\/recurrentes|\/deudas)\/.*/, '$1')]
 
   // Precargamos los datos de las secciones al entrar en la zona autenticada.
   // Así, al navegar entre secciones, ya están en caché y se pinta el contenido
@@ -133,19 +98,16 @@ export default function AppShell() {
       <PullToRefresh onRefresh={refrescar} />
       <Topbar onNuevoMovimiento={() => setNuevoMovimiento(true)} onBuscar={() => setBuscador(true)} />
       <main className={s.main}>
-        {meta && (
-          <header className={s.pageHeader}>
-            <div>
-              <h1 className={s.pageTitle}>{meta.title}</h1>
-              <p className={s.pageSubtitle}>{meta.subtitle}</p>
-            </div>
-            <div ref={setHueco} />
-          </header>
-        )}
+        <header className={c.cabecera}>
+          {nombre && <h1 className={c.titulo}>{nombre}</h1>}
+          <div ref={setTitulo} className={c.hueco} />
+          <div ref={setPestanas} className={c.pestanas} />
+          <div ref={setAcciones} className={c.acciones} />
+        </header>
         <div className={s.mainInner}>
           <ErrorBoundary>
             <Suspense fallback={<div style={{ padding: 24, color: 'var(--tx2)' }}>Cargando…</div>}>
-              <Outlet context={{ hueco } satisfies HuecoCabecera} />
+              <Outlet context={{ titulo, pestanas, acciones } satisfies HuecosCabecera} />
             </Suspense>
           </ErrorBoundary>
         </div>

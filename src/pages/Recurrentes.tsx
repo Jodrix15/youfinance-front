@@ -14,6 +14,7 @@ import NuevoPrecioModal from '@/components/recurrentes/NuevoPrecioModal'
 import PagoModal from '@/components/recurrentes/PagoModal'
 import PagosMes from '@/components/recurrentes/PagosMes'
 import type { Ventana } from '@/components/recurrentes/comun'
+import Cabecera from '@/components/layout/Cabecera'
 import s from '@/components/recurrentes/Recurrentes.module.css'
 
 /** Recurrentes, suscripciones, cuotas de deudas y calendario: cada pestaña con su dirección. */
@@ -41,21 +42,22 @@ export default function Recurrentes() {
 
   return (
     <div className="pantalla-fija">
-      <div className={s.cabeceraPagina}>
-        <nav className={s.pestanas} aria-label={t('nav.recurrentes')}>
+      <Cabecera pestanas={(
+        <nav aria-label={t('nav.recurrentes')}>
           <NavLink to="/recurrentes" end>{t('nav.recurrentes')}</NavLink>
           <NavLink to="/recurrentes/suscripciones">{t('nav.suscripciones')}</NavLink>
           <NavLink to="/recurrentes/deudas">{t('nav.deudas')}</NavLink>
           <NavLink to="/recurrentes/calendario">{t('nav.calendario')}</NavLink>
         </nav>
+      )}>
         {vista === 'deudas' ? (
-          <Link className={`btn-ghost ${s.irDeudas}`} to="/deudas">Gestionar deudas</Link>
+          <Link className="btn-ghost" to="/deudas">Gestionar deudas</Link>
         ) : (
           <button type="button" className={s.btn} onClick={() => abrir({ tipo: 'alta', tipoPago })}>
             + {tipoPago === 'SUSCRIPCION' ? 'Añadir suscripción' : 'Añadir recurrente'}
           </button>
         )}
-      </div>
+      </Cabecera>
 
       {vista === 'deudas' ? (
         <CuotasDeudas />

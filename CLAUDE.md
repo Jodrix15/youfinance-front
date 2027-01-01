@@ -22,6 +22,11 @@ Lo mismo se hace igual en todas las secciones. Hay pantallas anteriores a estas 
 - Cada menú enseña solo lo que le toca y enlaza al resto ya filtrado. En Movimientos solo hay movimientos: los saldos están en Cuentas.
 - «+ Movimiento» está siempre a la vista, en escritorio y en móvil.
 
+### Línea de arriba y ancho
+- Cada sección tiene una sola línea arriba: título, pestañas y, a la derecha, sus botones. Sin subtítulo. La pinta `AppShell`; la página pone lo suyo con `Cabecera`, de `components/layout`, nunca en una fila propia debajo.
+- El contenido ocupa todo el ancho de la ventana. El margen (`--margen`) y el alto de esa línea (`--alto-cabecera`) están en `styles/tokens.css`: nada de `max-width` ni márgenes propios por página.
+- Entre bloques, 14 px.
+
 ### Scroll
 - En escritorio la página no baja: queda fijo lo de arriba y solo se mueve la lista o el contenido. Clases `pantalla-fija`, `pantalla-cuerpo` y `pantalla-scroll` de `styles/global.css`.
 - Nada de scroll infinito: las listas largas van por páginas (50; 25 en móvil).
@@ -62,7 +67,7 @@ Lo mismo se hace igual en todas las secciones. Hay pantallas anteriores a estas 
 Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - Estado: `formOpen` y `editId` (`null` = alta).
 - En ventana: `Modal` con `<form id={FORM_ID}>` en el cuerpo y Cancelar + Guardar en el footer; Guardar se enlaza con `form={FORM_ID}`. `PanelLateral` tiene las mismas props.
-- Botón "+ Añadir X" a la derecha del título del bloque.
+- Botón "+ Añadir X" en la línea de arriba; si es de un solo bloque de la página, a la derecha del título del bloque.
 - Importes con `MoneyInput`, desplegables con `Select`.
 - Avisos con `notifyOk` y `notifyError`.
 

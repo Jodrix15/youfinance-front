@@ -26,6 +26,7 @@ import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
 import type { ActividadHucha, ApunteHucha, Hucha } from '@/types/api'
 import panel from '@/components/inversiones/Cartera.module.css'
+import Cabecera from '@/components/layout/Cabecera'
 import s from '@/components/huchas/Huchas.module.css'
 
 type Ventana = 'editar' | 'asignar'
@@ -87,25 +88,22 @@ export default function HuchaFicha() {
 
   return (
     <div className="pantalla-fija">
-      <div className={s.cabeceraFicha}>
-        <h1><Link to="/huchas">Huchas</Link> <span>/ {h.nombre}</span></h1>
-        <div className={s.botones}>
-          <Desplegable boton="Gestionar">
-            {(cerrar) => (
-              <div className={s.menu}>
-                <button type="button" onClick={() => { cerrar(); setVentana('editar') }}>Editar</button>
-                {h.archivadaEl ? (
-                  <button type="button" onClick={() => { cerrar(); recuperar.mutate(h.id, { onSuccess: () => notifyOk('Hucha recuperada'), onError: (e) => notifyError(e) }) }}>Recuperar</button>
-                ) : (
-                  <button type="button" onClick={() => { cerrar(); void archivarla(h) }}>Archivar</button>
-                )}
-                <button type="button" className={s.peligro} onClick={() => { cerrar(); void eliminar(h) }}>Eliminar</button>
-              </div>
-            )}
-          </Desplegable>
-          {!h.todaLaCuenta && !h.archivadaEl && <button type="button" className={s.btn} onClick={() => setVentana('asignar')}>Asignar dinero</button>}
-        </div>
-      </div>
+      <Cabecera titulo={<><Link to="/huchas">Huchas</Link> <span>/ {h.nombre}</span></>}>
+        <Desplegable boton="Gestionar">
+          {(cerrar) => (
+            <div className={s.menu}>
+              <button type="button" onClick={() => { cerrar(); setVentana('editar') }}>Editar</button>
+              {h.archivadaEl ? (
+                <button type="button" onClick={() => { cerrar(); recuperar.mutate(h.id, { onSuccess: () => notifyOk('Hucha recuperada'), onError: (e) => notifyError(e) }) }}>Recuperar</button>
+              ) : (
+                <button type="button" onClick={() => { cerrar(); void archivarla(h) }}>Archivar</button>
+              )}
+              <button type="button" className={s.peligro} onClick={() => { cerrar(); void eliminar(h) }}>Eliminar</button>
+            </div>
+          )}
+        </Desplegable>
+        {!h.todaLaCuenta && !h.archivadaEl && <button type="button" className={s.btn} onClick={() => setVentana('asignar')}>Asignar dinero</button>}
+      </Cabecera>
 
       <div className={`${panel.cuerpo} pantalla-cuerpo`} data-panel={apunte ? true : undefined}>
         <div className={`${panel.zona} pantalla-scroll`}>

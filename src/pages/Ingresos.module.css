@@ -1,8 +1,4 @@
-.header { margin-bottom: 1.25rem; }
-.header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
-.header p { font-size: 13px; color: var(--tx2); margin-top: 2px; }
 
-.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
 .filterSelect { width: 160px; }
 
 .charts {

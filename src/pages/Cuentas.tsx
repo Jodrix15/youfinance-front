@@ -41,6 +41,7 @@ import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
 import type { ElementoPatrimonio, RangoPatrimonio } from '@/types/api'
 import panel from '@/components/inversiones/Cartera.module.css'
+import Cabecera from '@/components/layout/Cabecera'
 import s from './Cuentas.module.css'
 
 type Orden = 'normal' | 'mayor' | 'menor'
@@ -202,14 +203,13 @@ export default function Cuentas() {
 
   return (
     <div className="pantalla-fija">
-      <div className={s.cabecera}>
+      <Cabecera>
         <button type="button" className={s.suave} onClick={() => setVentana({ tipo: 'filtrar' })}>
           Filtrar{filtrado && ` (${elegidos.length} de ${todos.length})`}
         </button>
         {filtrado && <button type="button" className={s.enlace} onClick={() => setFuera([])}>Quitar el filtro</button>}
-        <span className={s.hueco} />
         <button type="button" className={s.btn} onClick={() => setVentana({ tipo: 'anadir' })}>+ Añadir cuenta</button>
-      </div>
+      </Cabecera>
 
       <div className={`${panel.cuerpo} pantalla-cuerpo`} data-panel={hucha ? true : undefined}>
       <div className={`${panel.zona} pantalla-scroll`}>

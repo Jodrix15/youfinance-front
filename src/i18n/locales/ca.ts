@@ -130,7 +130,6 @@ const ca = {
     menosQueEn: '{{amount}} menys que aquest mes',
   },
   trofeos: {
-    subtitle: 'El que has aconseguit amb els teus diners i el que tens més a prop.',
     pistas: {
       PASOS: {
         nombre: 'Primers passos',

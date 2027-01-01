@@ -9,9 +9,7 @@ import {
   defaultLayout,
   defaultVisible,
 } from '@/components/widgets/registry'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import {
   useDashboardConfig,
@@ -19,7 +17,7 @@ import {
 } from '@/hooks/useFinance'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { toast } from '@/lib/notify'
-import type { HuecoCabecera } from '@/components/layout/AppShell'
+import Cabecera from '@/components/layout/Cabecera'
 import w from '@/components/widgets/Widgets.module.css'
 import s from './Dashboard.module.css'
 
@@ -245,17 +243,13 @@ export default function Dashboard() {
   const moviendo = useRef(false)
   const cogidoEn = useRef([0, 0])
 
-  // El botón va en la cabecera de la sección, que es de AppShell.
-  const hueco = useOutletContext<HuecoCabecera | undefined>()?.hueco
-  const boton = (
-    <button type="button" className={s.btn} aria-expanded={personalizar} onClick={() => setPersonalizar((v) => !v)}>
-      {t('dashboard.customize')}
-    </button>
-  )
-
   return (
     <div className="pantalla-fija">
-      {hueco === undefined ? boton : hueco && createPortal(boton, hueco)}
+      <Cabecera>
+        <button type="button" className={s.btn} aria-expanded={personalizar} onClick={() => setPersonalizar((v) => !v)}>
+          {t('dashboard.customize')}
+        </button>
+      </Cabecera>
 
       <div className={`pantalla-scroll ${s.zona}`}>
         {visibleLayout.length === 0 ? (

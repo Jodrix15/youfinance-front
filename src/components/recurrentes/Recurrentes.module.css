@@ -42,12 +42,6 @@
 .monthBtn:focus-visible, .yearNav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ── Cabecera con pestañas ── */
-.cabeceraPagina { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
-.pestanas { display: flex; gap: 4px; }
-.pestanas a { padding: 10px 12px 12px; margin-bottom: -1px; font-size: 14px; font-weight: 500; color: var(--tx2); border-bottom: 2px solid transparent; white-space: nowrap; }
-.pestanas a:hover { color: var(--tx1); }
-.pestanas a[aria-current='page'] { color: var(--tx1); font-weight: 600; border-bottom-color: var(--accent); }
-.cabeceraPagina .btn { padding: 7px 14px; font-size: 13px; margin-bottom: 8px; white-space: nowrap; }
 .pendiente { color: #b07a10; font-weight: 500; }
 [data-theme='dark'] .pendiente { color: #e3b341; }
 
@@ -77,7 +71,6 @@ li.fila:hover { background: var(--bg2); }
 .filaEstado small { font-size: 12px; color: var(--tx2); }
 .cabecera .filaEstado { z-index: auto; }
 /* Cuotas de deudas */
-.irDeudas { padding: 6px 14px; margin-bottom: 8px; font-size: 13px; text-align: center; white-space: nowrap; }
 .filaDeuda { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 130px 110px; }
 .deudaPendiente { text-align: right; }
 .deudaPendiente small { display: block; font-size: 12px; color: var(--tx2); }
@@ -179,9 +172,6 @@ li.fila:hover { background: var(--bg2); }
   .filaDeuda { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px 100px; }
 }
 @media (max-width: 768px) {
-  .cabeceraPagina { flex-direction: column-reverse; align-items: stretch; gap: 4px; }
-  .cabeceraPagina .btn { padding: 10px; }
-  .pestanas a { flex: 1 1 auto; padding-inline: 4px; font-size: 13px; text-align: center; }
   .cabecera, .filaCuando { display: none; }
   .fila { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; padding: 10px 14px; }
   .filaProximo { grid-area: 2 / 1; font-size: 12px; color: var(--tx2); }

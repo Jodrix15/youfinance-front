@@ -1,3 +1,4 @@
+import Cabecera from '@/components/layout/Cabecera'
 import { useMemo, useState } from 'react'
 import { useActualizarEstadoFeedback, useFeedbackList } from '@/hooks/useFinance'
 import { Tabs } from '@/components/ui/Tabs'
@@ -45,12 +46,7 @@ export default function Incidencias() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Gestión de incidencias</h1>
-      <p style={{ color: 'var(--tx2)', marginTop: 4 }}>
-        Feedback enviado por los usuarios. {pendientes} pendiente{pendientes === 1 ? '' : 's'}.
-      </p>
-
-      <div style={{ margin: '14px 0' }}>
+      <Cabecera titulo={`Incidencias (${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'})`}>
         <Tabs<Filtro>
           value={filtro}
           onChange={setFiltro}
@@ -59,7 +55,7 @@ export default function Incidencias() {
             ...ESTADOS.map((e) => ({ value: e.value as Filtro, label: e.label })),
           ]}
         />
-      </div>
+      </Cabecera>
 
       {isLoading ? (
         <div style={{ color: 'var(--tx2)' }}>Cargando…</div>

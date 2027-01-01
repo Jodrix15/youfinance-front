@@ -130,7 +130,6 @@ const es = {
     menosQueEn: '{{amount}} menos que en {{month}}',
   },
   trofeos: {
-    subtitle: 'Lo que has conseguido con tu dinero y lo que tienes más cerca.',
     pistas: {
       PASOS: {
         nombre: 'Primeros pasos',

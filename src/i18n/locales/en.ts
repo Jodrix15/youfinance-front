@@ -130,7 +130,6 @@ const en = {
     menosQueEn: '{{amount}} less than in {{month}}',
   },
   trofeos: {
-    subtitle: 'What you have achieved with your money and what is closest.',
     pistas: {
       PASOS: {
         nombre: 'First steps',

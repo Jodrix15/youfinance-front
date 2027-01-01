@@ -1,10 +1,5 @@
 /* Cuentas y su ficha (components/patrimonio). */
 .carga { display: grid; gap: 14px; }
-.cabecera { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-bottom: 12px; }
-.hueco { flex: 1; }
-.titulo { flex: 1; min-width: 0; font-size: 18px; letter-spacing: -0.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.titulo a { color: var(--tx2); font-weight: 600; }
-.titulo a:hover { color: var(--tx1); text-decoration: underline; }
 
 .btn { padding: 8px 14px; font-size: 13px; font-weight: 600; font-family: inherit; white-space: nowrap; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: var(--r-md); cursor: pointer; }
 .btn:hover { opacity: 0.88; }

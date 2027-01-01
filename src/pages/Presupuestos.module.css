@@ -1,6 +1,3 @@
-.header { margin-bottom: 1.25rem; }
-.header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
-.header p { font-size: 13px; color: var(--tx2); margin-top: 2px; }
 
 .cardBlock { margin-bottom: 1.25rem; }
 
@@ -11,15 +8,15 @@
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
   border-radius: var(--r-lg);
-  padding: 14px 16px;
-  margin-bottom: 1.25rem;
+  padding: 8px 14px;
+  margin-bottom: 14px;
 }
 .bannerIcon {
-  width: 34px; height: 34px; flex-shrink: 0;
-  background: var(--accent); border-radius: 9px;
+  width: 24px; height: 24px; flex-shrink: 0;
+  background: var(--accent); border-radius: 7px;
   display: flex; align-items: center; justify-content: center;
 }
-.bannerIcon svg { width: 18px; height: 18px; fill: #fff; }
+.bannerIcon svg { width: 14px; height: 14px; fill: #fff; }
 .bannerText { font-size: 13px; color: var(--tx2); }
 .bannerText strong { color: var(--tx1); }
 

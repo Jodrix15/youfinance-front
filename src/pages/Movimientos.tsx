@@ -33,6 +33,7 @@ import { notifyError, notifyOk } from '@/lib/notify'
 import { CUALQUIER_FECHA, esteMes, iguales, type Periodo } from '@/lib/periodo'
 import type { Movimiento, TransaccionResponse } from '@/types/api'
 import panelFicha from '@/components/inversiones/Cartera.module.css'
+import Cabecera from '@/components/layout/Cabecera'
 import f from './Movimientos.module.css'
 import fil from '@/components/movimientos/Filtros.module.css'
 import s from '@/components/movimientos/Movimientos.module.css'
@@ -516,8 +517,45 @@ export default function Movimientos({ ficha }: { ficha?: EnFicha }) {
     </div>
   )
 
+  const botones = (
+    <div className={s.botones}>
+      {estrecha && total > 0 && (
+        <button
+          type="button"
+          className={f.btnGhost}
+          onClick={() => (marcando ? dejarDeMarcar() : setMarcando(true))}
+        >
+          {marcando ? 'Dejar de marcar' : 'Marcar varios'}
+        </button>
+      )}
+      {!ficha?.cerrada && (
+        <button
+          type="button"
+          className={f.btnGhost}
+          onClick={() => navigate(cuenta ? `/importar?cuenta=${cuenta.id}` : '/importar')}
+        >
+          Importar CSV
+        </button>
+      )}
+      <button
+        type="button"
+        className={f.btnGhost}
+        onClick={exportar}
+        disabled={exportando || total === 0}
+      >
+        {exportando ? 'Exportando…' : 'Exportar CSV'}
+      </button>
+      {!ficha?.cerrada && (
+        <button type="button" className={`${f.btn} ${s.anadir}`} onClick={() => setAlta(true)}>
+          + Añadir movimiento
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <div className={ficha ? s.enFicha : 'pantalla-fija'}>
+      {!ficha && !estrecha && <Cabecera>{botones}</Cabecera>}
       <div
         className={ficha ? undefined : `${s.cuerpo} ${s.llena} pantalla-cuerpo`}
         data-panel={(!ficha && enPanel && hayPanel) || undefined}
@@ -534,39 +572,7 @@ export default function Movimientos({ ficha }: { ficha?: EnFicha }) {
               ) : (
                 filtrosLista
               )}
-              <div className={s.botones}>
-                {estrecha && total > 0 && (
-                  <button
-                    type="button"
-                    className={f.btnGhost}
-                    onClick={() => (marcando ? dejarDeMarcar() : setMarcando(true))}
-                  >
-                    {marcando ? 'Dejar de marcar' : 'Marcar varios'}
-                  </button>
-                )}
-                {!ficha?.cerrada && (
-                  <button
-                    type="button"
-                    className={f.btnGhost}
-                    onClick={() => navigate(cuenta ? `/importar?cuenta=${cuenta.id}` : '/importar')}
-                  >
-                    Importar CSV
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={f.btnGhost}
-                  onClick={exportar}
-                  disabled={exportando || total === 0}
-                >
-                  {exportando ? 'Exportando…' : 'Exportar CSV'}
-                </button>
-                {!ficha?.cerrada && (
-                  <button type="button" className={`${f.btn} ${s.anadir}`} onClick={() => setAlta(true)}>
-                    + Añadir movimiento
-                  </button>
-                )}
-              </div>
+              {(ficha || estrecha) && botones}
             </div>
 
             {(estrecha || ficha) && filtrosLista}

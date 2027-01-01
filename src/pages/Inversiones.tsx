@@ -15,6 +15,7 @@ import { useCuentas, useCuentasInversion, useInversiones, usePreciosAutomaticos,
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur, formatPct } from '@/lib/format'
 import type { MotivoSinPrecio, RangoPatrimonio } from '@/types/api'
+import Cabecera from '@/components/layout/Cabecera'
 import s from '@/components/inversiones/Cartera.module.css'
 
 const FORMULARIOS: Vista['tipo'][] = ['editar', 'valor', 'datos', 'comprar', 'vender', 'sacar', 'nueva']
@@ -107,7 +108,7 @@ export default function Inversiones() {
 
   return (
     <div className="pantalla-fija">
-      <div className={s.cabeza}>
+      <Cabecera>
         {cuentas.length > 1 && (
           <Desplegable boton={filtrado ? `Cuentas (${visibles.length})` : 'Cuentas'} ariaLabel="Filtrar" onAbrir={() => setMarcadas(visibles.map((c) => c.id))}>
             {(cerrar) => (
@@ -143,7 +144,7 @@ export default function Inversiones() {
           </Desplegable>
         )}
         <button type="button" className={s.boton} onClick={() => void ir({ tipo: 'anadir' })}>+ Añadir</button>
-      </div>
+      </Cabecera>
 
       <div className={`${s.cuerpo} pantalla-cuerpo`} data-panel={vista ? true : undefined}>
         <div className={`${s.zona} pantalla-scroll`}>

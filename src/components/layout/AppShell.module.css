@@ -9,37 +9,8 @@
   min-width: 0;
 }
 .mainInner {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 1.25rem 1.75rem 3rem;
-}
-
-/* Encabezado de sección con línea separadora, fijo al hacer scroll. */
-.pageHeader {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: var(--bg0);
-  border-bottom: 1px solid var(--border);
-  padding: 14px 1.75rem;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.pageHeader > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-.pageTitle {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-  color: var(--tx1);
-}
-.pageSubtitle {
-  font-size: 13px;
-  color: var(--tx2);
-  margin-top: 2px;
+  /* Todo el ancho de la ventana, con el mismo margen en todas las secciones. */
+  padding: 4px var(--margen) 24px;
 }
 
 /* Páginas que usan `.pantalla-fija` (ver global.css): no baja la página, solo su lista. */
@@ -55,7 +26,6 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    padding-top: 12px;
     padding-bottom: 14px;
   }
 }
@@ -65,11 +35,8 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .pageHeader {
-    position: static;
-  }
   .mainInner {
     /* Abajo, hueco para que el botón flotante no tape lo último de la página. */
-    padding: 1.25rem 1rem 5.5rem;
+    padding: 4px var(--margen) 5.5rem;
   }
 }

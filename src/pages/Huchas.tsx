@@ -14,6 +14,7 @@ import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
 import type { Hucha, ResumenHuchas } from '@/types/api'
+import Cabecera from '@/components/layout/Cabecera'
 import s from '@/components/huchas/Huchas.module.css'
 
 type Ventana = 'asignar' | 'cuentas' | 'nueva'
@@ -59,23 +60,21 @@ export default function Huchas() {
   return (
     <div className="pantalla-fija">
       {data && data.huchas.length > 0 && (
-        <div className={s.cabecera}>
-          <div className={s.botones}>
-            <Desplegable boton="Gestionar">
-              {(cerrarMenu) => (
-                <div className={s.menu}>
-                  <button type="button" disabled={activas.length < 2} onClick={() => { setOrden(activas.map((h) => h.id)); cerrarMenu() }}>Ordenar huchas</button>
-                  <button type="button" onClick={() => { setAbierta('cuentas'); cerrarMenu() }}>Elegir cuentas</button>
-                  <button type="button" onClick={() => { setVerArchivadas((v) => !v); cerrarMenu() }}>
-                    {verArchivadas ? 'Esconder' : 'Ver'} archivadas ({archivadas.length})
-                  </button>
-                </div>
-              )}
-            </Desplegable>
-            <button type="button" className={s.suave} onClick={() => setAbierta('asignar')}>Asignar dinero</button>
-            <button type="button" className={s.btn} onClick={nueva}>+ Nueva hucha</button>
-          </div>
-        </div>
+        <Cabecera>
+          <Desplegable boton="Gestionar">
+            {(cerrarMenu) => (
+              <div className={s.menu}>
+                <button type="button" disabled={activas.length < 2} onClick={() => { setOrden(activas.map((h) => h.id)); cerrarMenu() }}>Ordenar huchas</button>
+                <button type="button" onClick={() => { setAbierta('cuentas'); cerrarMenu() }}>Elegir cuentas</button>
+                <button type="button" onClick={() => { setVerArchivadas((v) => !v); cerrarMenu() }}>
+                  {verArchivadas ? 'Esconder' : 'Ver'} archivadas ({archivadas.length})
+                </button>
+              </div>
+            )}
+          </Desplegable>
+          <button type="button" className={s.suave} onClick={() => setAbierta('asignar')}>Asignar dinero</button>
+          <button type="button" className={s.btn} onClick={nueva}>+ Nueva hucha</button>
+        </Cabecera>
       )}
 
       <div className="pantalla-scroll">

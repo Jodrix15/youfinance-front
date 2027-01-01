@@ -3,7 +3,7 @@
 .lista {
   /* Donde se paran las cabeceras al bajar: bajo la barra superior del móvil, bajo
      el título de la sección o, si solo se mueve la lista, arriba de ella. */
-  --tope: 81px;
+  --tope: var(--alto-cabecera);
   min-width: 0;
   scroll-margin-top: var(--tope);
 }
@@ -133,8 +133,8 @@ td > .celda:not(.fija) { width: 100%; }
   .cabeza .filtros { flex: 1 1 430px; min-width: 0; flex-wrap: nowrap; margin: 0; }
   .cabeza button { white-space: nowrap; }
   .panel {
-    position: sticky; top: 95px; z-index: 35;
-    max-height: calc(100vh - 109px);
+    position: sticky; top: 60px; z-index: 35;
+    max-height: calc(100vh - 74px);
     display: flex;
   }
 }

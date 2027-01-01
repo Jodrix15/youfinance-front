@@ -1,6 +1,5 @@
 /* Inversiones: cabecera, gráficos, tabla y panel. */
 .carga { display: grid; gap: 14px; }
-.cabeza { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
 
 .boton { padding: 8px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: var(--r-md); cursor: pointer; }
 .boton:hover { opacity: 0.88; }

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import CrearHuchasModal from '@/components/importar/CrearHuchasModal'
 import LineasArchivo from '@/components/importar/LineasArchivo'
@@ -14,6 +14,7 @@ import {
 import { importacionApi, type CuentaImportar } from '@/lib/importarCsv'
 import { notifyError, notifyOk } from '@/lib/notify'
 import { claveDeTexto } from '@/lib/reconocerTraspasos'
+import Cabecera from '@/components/layout/Cabecera'
 import mov from './Movimientos.module.css'
 import s from './ImportarMovimientos.module.css'
 
@@ -25,7 +26,6 @@ const sin = <T,>(o: Record<string, T>, sobra: (k: string) => boolean) =>
 /** Uno o varios CSV, cada uno con su cuenta, revisados juntos. No se guarda nada hasta importar. */
 export default function ImportarMovimientos() {
   const [params] = useSearchParams()
-  const navigate = useNavigate()
   const qc = useQueryClient()
   const cuentas = useCuentas()
   const categorias = useCategorias()
@@ -259,13 +259,7 @@ export default function ImportarMovimientos() {
 
   return (
     <div>
-      <div className={mov.header} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div>
-          <h1>Importar movimientos</h1>
-          <p>Sube los CSV de todas tus cuentas a la vez y revísalos juntos</p>
-        </div>
-        <button type="button" className={mov.btnGhost} onClick={() => navigate('/movimientos')}>← Movimientos</button>
-      </div>
+      <Cabecera titulo={<><Link to="/movimientos">Movimientos</Link> <span>/ Importar</span></>} />
 
       <div className={`card ${mov.cardBlock}`}>
         <div className={s.bar}>

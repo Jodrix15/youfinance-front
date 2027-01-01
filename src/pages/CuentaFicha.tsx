@@ -35,6 +35,7 @@ import { notifyError, notifyOk } from '@/lib/notify'
 import type { DeudaResponse, ElementoPatrimonio, RangoPatrimonio } from '@/types/api'
 import panel from '@/components/inversiones/Cartera.module.css'
 import Movimientos from './Movimientos'
+import Cabecera from '@/components/layout/Cabecera'
 import s from './Cuentas.module.css'
 
 /** Ficha de una cuenta, una deuda o las posiciones sin cuenta. */
@@ -85,13 +86,12 @@ export default function CuentaFicha() {
 
   return (
     <div className="pantalla-fija">
-      <div className={s.cabecera}>
-        <h1 className={s.titulo}><Link to="/cuentas">Cuentas</Link> <span>/ {nombreElemento(elemento)}</span></h1>
+      <Cabecera titulo={<><Link to="/cuentas">Cuentas</Link> <span>/ {nombreElemento(elemento)}</span></>}>
         {elemento.cerradaEl && (
           <button type="button" className={s.suave} onClick={abrirOtraVez} disabled={reabrir.isPending}>Reabrir</button>
         )}
         {elemento.id != null && <button type="button" className={s.suave} onClick={() => setEditar(true)}>Editar</button>}
-      </div>
+      </Cabecera>
       <div className={`${panel.cuerpo} pantalla-cuerpo`} data-panel={conPanel || undefined}>
       <div className={`${panel.zona} pantalla-scroll`}>
         <Valor elemento={elemento} color={color} />
