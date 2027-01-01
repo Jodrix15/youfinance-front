@@ -76,6 +76,8 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - Deudas tiene dos pestañas con dirección propia: Debo (`/deudas`) y Me deben (`/deudas/me-deben`, `?prestamo=` abre uno).
 - Para sumar gastos o ingresos de movimientos se usa `magnitud` (`lib/gastos`) o `propio`, nunca `importe`: una parte puede ser de otros o dinero que vuelve. Los saldos sí usan `importe`. Cómo sale en la lista lo dice `enPrestamos` (`movimientos/comun`).
 - Lo que le deben al usuario no suma en el patrimonio hasta que vuelve.
+- En Trofeos el back decide qué se ha conseguido, desde cuándo y qué está en riesgo o en pausa; el front pone los textos (`trofeos` de i18n) y los dibujos. Una pista o un escalón nuevo necesita su texto en los tres idiomas.
+- El aviso de un trofeo o rango (`AvisosPendientes`) es una sola ventana por vez y espera a que no haya nada a medias: ni otra ventana, ni un formulario en el panel, ni un campo con el foco. De una bajada no se avisa. «Ver aviso» solo sale en local y en UAT (`lib/entorno.ts`).
 - En Huchas solo se ahorra. Lo que se debe está en Deudas: `/huchas/deudas` lleva allí.
 - Las huchas se gestionan en Huchas (`/huchas`, ficha en `/huchas/ID`, alta desde una cuenta con `/huchas?nueva=ID`). En Cuentas y en la ficha de la cuenta, pulsar una abre su `PanelHucha` (meter, sacar, editar), sin salir de la página.
 - El dinero que va a una hucha no es un movimiento: no sale en Movimientos, solo en gris en la ficha de su cuenta. Un gasto pagado con una hucha sí, con «con {hucha}».

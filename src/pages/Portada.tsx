@@ -45,10 +45,10 @@ const SECCIONES = [
 ]
 
 const LOGROS = [
-  { nombre: 'Mes en verde', texto: 'Cierra un mes con más ingresos que gastos.', ok: true },
-  { nombre: 'En racha', texto: 'Haz crecer tu patrimonio 3 meses seguidos.', ok: true },
-  { nombre: 'Gran ahorrador', texto: 'Alcanza 10.000 € de patrimonio neto.', ok: true },
-  { nombre: 'Libre de deudas', texto: 'Salda todas tus deudas.', ok: false },
+  { nombre: 'Tasa de ahorro', texto: 'Ahorra el 10 % de lo que ingresas en 12 meses.', ok: true },
+  { nombre: 'Meses ahorrando', texto: 'Gasta menos de lo que ingresas 9 de 12 meses.', ok: true },
+  { nombre: 'Colchón', texto: 'Ten tres meses de gasto en tus cuentas.', ok: true },
+  { nombre: 'Sin deudas', texto: 'Paga todo lo que debes.', ok: false },
 ]
 
 const PASOS = [
@@ -345,7 +345,7 @@ export default function Portada() {
           <div className={s.intro}>
             <h2>Ahorrar también se celebra</h2>
             <p className={s.parrafo}>
-              Diez logros que se desbloquean con lo que haces, desde tu primera cuenta hasta quedarte
+              44 trofeos por tus hábitos, no por cuánto ganas, desde tu primera cuenta hasta quedarte
               sin deudas.
             </p>
           </div>
@@ -355,7 +355,7 @@ export default function Portada() {
                 <Icono d={TROFEO} lado={26} />
                 <strong>{l.nombre}</strong>
                 <p>{l.texto}</p>
-                <span>{l.ok ? 'Conseguido' : 'Bloqueado'}</span>
+                <span>{l.ok ? 'Conseguido' : 'Sin conseguir'}</span>
               </div>
             ))}
           </div>

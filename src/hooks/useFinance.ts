@@ -74,12 +74,12 @@ function invalidarEfectivo(qc: QC) {
   qc.invalidateQueries({ queryKey: ['movimientosPaginados'] })
 }
 
-/** Todo lo que se calcula a partir del patrimonio: dashboard, histórico, logros y rango. */
+/** Todo lo que se calcula a partir del patrimonio: dashboard, histórico, trofeos y rango. */
 export function invalidarPatrimonio(qc: QC) {
   qc.invalidateQueries({ queryKey: ['patrimonio'] })
   qc.invalidateQueries({ queryKey: ['preciosInversion'] })
   qc.invalidateQueries({ queryKey: ['dashboard'] })
-  qc.invalidateQueries({ queryKey: ['logros'] })
+  qc.invalidateQueries({ queryKey: ['trofeos'] })
   qc.invalidateQueries({ queryKey: ['rango'] })
 }
 
@@ -236,9 +236,18 @@ export function useMovimientos() {
   return useQuery({ queryKey: ['movimientos'], queryFn: financeApi.movimientos })
 }
 
-// Logros del usuario (se evalúan/desbloquean en el backend al pedirlos).
-export function useLogros() {
-  return useQuery({ queryKey: ['logros'], queryFn: financeApi.logros })
+// Trofeos del usuario. El backend apunta los recién conseguidos al pedirlos.
+export function useTrofeos() {
+  return useQuery({ queryKey: ['trofeos'], queryFn: financeApi.trofeos })
+}
+
+/** Dar por visto lo que se acaba de enseñar, para que no vuelva a salir en ningún dispositivo. */
+export function useAvisosVistos() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: financeApi.avisosVistos,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['trofeos'] }),
+  })
 }
 
 // Rango del usuario y progreso XP (para la barra lateral). Usa el último valor
@@ -369,7 +378,11 @@ export function useCrearPresupuesto() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: PresupuestoDTO) => financeApi.crearPresupuesto(body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['presupuestos'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['presupuestos'] })
+      qc.invalidateQueries({ queryKey: ['trofeos'] })
+      qc.invalidateQueries({ queryKey: ['rango'] })
+    },
   })
 }
 
@@ -1023,7 +1036,14 @@ export function useMovimientosDeHuchas(cuentaId: number, enabled: boolean) {
 /** Repartir el saldo no lo cambia: basta con recargar las huchas. */
 function useCambioDeHuchas<V, R>(mutationFn: (v: V) => Promise<R>) {
   const qc = useQueryClient()
-  return useMutation({ mutationFn, onSuccess: () => qc.invalidateQueries({ queryKey: ['huchas'] }) })
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['huchas'] })
+      qc.invalidateQueries({ queryKey: ['trofeos'] })
+      qc.invalidateQueries({ queryKey: ['rango'] })
+    },
+  })
 }
 
 /** Crear o borrar una sí toca lo demás: puede subir el saldo inicial y soltar los gastos que pagaba. */

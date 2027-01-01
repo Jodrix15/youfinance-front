@@ -763,17 +763,62 @@ export interface RangoResponse {
   progreso: number
 }
 
-// ── Logros ──
-export interface LogroResponse {
+// ── Trofeos ──
+export type PistaCodigo =
+  | 'PASOS'
+  | 'MOVIMIENTOS'
+  | 'APUNTADOS'
+  | 'AHORRO_MES'
+  | 'TASA_AHORRO'
+  | 'MESES_AHORRANDO'
+  | 'COLCHON'
+  | 'INVERSIONES'
+  | 'DIVERSIFICACION'
+  | 'DEUDAS'
+  | 'HUCHAS'
+export type MetalTrofeo = 'BRONCE' | 'PLATA' | 'ORO' | 'PLATINO'
+export type EstadoTrofeo = 'SIN_CONSEGUIR' | 'CONSEGUIDO' | 'EN_RIESGO' | 'EN_PAUSA'
+
+export interface Trofeo {
   codigo: string
-  nombre: string
-  descripcion: string
-  icono: string
-  desbloqueado: boolean
-  fechaDesbloqueo: string | null
-  progresoActual: number | null
-  progresoObjetivo: number | null
-  nuevo: boolean
+  /** null = se consigue al hacerlo una vez. */
+  objetivo: number | null
+  metal: MetalTrofeo
+  xp: number
+  /** Se mantiene mes a mes; si no, es para siempre. */
+  vivo: boolean
+  fecha: string | null
+  estado: EstadoTrofeo
+}
+
+export interface PistaTrofeos {
+  codigo: PistaCodigo
+  viva: boolean
+  /** null = todavía no se sabe. */
+  actual: number | null
+  /** Meses terminados que faltan para poder calcularlo. */
+  mesesFaltan: number
+  trofeos: Trofeo[]
+}
+
+/** Lo que todavía no se ha enseñado. */
+export interface AvisosTrofeos {
+  primeraVez: boolean
+  trofeos: string[]
+  nivelAntes: number
+  nivelAhora: number
+}
+
+export interface TrofeosResponse {
+  conseguidos: number
+  total: number
+  /** Último mes terminado, «2026-12». */
+  cierre: string
+  rango: RangoResponse
+  mejor: { nivel: number; nombre: string; mes: string }
+  rangos: { nivel: number; nombre: string; xpMinimo: number }[]
+  pistas: PistaTrofeos[]
+  avisos: AvisosTrofeos
 }
 
 // ── Feedback ──

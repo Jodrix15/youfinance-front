@@ -49,7 +49,7 @@ const ICONS = {
       <path d="M3 8.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5" />
     </>
   ),
-  logros: (
+  trofeos: (
     <path
       fill="none"
       stroke="currentColor"
@@ -115,7 +115,7 @@ const NAV = [
   { to: '/deudas', key: 'deudas', icon: ICONS.deudas },
   { to: '/inversiones', key: 'inversiones', icon: ICONS.inversiones },
   { to: '/presupuestos', key: 'presupuestos', icon: ICONS.presupuestos },
-  { to: '/logros', key: 'logros', icon: ICONS.logros },
+  { to: '/trofeos', key: 'trofeos', icon: ICONS.trofeos },
 ]
 
 interface Props {

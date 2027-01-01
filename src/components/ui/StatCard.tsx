@@ -15,19 +15,23 @@ export function StatCard({
   value,
   color,
   hint,
+  onClick,
 }: {
   label: string
   value: ReactNode
   color?: string
   hint?: ReactNode
+  /** Con él, la tarjeta entera se puede pulsar. */
+  onClick?: () => void
 }) {
+  const Caja = onClick ? 'button' : 'div'
   return (
-    <div className={s.card}>
+    <Caja className={s.card} onClick={onClick} type={onClick && 'button'}>
       <div className={s.label}>{label}</div>
       <div className={s.value} style={color ? { color } : undefined}>
         {value}
       </div>
       {hint != null && <div className={s.hint}>{hint}</div>}
-    </div>
+    </Caja>
   )
 }

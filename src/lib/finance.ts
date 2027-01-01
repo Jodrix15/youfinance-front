@@ -42,7 +42,6 @@ import type {
   FeedbackDTO,
   FeedbackEstado,
   FeedbackResponse,
-  LogroResponse,
   DeudaCambio,
   DeudaDTO,
   DeudaResponse,
@@ -83,6 +82,7 @@ import type {
   ValorMes,
   ValorMesGuardado,
   VariacionesInversion,
+  TrofeosResponse,
 } from '@/types/api'
 
 // ── Auth ──
@@ -323,7 +323,9 @@ export const financeApi = {
     api
       .get<EvolucionIngresoResponse[]>('/api/ingresos/evolucion')
       .then((r) => r.data),
-  logros: () => api.get<LogroResponse[]>('/api/logros').then((r) => r.data),
+  trofeos: () => api.get<TrofeosResponse>('/api/trofeos').then((r) => r.data),
+  avisosVistos: (body: { trofeos: string[]; nivel: number }) =>
+    api.post<void>('/api/trofeos/vistos', body).then((r) => r.data),
   rango: () => api.get<RangoResponse>('/api/rango').then((r) => r.data),
   enviarFeedback: (body: FeedbackDTO) =>
     api.post<FeedbackResponse>('/api/feedback', body).then((r) => r.data),

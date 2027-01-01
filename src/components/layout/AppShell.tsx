@@ -3,12 +3,11 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { financeApi, huchasApi, prestamosApi } from '@/lib/finance'
-import { useLogros } from '@/hooks/useFinance'
-import { notifyOk } from '@/lib/notify'
 import { mayuscula } from '@/lib/recurrentes'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import PullToRefresh from '@/components/ui/PullToRefresh'
 import MovimientoModal from '@/components/cuentas/MovimientoModal'
+import AvisosPendientes from '@/components/trofeos/AvisosPendientes'
 import Buscador from './Buscador'
 import Topbar from './Topbar'
 import s from './AppShell.module.css'
@@ -84,6 +83,10 @@ export default function AppShell() {
       title: t('nav.presupuestos'),
       subtitle: 'Reparte tu dinero por partidas y compáralo con el gasto real',
     },
+    '/trofeos': {
+      title: t('nav.trofeos'),
+      subtitle: t('trofeos.subtitle'),
+    },
     '/ajustes': {
       title: t('menu.settings'),
       subtitle: 'Gestiona tu perfil y la configuración de la cuenta',
@@ -91,24 +94,6 @@ export default function AppShell() {
   }
   // Las pestañas tienen dirección propia, pero comparten encabezado.
   const meta = pageMeta[pathname.replace(/^(\/recurrentes|\/deudas)\/.*/, '$1')]
-
-  // Evalúa logros al entrar y avisa con un toast de los recién desbloqueados.
-  const { data: logros } = useLogros()
-  useEffect(() => {
-    const nuevos = (logros ?? []).filter((l) => l.nuevo)
-    nuevos.forEach((l) =>
-      notifyOk(
-        t('logros.unlockedToast', {
-          icon: l.icono,
-          name: t(`logros.items.${l.codigo}.nombre`, l.nombre),
-        }),
-      ),
-    )
-    // Al desbloquear un logro cambia la XP; refresca el rango de la barra lateral.
-    if (nuevos.length > 0) {
-      queryClient.invalidateQueries({ queryKey: ['rango'] })
-    }
-  }, [logros, t, queryClient])
 
   // Precargamos los datos de las secciones al entrar en la zona autenticada.
   // Así, al navegar entre secciones, ya están en caché y se pinta el contenido
@@ -165,6 +150,7 @@ export default function AppShell() {
           </ErrorBoundary>
         </div>
       </main>
+      <AvisosPendientes />
       {buscador && (
         <Buscador onNuevoMovimiento={() => setNuevoMovimiento(true)} onClose={() => setBuscador(false)} />
       )}

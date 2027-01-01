@@ -26,7 +26,7 @@ const Presupuestos = lazy(() => import('@/pages/Presupuestos'))
 const Categoria = lazy(() => import('@/pages/Categoria'))
 const Ajustes = lazy(() => import('@/pages/Ajustes'))
 const Incidencias = lazy(() => import('@/pages/Incidencias'))
-const Logros = lazy(() => import('@/pages/Logros'))
+const Trofeos = lazy(() => import('@/pages/Trofeos'))
 
 /** La ficha de una cuenta de inversión ahora se abre en el panel de Inversiones. */
 function ACuentaDeInversion() {
@@ -102,7 +102,8 @@ export default function App() {
         <Route path="/presupuestos" element={<Presupuestos />} />
         <Route path="/categorias/:id" element={<Categoria />} />
         <Route path="/ajustes" element={<Ajustes />} />
-        <Route path="/logros" element={<Logros />} />
+        <Route path="/trofeos" element={<Trofeos />} />
+        <Route path="/logros" element={<Navigate to="/trofeos" replace />} />
         <Route
           path="/incidencias"
           element={

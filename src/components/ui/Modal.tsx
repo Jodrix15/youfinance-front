@@ -17,6 +17,10 @@ type Props = {
   maxWidth?: number
   /** Cerrar al pulsar el fondo. Por defecto true. */
   closeOnBackdrop?: boolean
+  /** Nombre para los lectores de pantalla si no lleva `title`. */
+  ariaLabel?: string
+  /** Clase de más para el panel. */
+  className?: string
 }
 
 const FOCUSABLE =
@@ -30,6 +34,8 @@ export default function Modal({
   footer,
   maxWidth = 420,
   closeOnBackdrop = true,
+  ariaLabel,
+  className = '',
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
   const prevFocus = useRef<HTMLElement | null>(null)
@@ -121,11 +127,11 @@ export default function Modal({
     >
       <div
         ref={panelRef}
-        className={s.panel}
+        className={`${s.panel} ${className}`}
         style={{ maxWidth }}
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === 'string' ? title : undefined}
+        aria-label={typeof title === 'string' ? title : ariaLabel}
         tabIndex={-1}
       >
         {title && <div className={s.title}>{title}</div>}

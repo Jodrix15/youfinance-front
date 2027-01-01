@@ -29,7 +29,7 @@ const PANTALLAS: [string, string][] = [
   ['/deudas', 'nav.deudas'],
   ['/inversiones', 'nav.inversiones'],
   ['/presupuestos', 'nav.presupuestos'],
-  ['/logros', 'nav.logros'],
+  ['/trofeos', 'nav.trofeos'],
   ['/ajustes', 'menu.settings'],
 ]
 
