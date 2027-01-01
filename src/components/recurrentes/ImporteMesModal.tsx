@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNuevoPrecioRecurrente } from '@/hooks/useFinance'
 import Modal from '@/components/ui/Modal'
 import MoneyInput from '@/components/ui/MoneyInput'
+import { colorCifra } from '@/lib/cifras'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
 import {
@@ -149,7 +150,7 @@ export default function ImporteMesModal({ rec: mesRec, onClose }: { rec: GastoRe
                 <>
                   {MESES_CORTOS[prev.mes]}: {formatEur(importePrev, true)}
                   {diff !== null && (
-                    <strong style={{ color: diff > 0 ? 'var(--down)' : 'var(--up)' }}>
+                    <strong style={{ color: colorCifra('subida', diff) }}>
                       {' · '}
                       {diff >= 0 ? '+' : '−'}
                       {formatEur(Math.abs(diff), true)}

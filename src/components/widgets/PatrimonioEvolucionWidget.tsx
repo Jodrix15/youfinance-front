@@ -26,7 +26,7 @@ export default function PatrimonioEvolucionWidget() {
     <WidgetFrame controles={<Menu opciones={RANGOS} valor={rango} onChange={setRango} ariaLabel="Periodo" />}>
       {isLoading ? <WidgetLoading /> : isError || !data ? <WidgetError /> : (
         <>
-          <Cifra valor={data.total.at(-1)}>
+          <Cifra valor={data.total.at(-1)} tipo="signo">
             {c && desde ? (
               <>
                 <ConSigno valor={c.importe}>{c.pct != null && ` (${pctConSigno(c.pct)})`}</ConSigno> desde el {fechaCorta(desde)}

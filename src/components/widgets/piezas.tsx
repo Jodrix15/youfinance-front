@@ -4,14 +4,15 @@ import { Link } from 'react-router-dom'
 import { DonutChart } from '@/components/ui/DonutChart'
 import IconoCategoria from '@/components/ui/IconoCategoria'
 import { useIsMobile } from '@/hooks/useMediaQuery'
+import { colorCifra, type TipoCifra } from '@/lib/cifras'
 import { formatEur, formatPct } from '@/lib/format'
 import { ICONOS } from '@/lib/iconosCategoria'
 import s from './Widgets.module.css'
 
-/** La cifra que se mira primero, con su explicación al lado. */
-export const Cifra = ({ valor, children }: { valor: number | null | undefined; children?: ReactNode }) => (
+/** La cifra que se mira primero, con su explicación al lado. `tipo` le da su color. */
+export const Cifra = ({ valor, tipo, children }: { valor: number | null | undefined; tipo?: TipoCifra; children?: ReactNode }) => (
   <div className={s.cifra}>
-    <b>{formatEur(valor)}</b>
+    <b style={{ color: tipo && colorCifra(tipo, valor) }}>{formatEur(valor)}</b>
     <span>{children}</span>
   </div>
 )
@@ -24,9 +25,8 @@ export function ConSigno({ valor, alReves, centimos = true, children }: {
   children?: ReactNode
 }) {
   const v = centimos ? valor : Math.round(valor)
-  const clase = v === 0 ? undefined : v > 0 !== !!alReves ? s.sube : s.baja
   return (
-    <strong className={clase}>
+    <strong style={{ color: colorCifra(alReves ? 'subida' : 'signo', v) }}>
       {v > 0 ? '+' : v < 0 ? '−' : ''}{formatEur(Math.abs(v), centimos)}{children}
     </strong>
   )
@@ -136,7 +136,7 @@ export function Tarta({ partes, total, debajo, centimos = false }: {
               <b>{formatEur(p.valor)}</b>
               <em>{conCambio ? `${Math.round(pct(p.valor) ?? 0)} %` : formatPct(pct(p.valor))}</em>
               {conCambio && (
-                <span className={c === 0 ? s.igual : c > 0 ? s.baja : s.sube}>
+                <span className={c === 0 ? s.igual : undefined} style={{ color: colorCifra('subida', c) }}>
                   {c === 0 ? '=' : `${c > 0 ? '+' : '−'}${formatEur(Math.abs(c), false)}`}
                 </span>
               )}

@@ -9,6 +9,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 14px 16px;
+  container-type: inline-size;
 }
 .label {
   font-size: 11px;
@@ -17,8 +18,9 @@
   letter-spacing: 0.3px;
   margin-bottom: 6px;
 }
+/* Un importe largo en una tarjeta estrecha se encoge para caber. `--n`: cuántas letras tiene. */
 .value {
-  font-size: 22px;
+  font-size: min(22px, calc(178cqi / var(--n, 1)));
   font-weight: 700;
 }
 .hint {

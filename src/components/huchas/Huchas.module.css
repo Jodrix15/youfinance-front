@@ -66,7 +66,7 @@ a.objetivo:hover { background: var(--bg2); text-decoration: none; }
 .cuentaLibre summary::before { content: '›'; width: 8px; color: var(--tx2); transition: transform 0.15s; }
 .cuentaLibre[open] summary::before { transform: rotate(90deg); }
 .cuentaLibre summary > span:nth-of-type(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cuentaLibre b[data-mal] { color: var(--down); }
+.cuentaLibre b[data-mal] { color: var(--baja); }
 .cuentaLibre .linea { padding-left: 17px; }
 .cuentaLibre .linea:last-child { padding-bottom: 12px; }
 .iconoCuenta { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bg3); }
@@ -90,8 +90,7 @@ a.objetivo:hover { background: var(--bg2); text-decoration: none; }
 .apunte span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apunte small { font-size: 12.5px; color: var(--tx2); }
 .apunte b { text-align: right; white-space: nowrap; }
-.apunte b[data-entra] { color: #13795a; }
-:global([data-theme='dark']) .apunte b[data-entra] { color: #3fbf92; }
+.apunte b[data-entra] { color: var(--sube); }
 .apunte i { font-style: normal; color: var(--tx2); }
 .paginas { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; font-size: 13px; color: var(--tx2); border-top: 1px solid var(--border); }
 
@@ -184,7 +183,7 @@ button.parte { cursor: pointer; }
 a.parte:hover, button.parte:hover { background: var(--bg3); border-color: var(--border2); text-decoration: none; }
 .parte > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .parte > b { font-size: 17px; }
-.parte > b[data-mal] { color: var(--down); }
+.parte > b[data-mal] { color: var(--baja); }
 .parte small { font-size: 12.5px; color: var(--tx2); }
 .parte .barra { height: 7px; margin: 5px 0 3px; }
 .nuevaParte { align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--tx2); background: none; border-style: dashed; }
@@ -206,8 +205,7 @@ a.parte:hover, button.parte:hover { background: var(--bg3); border-color: var(--
 .apuntePanel span { min-width: 0; overflow-wrap: anywhere; }
 .apuntePanel small { display: block; font-size: 12.5px; color: var(--tx2); }
 .apuntePanel b { white-space: nowrap; }
-.apuntePanel b[data-entra] { color: #13795a; }
-:global([data-theme='dark']) .apuntePanel b[data-entra] { color: #3fbf92; }
+.apuntePanel b[data-entra] { color: var(--sube); }
 
 @media (max-width: 1180px) {
   .columnas { grid-template-columns: minmax(0, 1fr) 260px; }

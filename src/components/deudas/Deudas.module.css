@@ -3,9 +3,7 @@
 .zona { min-width: 0; container: deudas / inline-size; }
 .nota { font-size: 12.5px; color: var(--tx2); }
 .nada { color: var(--tx3); }
-.sube { font-size: 13px; font-weight: 600; color: #13795a; }
-.baja { font-size: 13px; font-weight: 600; color: var(--tx1); }
-:global([data-theme='dark']) .sube { color: #3fbf92; }
+.cambio { font-size: 13px; font-weight: 600; }
 
 .boton { padding: 8px 14px; font-size: 13px; font-weight: 600; font-family: inherit; white-space: nowrap; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: var(--r-md); cursor: pointer; }
 .boton:hover { opacity: 0.88; }

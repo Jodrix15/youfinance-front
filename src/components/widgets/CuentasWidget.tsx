@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useCuentasAbiertas } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { formatEur } from '@/lib/format'
 import { Cifra, Icono, Lista } from './piezas'
 import WidgetFrame from './WidgetFrame'
@@ -29,7 +30,7 @@ export default function CuentasWidget() {
               <Link to={`/cuentas/${c.id}`}>
                 <Icono icono="bank" color={c.color ?? '#2f81f7'} />
                 <span className={s.texto}><span>{c.nombreCuenta}</span></span>
-                <span className={s.valor}><b>{formatEur(c.saldo)}</b></span>
+                <span className={s.valor}><b style={{ color: colorCifra('saldo', c.saldo) }}>{formatEur(c.saldo)}</b></span>
               </Link>
             )}
           />

@@ -5,12 +5,13 @@ import GraficoEvolucion from '@/components/patrimonio/GraficoEvolucion'
 import { cambio, enumerar, fechaCorta } from '@/components/patrimonio/comun'
 import { useTheme } from '@/context/ThemeContext'
 import { useEvolucionRendimiento, usePatrimonioEvolucion, useRendimientoInversion } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { chartTheme, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur, formatPct } from '@/lib/format'
 import type { RangoPatrimonio } from '@/types/api'
 import { hoyISO } from '@/lib/fecha'
 import Desplegable, { Menu, type OpcionMenu } from './Desplegable'
-import Rendimiento, { EmpiezaHoy, tono, type PrimerDia } from './Rendimiento'
+import Rendimiento, { EmpiezaHoy, type PrimerDia } from './Rendimiento'
 import { agrupar, agruparReparto, conSigno, PERIODOS, SIN_INDICAR, type Agrupacion, type AgrupacionReparto, type Fila, type Grupo } from './cartera'
 import { ICONO } from './iconos'
 import s from './Cartera.module.css'
@@ -200,7 +201,7 @@ function EvolucionPct({ cuentas, periodo }: { cuentas: number[]; periodo: RangoP
       <div className={s.resultado}>
         <b>{conSigno(final, formatPct(final))}</b>
         <span className={s.nota}>
-          <span className={tono(ev.ganado)}>{conSigno(ev.ganado, formatEur(ev.ganado))}</span> ganado{' '}
+          <span style={{ color: colorCifra('signo', ev.ganado) }}>{conSigno(ev.ganado, formatEur(ev.ganado))}</span> ganado{' '}
           {ev.fechas[0] > ev.inicioPedido ? `desde el ${fechaCorta(ev.fechas[0])}` : PERIODOS.find((p) => p.value === periodo)!.frase}
         </span>
       </div>
@@ -240,7 +241,7 @@ function Reparto({ filas, filtrado, por, parte, onParte }: {
         <span>{formatPct(peso(g))}</span>
         <span>
           <b>{formatEur(g.valor)}</b>
-          {ganado != null && <small className={tono(ganado)}>{conSigno(ganado, formatPct(ganado))}</small>}
+          {ganado != null && <small style={{ color: colorCifra('signo', ganado) }}>{conSigno(ganado, formatPct(ganado))}</small>}
         </span>
       </>
     )
@@ -330,7 +331,7 @@ function Plusvalia({ grupos, pct }: { grupos: Grupo[]; pct: boolean }) {
                 <i style={{ left: `${m < 0 ? cero - largo : cero}%`, width: `${largo}%`, background: m < 0 ? 'var(--down)' : 'var(--up)' }} />
               </span>
               <b>
-                <span className={g.dinero > 0 ? s.sube : g.dinero < 0 ? s.baja : undefined}>{pct ? tanto : dinero}</span>
+                <span style={{ color: colorCifra('signo', g.dinero) }}>{pct ? tanto : dinero}</span>
                 <small>{pct ? dinero : tanto}</small>
               </b>
             </div>

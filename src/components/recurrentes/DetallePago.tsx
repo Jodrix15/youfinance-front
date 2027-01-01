@@ -5,6 +5,7 @@ import { useTheme } from '@/context/ThemeContext'
 import Modal from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Tabs'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
+import { colorCifra } from '@/lib/cifras'
 import { chartTheme } from '@/lib/chartSetup'
 import { notifyOk, notifyError } from '@/lib/notify'
 import { formatEur } from '@/lib/format'
@@ -175,7 +176,7 @@ export default function DetallePago({ rec, abrir, onClose }: Props) {
                 <tr key={h.fecha + h.importe}>
                   <td>{fechaCorta(h.fecha)}</td>
                   <td>{formatEur(h.importe, true)}</td>
-                  <td style={h.diff ? { color: h.diff > 0 ? 'var(--down)' : 'var(--up)' } : undefined}>
+                  <td style={{ color: colorCifra('subida', h.diff) }}>
                     {h.diff === null ? 'Inicial' : `${h.diff > 0 ? '+' : ''}${formatEur(h.diff, true)}`}
                   </td>
                 </tr>

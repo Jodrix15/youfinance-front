@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useCategorias, useRecurrentes } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { dentroDe, diasHasta } from '@/lib/fecha'
 import { formatEur } from '@/lib/format'
 import { MESES_CORTOS } from '@/lib/recurrentes'
@@ -8,7 +9,7 @@ import WidgetFrame from './WidgetFrame'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
 import s from './Widgets.module.css'
 
-/** Los próximos pagos, el más cercano primero. */
+/** Los pagos de los próximos 30 días, el más cercano primero. */
 export default function RecurrentesWidget() {
   const { data, isLoading, isError } = useRecurrentes()
   const { data: categorias } = useCategorias()
@@ -25,13 +26,14 @@ export default function RecurrentesWidget() {
         <WidgetEmpty message="Sin gastos recurrentes activos." enlace={{ a: '/recurrentes', texto: 'Añadir uno' }} />
       ) : (
         <>
-          <Cifra valor={pronto.reduce((a, r) => a + Number(r.importeActual ?? 0), 0)}>en los próximos 30 días</Cifra>
+          <Cifra valor={pronto.reduce((a, r) => a + Number(r.importeActual ?? 0), 0)} tipo="gasto">en los próximos 30 días</Cifra>
+          {pronto.length === 0 && <p className={s.nada}>No hay pagos en los próximos 30 días.</p>}
           <Lista
-            de={activos}
+            de={pronto}
             alto={48}
             clave={(r) => r.id}
             enlace={{ a: '/recurrentes', texto: 'Ver recurrentes' }}
-            pie={<span title="Los gastos anuales cuentan como su doceava parte">Media al mes: <b>{formatEur(media)}</b></span>}
+            pie={<span title="Los gastos anuales cuentan como su doceava parte">Media al mes: <b style={{ color: colorCifra('gasto', media) }}>{formatEur(media)}</b></span>}
             fila={(r) => {
               const f = r.fechaProximoPago
               const cat = categorias?.find((c) => c.id === r.categoriaId)

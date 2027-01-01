@@ -6,6 +6,7 @@ import { fechaCorta } from '@/components/patrimonio/comun'
 import { DonutChart } from '@/components/ui/DonutChart'
 import Skeleton from '@/components/ui/Skeleton'
 import { usePatrimonioEvolucion } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { PALETTE } from '@/lib/chartSetup'
 import { formatEur, formatPct } from '@/lib/format'
@@ -69,7 +70,7 @@ function Reparto({ deudas, onAbrir }: { deudas: Deuda[]; onAbrir: (id: number) =
           legend={false}
           tooltipLabel={(c) => ` ${formatEur(Number(c.parsed))} · ${formatPct((Number(c.parsed) / total) * 100)}`}
         />
-        <div><small>Pendiente</small><b>{formatEur(total)}</b></div>
+        <div><small>Pendiente</small><b style={{ color: colorCifra('deuda', total) }}>{formatEur(total)}</b></div>
       </div>
       <div>
         <div className={`${s.parte} ${s.parteCabeza}`}><span>Deuda</span><span>Peso</span><span>Pendiente</span></div>
@@ -77,7 +78,7 @@ function Reparto({ deudas, onAbrir }: { deudas: Deuda[]; onAbrir: (id: number) =
           <button key={d.id} type="button" className={s.parte} onClick={() => onAbrir(d.id)}>
             <span><i className={s.punto} style={{ background: d.color }} />{d.nombreDeuda}</span>
             <span>{formatPct((d.pendiente / total) * 100)}</span>
-            <b>{formatEur(d.pendiente)}</b>
+            <b style={{ color: colorCifra('deuda', d.pendiente) }}>{formatEur(d.pendiente)}</b>
           </button>
         ))}
       </div>
@@ -103,9 +104,9 @@ function Evolucion({ deudas, ver, periodo }: { deudas: Deuda[]; ver: Ver; period
   return (
     <>
       <div className={s.resultado}>
-        <b>{formatEur(total)}</b>
+        <b style={{ color: colorCifra('deuda', total) }}>{formatEur(total)}</b>
         {cambio !== 0 && (
-          <span className={cambio < 0 ? s.sube : s.baja}>{cambio < 0 ? '−' : '+'}{formatEur(Math.abs(cambio))}</span>
+          <span className={s.cambio} style={{ color: colorCifra('subida', cambio) }}>{cambio < 0 ? '−' : '+'}{formatEur(Math.abs(cambio))}</span>
         )}
         {desde >= 0 && desde < ev.fechas.length - 1 && <small>desde el {fechaCorta(ev.fechas[desde])}</small>}
       </div>

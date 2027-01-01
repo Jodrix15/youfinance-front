@@ -73,7 +73,7 @@ it('un widget nuevo va al final, o al lado del último si cabe', () => {
   expect(colocarAlFinal([...defaultLayout(), primero], 'cartera')).toMatchObject({ x: 0, y: primero.y + primero.h })
 })
 
-it('el resumen mide siempre lo mismo, aunque se guardara más alto', () => {
-  expect(defaultLayout().find((l) => l.i === 'metrics')).toMatchObject({ w: 12, h: 2 })
+it('el resumen mide siempre lo mismo, aunque se guardara con otro alto', () => {
+  expect(defaultLayout().find((l) => l.i === 'metrics')).toMatchObject({ w: 12, h: 3 })
   expect(WIDGETS.find((w) => w.id === 'metrics')!.altoFijo).toBe(true)
 })

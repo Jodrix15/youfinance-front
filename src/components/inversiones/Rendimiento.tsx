@@ -3,6 +3,7 @@ import { BarController, Chart as ChartJS, LineController } from 'chart.js'
 import { Chart } from 'react-chartjs-2'
 import { fechaCorta } from '@/components/patrimonio/comun'
 import { useTheme } from '@/context/ThemeContext'
+import { colorCifra } from '@/lib/cifras'
 import { chartTheme, hoverIndex, tooltipTheme } from '@/lib/chartSetup'
 import { hoyISO } from '@/lib/fecha'
 import { formatEur, formatPct } from '@/lib/format'
@@ -18,8 +19,7 @@ const VERDE = '#1d9e75'
 const ROJO = '#f85149'
 
 const nombreDe = (p: PeriodoRendimiento) => (p.mes ? `${MESES_LARGOS[p.mes - 1]} de ${p.anio}` : String(p.anio))
-export const tono = (n: number | null | undefined) => (n == null || n === 0 ? undefined : n > 0 ? s.sube : s.baja)
-const euros = (n: number) => <span className={tono(n)}>{conSigno(n, formatEur(n))}</span>
+const euros = (n: number) => <span style={{ color: colorCifra('signo', n) }}>{conSigno(n, formatEur(n))}</span>
 
 /** Lo que ya se sabe el primer día, sin esperar a tener historial. */
 export interface PrimerDia {
@@ -60,12 +60,12 @@ export default function Rendimiento({ datos, primerDia, anio, calor }: {
   if (!datos.desde) return <div className={s.vacio}>Todavía no hay posiciones de las que calcular el rendimiento.</div>
   if (datos.desde >= hoyISO()) return <EmpiezaHoy datos={primerDia} />
   const t = datos.total
-  const tanto = (n: number | null) => (n == null ? '—' : <span className={tono(n)}>{conSigno(n, formatPct(n))}</span>)
+  const tanto = (n: number | null) => (n == null ? '—' : <span style={{ color: colorCifra('signo', n) }}>{conSigno(n, formatPct(n))}</span>)
   const meses = anio == null ? datos.meses : datos.meses.filter((m) => m.anio === anio)
   return (
     <>
       <div className={s.resultado}>
-        <b className={tono(t.ganado)}>{conSigno(t.ganado, formatEur(t.ganado))}</b>
+        <b style={{ color: colorCifra('signo', t.ganado) }}>{conSigno(t.ganado, formatEur(t.ganado))}</b>
         <span className={s.nota}>{anio == null ? `ganado desde el ${fechaCorta(datos.desde)}` : `ganado en ${anio}`}</span>
       </div>
       {calor ? <Calor meses={meses} /> : <Barras periodos={anio == null ? datos.anios : meses} />}
@@ -211,7 +211,7 @@ function Calor({ meses }: { meses: PeriodoRendimiento[] }) {
       </div>
       <p className={s.nota} aria-live="polite">
         {mes
-          ? <>{nombreDe(mes).replace(/^./, (c) => c.toUpperCase())}: <b className={tono(mes.ganado)}>{conSigno(mes.ganado, formatEur(mes.ganado))}</b> ({conSigno(mes.rentabilidad!, formatPct(mes.rentabilidad))})</>
+          ? <>{nombreDe(mes).replace(/^./, (c) => c.toUpperCase())}: <b style={{ color: colorCifra('signo', mes.ganado) }}>{conSigno(mes.ganado, formatEur(mes.ganado))}</b> ({conSigno(mes.rentabilidad!, formatPct(mes.rentabilidad))})</>
           : 'En porcentaje. Pulsa un mes para ver los euros.'}
       </p>
     </>

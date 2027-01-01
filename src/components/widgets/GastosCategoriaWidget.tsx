@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useGastosCategoria, useMovimientos } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { PALETTE } from '@/lib/chartSetup'
 import { formatEur } from '@/lib/format'
 import { diaDeCorte, gastoPorCategoria, mesDe, sumarMeses } from '@/lib/gastos'
@@ -8,7 +9,6 @@ import { gastosDelMes } from './enlaces'
 import { Pasos, Pie, Tarta } from './piezas'
 import WidgetFrame from './WidgetFrame'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
-import s from './Widgets.module.css'
 
 export default function GastosCategoriaWidget() {
   // Meses desde el actual (0 = este), igual que en gastos fijos.
@@ -59,7 +59,7 @@ export default function GastosCategoriaWidget() {
             {comparar && (
               <>
                 {diferencia === 0 ? 'Lo mismo' : (
-                  <b className={diferencia > 0 ? s.baja : s.sube}>{formatEur(Math.abs(diferencia))} {diferencia > 0 ? 'más' : 'menos'}</b>
+                  <b style={{ color: colorCifra('subida', diferencia) }}>{formatEur(Math.abs(diferencia))} {diferencia > 0 ? 'más' : 'menos'}</b>
                 )}{' '}
                 que {corte === 1 ? `el 1 de ${mesAnterior}` : corte ? `del 1 al ${corte} de ${mesAnterior}` : `en ${mesAnterior}`}
               </>

@@ -45,8 +45,6 @@
 .figure { background: var(--bg2); border-radius: var(--r-md); padding: 8px 10px; }
 .figureLabel { font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--tx2); }
 .figureValue { font-size: 15px; font-weight: 700; color: var(--tx1); margin-top: 3px; }
-.figurePos { color: var(--up); }
-.figureNeg { color: var(--down); }
 
 /* Partidas con barra */
 .partidas { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
@@ -114,7 +112,7 @@
   font-size: 13px;
 }
 .summaryBar span b { color: var(--tx1); }
-.summaryBar .neg b { color: var(--down); }
+.summaryBar .neg b { color: var(--baja); }
 
 .btn { padding: 9px 16px; font-size: 14px; font-weight: 600; background: var(--accent); color: #fff; border: none; border-radius: var(--r-md); cursor: pointer; transition: opacity 0.15s; }
 .btn:hover { opacity: 0.88; }

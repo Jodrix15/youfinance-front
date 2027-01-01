@@ -4,6 +4,7 @@ import { Chart } from 'react-chartjs-2'
 import { Menu } from '@/components/inversiones/Desplegable'
 import { useFlujoCaja, useMovimientos } from '@/hooks/useFinance'
 import { useTheme } from '@/context/ThemeContext'
+import { colorCifra } from '@/lib/cifras'
 import { chartTheme, hoverIndex, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur, formatPct } from '@/lib/format'
 import { flujoPorDia } from '@/lib/gastos'
@@ -167,11 +168,11 @@ export default function FlujoCajaWidget() {
         <button type="button" className={s.enlace} onClick={() => setDesglose(true)}>Ver en qué</button>
       </div>
       <div className={f.cifras} aria-live="polite">
-        <span>Ingresos <b className={s.sube}>{formatEur(ingresos)}</b></span>
-        <span>Gastos <b className={s.baja}>{formatEur(gastos)}</b></span>
-        <span>Ahorro <b className={neto >= 0 ? s.sube : s.baja}>{formatEur(neto)}</b></span>
+        <span>Ingresos <b style={{ color: colorCifra('ingreso', ingresos) }}>{formatEur(ingresos)}</b></span>
+        <span>Gastos <b style={{ color: colorCifra('gasto', gastos) }}>{formatEur(gastos)}</b></span>
+        <span>Ahorro <b style={{ color: colorCifra('signo', neto) }}>{formatEur(neto)}</b></span>
         <span title="Parte de los ingresos que no se ha gastado">
-          Tasa <b className={tasa == null ? undefined : tasa >= 0 ? s.sube : s.baja}>{formatPct(tasa)}</b>
+          Tasa <b style={{ color: colorCifra('signo', tasa) }}>{formatPct(tasa)}</b>
         </span>
       </div>
       </>)}

@@ -1,3 +1,4 @@
+import { colorCifra } from '@/lib/cifras'
 import { formatEur } from '@/lib/format'
 import { tituloDia } from '@/lib/fecha'
 import type { TotalDia } from '@/types/api'
@@ -34,7 +35,7 @@ export function Importe({ importe, neutro, nota }: { importe: number; neutro: bo
   if (neutro) return <span className={s.neutro}>{formatEur(Math.abs(n))}</span>
   return (
     // Lo que vuelve no es un ingreso: sin el verde.
-    <span style={{ color: n < 0 ? 'var(--down)' : nota ? 'var(--tx1)' : 'var(--up)' }}>
+    <span style={{ color: nota && n > 0 ? undefined : colorCifra('signo', n) }}>
       {n < 0 ? '−' : '+'}
       {formatEur(Math.abs(n))}
       {nota && <small className={s.notaImporte}>{nota}</small>}

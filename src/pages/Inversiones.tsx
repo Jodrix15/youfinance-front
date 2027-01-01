@@ -12,6 +12,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import Skeleton from '@/components/ui/Skeleton'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { useCuentas, useCuentasInversion, useInversiones, usePreciosAutomaticos, useVariacionesInversion } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur, formatPct } from '@/lib/format'
 import type { MotivoSinPrecio, RangoPatrimonio } from '@/types/api'
@@ -99,7 +100,6 @@ export default function Inversiones() {
   const filas = filasDe(visibles, posiciones)
   const t = totales(filas)
   const deVerdad = visibles.filter((c) => c.id !== ID_SIN_CUENTA).length
-  const tono = (n: number) => (n >= 0 ? 'var(--up)' : 'var(--down)')
   // Sin filtro entran también las cerradas: en el pasado tenían dinero.
   const claves = filtrado
     ? visibles.map((c) => claveDe(c.id))
@@ -155,8 +155,8 @@ export default function Inversiones() {
               hint={`${deVerdad} ${deVerdad === 1 ? 'cuenta' : 'cuentas'} · ${t.posiciones} ${t.posiciones === 1 ? 'posición' : 'posiciones'}`}
             />
             <StatCard label="Capital aportado" value={formatEur(t.aportado)} />
-            <StatCard label="Plusvalía total" value={formatEur(t.plusvalia)} color={tono(t.plusvalia)} hint={formatPct(t.pct)} />
-            <StatCard label="Rentabilidad media" value={formatPct(t.pct)} color={tono(t.pct)} />
+            <StatCard label="Plusvalía total" value={formatEur(t.plusvalia)} color={colorCifra('signo', t.plusvalia)} hint={formatPct(t.pct)} />
+            <StatCard label="Rentabilidad media" value={formatPct(t.pct)} color={colorCifra('signo', t.pct)} />
           </StatGrid>
           {vacia ? (
             <div className="card">

@@ -15,6 +15,7 @@ import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
+import { colorCifra } from '@/lib/cifras'
 import { opcionesCategoria } from '@/lib/opcionesCategoria'
 import {
   diasEnMes,
@@ -228,7 +229,7 @@ function BudgetCard({
         </div>
         <div className={s.figure}>
           <div className={s.figureLabel}>Sin asignar</div>
-          <div className={`${s.figureValue} ${sinAsignar < 0 ? s.figureNeg : s.figurePos}`}>
+          <div className={s.figureValue} style={{ color: colorCifra('signo', sinAsignar) }}>
             {eur(sinAsignar)}
           </div>
         </div>
@@ -311,7 +312,7 @@ function BudgetCard({
                     </span>
                   </td>
                   <td>{eur(objetivo)}</td>
-                  <td style={{ color: gastado > objetivo ? 'var(--down)' : 'var(--tx1)' }}>
+                  <td style={{ color: gastado > objetivo ? colorCifra('gasto', gastado) : undefined }}>
                     {formatEur(gastado, true)}
                   </td>
                 </tr>

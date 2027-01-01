@@ -1,3 +1,4 @@
+import { colorCifra } from '@/lib/cifras'
 import { formatEur, formatPct } from '@/lib/format'
 import type { Cambio } from './comun'
 import s from '@/pages/Cuentas.module.css'
@@ -16,10 +17,9 @@ export default function CambioTexto({ cambio, deuda, completo }: Props) {
   const { importe, pct, frase } = cambio
   const cola = completo && <em>{frase}</em>
   if (importe === 0) return <span className={s.cambio} title={frase}><em>Sin cambios</em> {cola}</span>
-  const bueno = deuda ? importe < 0 : importe > 0
   return (
     <span className={s.cambio} title={frase}>
-      <span className={bueno ? s.sube : s.baja}>
+      <span style={{ color: colorCifra(deuda ? 'subida' : 'signo', importe) }}>
         {importe > 0 ? '↗' : '↘'} {formatEur(Math.abs(importe))}
         {completo && pct != null && ` (${formatPct(Math.abs(pct))})`}
       </span>{' '}

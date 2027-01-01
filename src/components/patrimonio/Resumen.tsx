@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { totalMeDeben } from '@/components/deudas/prestamos'
 import { usePrestamos } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { descargarCsv, texto } from '@/lib/exportarCsv'
 import { hoyISO } from '@/lib/fecha'
 import { formatEur } from '@/lib/format'
@@ -40,11 +41,12 @@ export default function Resumen({ grupos, elementos, subtotal }: Props) {
       .filter((g) => g.deDeudas === deDeudas)
       .map((g) => ({ g, v: subtotal(g) }))
       .filter((x) => x.v !== 0)
+    const total = lista.reduce((t, x) => t + x.v, 0)
     return (
       <>
         <div className={s.ladoTitulo}>
           <span>{titulo}</span>
-          <span>{formatEur(lista.reduce((t, x) => t + x.v, 0))}</span>
+          <span style={{ color: colorCifra(deDeudas ? 'deuda' : 'signo', total) }}>{formatEur(total)}</span>
         </div>
         <div className={s.barra} aria-hidden="true">
           {lista.map(({ g, v }) => v > 0 && <i key={g.clave} style={{ flex: v, background: g.color }} />)}
@@ -53,7 +55,7 @@ export default function Resumen({ grupos, elementos, subtotal }: Props) {
         {lista.map(({ g, v }) => (
           <div key={g.clave} className={s.linea}>
             <span><i className={s.punto} style={{ background: g.color }} />{g.titulo}</span>
-            <b>{formatEur(v)}</b>
+            <b style={{ color: colorCifra(deDeudas ? 'deuda' : 'saldo', v) }}>{formatEur(v)}</b>
           </div>
         ))}
       </>

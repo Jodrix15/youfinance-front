@@ -36,6 +36,7 @@ import {
   usePatrimonioEvolucion,
   useReabrirCuenta,
 } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
@@ -181,7 +182,7 @@ export default function Cuentas() {
         <span className={s.delta}>{delta}</span>
         <span className={s.mini}><Minigrafico valores={valores} color={g.color} /></span>
         <span className={s.valor}>
-          <b>{formatEur(Number(e.valor))}</b>
+          <b style={{ color: colorCifra(e.clase === 'DEUDA' ? 'deuda' : 'saldo', Number(e.valor)) }}>{formatEur(Number(e.valor))}</b>
           <small className={s.hace}>{hace(e.actualizado)}</small>
           <span className={s.deltaMovil}>{delta}</span>
         </span>
@@ -218,7 +219,7 @@ export default function Cuentas() {
             <div>
               <small>Patrimonio neto{filtrado && ' de lo filtrado'}</small>
               <div className={s.neto}>
-                <b>{formatEur(neto)}</b>
+                <b style={{ color: colorCifra('signo', neto) }}>{formatEur(neto)}</b>
                 <CambioTexto cambio={cambio(ev, ev?.total, frase)} completo />
               </div>
             </div>
@@ -321,7 +322,7 @@ export default function Cuentas() {
                         deuda={g.deDeudas}
                         completo
                       />
-                      <b>{formatEur(subtotal(g))}</b>
+                      <b style={{ color: colorCifra(g.deDeudas ? 'deuda' : 'saldo', subtotal(g)) }}>{formatEur(subtotal(g))}</b>
                     </button>
                     {editando && g.id != null && (
                       <>

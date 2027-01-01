@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Select from '@/components/ui/Select'
 import { useCategorias } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { formatEur } from '@/lib/format'
 import {
   apuntadasDe, claveRecordar, destinoDe, esDeHucha, idDe, importeVisto, type Destino, type Elecciones, type Linea, type Vista,
@@ -232,7 +233,7 @@ export default function LineasArchivo({ vista: v, lineas, elecciones: e, ocupado
                   <td data-label="Fecha" style={{ whiteSpace: 'nowrap' }}>{l.m.fecha}</td>
                   <td data-label="Descripción"><span>{l.m.descripcion || '—'}</span></td>
                   <td data-label="Info" className={s.info}><div>{info(l)}</div></td>
-                  <td data-label="Importe" className={mov.amount} style={{ color: importe > 0 ? 'var(--up)' : 'var(--down)' }}>
+                  <td data-label="Importe" className={mov.amount} style={{ color: colorCifra('signo', importe) }}>
                     {importe > 0 ? '+' : '−'}
                     {formatEur(Math.abs(importe))}
                   </td>

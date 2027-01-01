@@ -4,6 +4,7 @@ import { esTransferencia, fechaCorta, sentido } from '@/components/movimientos/c
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import { useCategorias, useMovimientos } from '@/hooks/useFinance'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { colorCifra } from '@/lib/cifras'
 import { formatEur } from '@/lib/format'
 import type { Movimiento } from '@/types/api'
 import { Encima, Icono, Lista } from './piezas'
@@ -80,7 +81,7 @@ export default function UltimosMovimientosWidget() {
                   <small>{m.descripcion ? `${nombre} · ` : ''}{fechaCorta(m.fechaTransaccion)}</small>
                 </span>
                 <span className={s.valor}>
-                  <b className={m.tipoMovimiento === 'INGRESO' && v > 0 ? s.sube : undefined}>
+                  <b style={{ color: traspaso || (v > 0 && m.tipoMovimiento !== 'INGRESO') ? undefined : colorCifra('signo', v) }}>
                     {traspaso ? formatEur(Math.abs(v)) : `${v > 0 ? '+' : v < 0 ? '−' : ''}${formatEur(Math.abs(v))}`}
                   </b>
                 </span>

@@ -1,6 +1,6 @@
 .parte { display: grid; grid-template-columns: minmax(0, 1.2fr) 120px minmax(0, 1.2fr) 28px; align-items: center; gap: 8px; margin-bottom: 8px; }
 .queda { padding: 0 12px; font-size: 14px; font-weight: 600; text-align: right; color: var(--tx1); white-space: nowrap; }
-.queda[data-mal] { color: var(--down); }
+.queda[data-mal] { color: var(--baja); }
 
 @media (max-width: 768px) {
   .parte { grid-template-columns: minmax(0, 1fr) 110px 28px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }

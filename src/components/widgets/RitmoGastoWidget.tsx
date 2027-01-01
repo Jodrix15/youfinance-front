@@ -3,6 +3,7 @@ import { Line } from 'react-chartjs-2'
 import { Menu } from '@/components/inversiones/Desplegable'
 import { useTheme } from '@/context/ThemeContext'
 import { useMovimientos } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { chartTheme, crosshairPlugin, hoverIndex, puntoHover, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur } from '@/lib/format'
 import { mesDe, ritmoDeGasto, type Comparacion } from '@/lib/gastos'
@@ -60,7 +61,7 @@ export default function RitmoGastoWidget() {
             {diferencia === null ? 'gastados · entonces aún no apuntabas' : (
               <>
                 {diferencia === 0 ? 'Lo mismo' : (
-                  <strong className={diferencia > 0 ? s.baja : s.sube}>
+                  <strong style={{ color: colorCifra('subida', diferencia) }}>
                     {formatEur(Math.abs(diferencia))} {diferencia > 0 ? 'más' : 'menos'}
                   </strong>
                 )}{' '}

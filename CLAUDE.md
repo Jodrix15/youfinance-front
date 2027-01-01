@@ -56,7 +56,22 @@ Lo mismo se hace igual en todas las secciones. Hay pantallas anteriores a estas 
 - Evolución en el tiempo: línea con `components/patrimonio/GraficoEvolucion.tsx`, sin versión en barras. Si cambia la unidad, el gráfico es el mismo y solo cambian los valores y el eje.
 - Reparto: solo tarta, con la lista de partes al lado (peso y valor).
 - Barras solo para comparar cantidades entre meses o elementos, como el flujo de caja o la plusvalía.
-- Una misma cosa lleva siempre el mismo color. Verde y rojo (`--up` y `--down`) son para ganar y perder, o para ingreso y gasto.
+- Una misma cosa lleva siempre el mismo color. Verde y rojo (`--up` y `--down`) son para ganar y perder, o para ingreso y gasto. Las cifras tienen su propia regla, aquí debajo.
+
+### Colores de las cifras
+Decidido por el usuario: al rediseñar una pantalla, sus cifras conservan el color. El color sale siempre de `colorCifra(tipo, valor)` (`lib/cifras.ts`), nunca de un `var(--up)` ni de una clase propia.
+
+| Tipo | Para qué | Color |
+|---|---|---|
+| `signo` | Patrimonio, totales del Resumen, diferencia, ahorro, plusvalía, rendimiento | Verde en positivo, rojo en negativo |
+| `ingreso` / `gasto` | Totales de lo que entra y de lo que sale | Verde / rojo |
+| `deuda` / `pagado` | Lo que queda por pagar / lo ya pagado de una deuda | Rojo / verde |
+| `subida` | Cuánto ha cambiado un gasto, un precio o una deuda | Rojo si sube, verde si baja |
+| `saldo` | Lo que hay en cada cuenta, grupo o hucha | Rojo solo si es negativo |
+| `prevision` | Gasto que se espera | Amarillo |
+
+- Un 0 va sin color, también en las deudas. Lo demás (cuotas, importes informativos, «Me deben») va sin color.
+- `lib/cifras.test.ts` guarda qué cifras con color tiene cada fichero y falla si alguna se pierde. Si falla, recupera el color; la lista solo se cambia si la pantalla es nueva o el usuario lo ha pedido.
 
 ### Datos que faltan
 - Lo que no se sabe es «—» o un hueco, nunca 0. No se enseña como exacto algo estimado.

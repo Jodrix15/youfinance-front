@@ -8,7 +8,7 @@ export function WidgetLoading() {
 }
 
 export function WidgetError({ message }: { message?: string }) {
-  return <p className={`${s.nada} ${s.baja}`}>{message ?? 'No se pudieron cargar los datos.'}</p>
+  return <p className={s.nada} style={{ color: 'var(--down)' }}>{message ?? 'No se pudieron cargar los datos.'}</p>
 }
 
 export function WidgetEmpty({ message, enlace }: { message?: ReactNode; enlace?: { a: string; texto: string } }) {

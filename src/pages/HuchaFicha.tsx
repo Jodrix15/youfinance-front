@@ -21,6 +21,7 @@ import {
   useHuchas,
   useRecuperarHucha,
 } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
@@ -124,7 +125,7 @@ export default function HuchaFicha() {
           <StatGrid>
             <StatCard label="Total guardado" value={formatEur(Number(h.guardado))} />
             <StatCard label="Total gastado" value={formatEur(Number(h.gastado))} />
-            <StatCard label="Disponible" value={formatEur(queda)} color={queda < 0 ? 'var(--down)' : undefined} />
+            <StatCard label="Disponible" value={formatEur(queda)} color={colorCifra('saldo', queda)} />
             <StatCard label="Te falta" value={h.falta == null ? '—' : formatEur(Number(h.falta))} hint={h.meta == null ? 'Sin meta' : undefined} />
           </StatGrid>
 

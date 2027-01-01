@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useDeudas, useResumenDeuda } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { formatEur } from '@/lib/format'
 import { Cifra, Lista } from './piezas'
 import WidgetFrame from './WidgetFrame'
@@ -21,7 +22,7 @@ export default function DeudasWidget() {
         <WidgetEmpty message="Sin deudas activas. 🎉" />
       ) : (
         <>
-          <Cifra valor={resumen.data?.totalPendiente}>por pagar · llevas pagado el {Math.round(pagado)} %</Cifra>
+          <Cifra valor={resumen.data?.totalPendiente} tipo="deuda">por pagar · llevas pagado el {Math.round(pagado)} %</Cifra>
           <Lista
             de={activas}
             alto={62}
@@ -32,7 +33,7 @@ export default function DeudasWidget() {
               return (
                 <Link to="/deudas">
                   <span className={s.texto}>
-                    <span className={s.dos}><span>{d.nombreDeuda}</span><b>{formatEur(d.cantidadPendiente)}</b></span>
+                    <span className={s.dos}><span>{d.nombreDeuda}</span><b style={{ color: colorCifra('deuda', d.cantidadPendiente) }}>{formatEur(d.cantidadPendiente)}</b></span>
                     <span className={s.barra}><i style={{ width: `${pct}%` }} /></span>
                     <span className={s.dos}><small>{d.acreedor || '—'}</small><small>{Math.round(pct)} % pagado</small></span>
                   </span>

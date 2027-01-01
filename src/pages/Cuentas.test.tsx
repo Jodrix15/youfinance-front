@@ -103,7 +103,7 @@ describe('Cuentas', () => {
     abrir()
     await screen.findByTestId('linea')
     const baja = within(screen.getByRole('region', { name: 'Deudas' })).getAllByText(/↘ 100/)[0]
-    expect(baja.className).toContain('sube')
+    expect(baja.getAttribute('style')).toContain('--sube')
   })
 
   it('al filtrar pide solo lo elegido y ajusta las sumas', async () => {

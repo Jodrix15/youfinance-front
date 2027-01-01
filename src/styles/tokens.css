@@ -20,6 +20,10 @@
   --grid-line: rgba(255, 255, 255, 0.06);
   /* Línea de ahorro del flujo de caja: complementa al verde y al rojo. */
   --ahorro: #b9a7f0;
+  /* Cifras: se ponen con `colorCifra` (lib/cifras.ts). */
+  --sube: #3fbf92;
+  --baja: #ff7b72;
+  --prevision: #d29922;
 }
 
 [data-theme='light'] {
@@ -38,6 +42,9 @@
   --shadow: rgba(0, 0, 0, 0.08);
   --grid-line: rgba(0, 0, 0, 0.07);
   --ahorro: #6b4fc4;
+  --sube: #13795a;
+  --baja: #c93029;
+  --prevision: #9a6508;
 }
 
 /* Brand colors (iguales en ambos modos) */

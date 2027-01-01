@@ -24,6 +24,7 @@ import FiltrosActivos from '@/components/movimientos/FiltrosActivos'
 import PanelFiltros from '@/components/movimientos/PanelFiltros'
 import { deLaPagina, type Orden } from '@/components/movimientos/comun'
 import { SIN_FILTROS, TODOS_LOS_TIPOS, type Filtros } from '@/components/movimientos/filtros'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { descargarCsv, movimientosACsv, nombreFichero } from '@/lib/exportarCsv'
 import { hoyISO, tituloDia } from '@/lib/fecha'
@@ -432,14 +433,14 @@ export default function Movimientos({ ficha }: { ficha?: EnFicha }) {
   const totales = (
     <div className={s.totales}>
       <span>
-        Ingresos <b style={{ color: 'var(--up)' }}>{formatEur(Number(data.ingresos))}</b>
+        Ingresos <b style={{ color: colorCifra('ingreso', Number(data.ingresos)) }}>{formatEur(Number(data.ingresos))}</b>
       </span>
       <span>
-        Gastos <b style={{ color: 'var(--down)' }}>{formatEur(Number(data.gastos))}</b>
+        Gastos <b style={{ color: colorCifra('gasto', Number(data.gastos)) }}>{formatEur(Number(data.gastos))}</b>
       </span>
       <span>
         Diferencia{' '}
-        <b style={{ color: diferencia >= 0 ? 'var(--up)' : 'var(--down)' }}>{formatEur(diferencia)}</b>
+        <b style={{ color: colorCifra('signo', diferencia) }}>{formatEur(diferencia)}</b>
       </span>
     </div>
   )

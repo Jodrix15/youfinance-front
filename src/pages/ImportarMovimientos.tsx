@@ -5,6 +5,7 @@ import CrearHuchasModal from '@/components/importar/CrearHuchasModal'
 import LineasArchivo from '@/components/importar/LineasArchivo'
 import Select from '@/components/ui/Select'
 import { useCategorias, useCuentas, useHuchas } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import {
@@ -117,7 +118,7 @@ export default function ImportarMovimientos() {
     for (const p of v.previstas) if (usadas.has(p.id)) sumar(aHuchas, v.cuenta.id, p.guardado)
 
   const antesYDespues = (antes: number, mas: number) => (
-    <span className={s.saldo} style={{ color: antes + mas < 0 ? 'var(--down)' : undefined }}>
+    <span className={s.saldo} style={{ color: colorCifra('saldo', antes + mas) }}>
       <strong>{formatEur(antes + mas)}</strong>
       <small>{Math.abs(mas) < 0.005 ? 'sin cambios' : `antes, ${formatEur(antes)}`}</small>
     </span>

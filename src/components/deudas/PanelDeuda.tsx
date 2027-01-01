@@ -2,6 +2,7 @@ import { useState } from 'react'
 import PanelLateral from '@/components/ui/PanelLateral'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import { useCambiosDeuda, useEliminarDeuda } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { hoyISO } from '@/lib/fecha'
 import { formatEur, formatPct } from '@/lib/format'
@@ -60,7 +61,7 @@ export default function PanelDeuda({ deuda: d, onPagar, onEditar, onClose }: Pro
     >
       <div className={s.principal}>
         <DibujoDeuda deuda={d} grande />
-        <div><small>{d.pendiente > 0 ? 'Pendiente' : 'Saldada'}</small><b>{formatEur(d.pendiente)}</b></div>
+        <div><small>{d.pendiente > 0 ? 'Pendiente' : 'Saldada'}</small><b style={{ color: colorCifra('deuda', d.pendiente) }}>{formatEur(d.pendiente)}</b></div>
       </div>
       <Pista pct={d.avance} color={d.color} />
       <div className={s.extremos}><span>Pagado {formatEur(d.pagado)}</span><span>{textoAvance(d.avance)}</span></div>
@@ -101,7 +102,7 @@ function Pagos({ deuda }: { deuda: Deuda }) {
             {c.tipo === 'PAGO' ? 'Pago' : 'Corrección a mano'}
             <small>{[fecha(c.fecha), c.cuentaNombre && `desde ${c.cuentaNombre}`].filter(Boolean).join(' · ')}</small>
           </span>
-          <b>{Number(c.importe) > 0 ? '+' : '−'}{formatEur(Math.abs(Number(c.importe)))}</b>
+          <b style={{ color: colorCifra('subida', Number(c.importe)) }}>{Number(c.importe) > 0 ? '+' : '−'}{formatEur(Math.abs(Number(c.importe)))}</b>
         </div>
       ))}
       {cambios && !todos && cambios.length > DE_ENTRADA && (

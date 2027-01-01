@@ -11,6 +11,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import Skeleton from '@/components/ui/Skeleton'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { useDeudas, useResumenDeuda } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import type { DeudaResponse } from '@/types/api'
@@ -72,9 +73,10 @@ export default function Debo() {
                 <StatCard
                   label="Deuda pendiente"
                   value={formatEur(Number(resumen.data?.totalPendiente ?? 0))}
+                  color={colorCifra('deuda', resumen.data?.totalPendiente)}
                   hint={`${vivas.length} ${vivas.length === 1 ? 'deuda' : 'deudas'}${saldadas ? ` y ${saldadas} ${saldadas === 1 ? 'saldada' : 'saldadas'}` : ''}`}
                 />
-                <StatCard label="Total pagado" value={formatEur(pagado)} hint={total > 0 ? `${textoAvance((pagado / total) * 100)} del total` : undefined} />
+                <StatCard label="Total pagado" value={formatEur(pagado)} color={colorCifra('pagado', pagado)} hint={total > 0 ? `${textoAvance((pagado / total) * 100)} del total` : undefined} />
                 <StatCard label="Total con intereses" value={formatEur(total)} hint={`${formatEur(total - sumar(deudas, (d) => Number(d.importe)))} de intereses`} />
                 <StatCard
                   label="Gasto mensual estimado"

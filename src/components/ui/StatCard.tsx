@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import s from './StatCard.module.css'
 
 /** Rejilla responsive de tarjetas KPI. */
@@ -28,7 +28,7 @@ export function StatCard({
   return (
     <Caja className={s.card} onClick={onClick} type={onClick && 'button'}>
       <div className={s.label}>{label}</div>
-      <div className={s.value} style={color ? { color } : undefined}>
+      <div className={s.value} style={{ color, '--n': typeof value === 'string' ? value.length : undefined } as CSSProperties}>
         {value}
       </div>
       {hint != null && <div className={s.hint}>{hint}</div>}

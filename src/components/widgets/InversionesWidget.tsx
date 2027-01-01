@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { nombreActivo } from '@/components/inversiones/common'
 import { fechaCorta } from '@/components/patrimonio/comun'
 import { useInversionTotales, useInversiones, useVariacionesInversion } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { formatEur } from '@/lib/format'
 import { Cifra, ConSigno, Lista, pctConSigno } from './piezas'
 import WidgetFrame from './WidgetFrame'
@@ -20,7 +21,6 @@ export default function InversionesWidget() {
     return peso(b.id) - peso(a.id) || Number(b.capitalTotal) - Number(a.capitalTotal)
   })
   const total = variaciones?.total == null ? null : Number(variaciones.total)
-  const tono = (v: number) => (v === 0 ? undefined : v > 0 ? s.sube : s.baja)
 
   return (
     <WidgetFrame>
@@ -29,7 +29,7 @@ export default function InversionesWidget() {
       ) : (
         <>
           <Cifra valor={totales.valorTotal}>
-            {total !== null && <><strong className={tono(total)}>{pctConSigno(total)}</strong> en un mes · </>}
+            {total !== null && <><strong style={{ color: colorCifra('signo', total) }}>{pctConSigno(total)}</strong> en un mes · </>}
             ganancia total <ConSigno valor={Number(totales.plusvaliaTotal)} />
           </Cifra>
           <Lista
@@ -46,7 +46,7 @@ export default function InversionesWidget() {
                   <span className={s.valor}>
                     <b>{formatEur(Number(i.capitalTotal))}</b>
                     {v
-                      ? <small className={tono(Number(v.porcentaje))} title={desde}>{pctConSigno(Number(v.porcentaje))}</small>
+                      ? <small style={{ color: colorCifra('signo', Number(v.porcentaje)) }} title={desde}>{pctConSigno(Number(v.porcentaje))}</small>
                       : <small title="No se sabe cuánto valía hace un mes">—</small>}
                   </span>
                 </Link>

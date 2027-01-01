@@ -4,6 +4,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import Skeleton from '@/components/ui/Skeleton'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { useDeudas } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { cuotaEnMes, cuotasHastaFinDeAnio, mesCuotaAnual, proximaCuotaAnual } from '@/lib/cuotas'
 import { hoyISO } from '@/lib/fecha'
@@ -62,7 +63,7 @@ export default function CuotasDeudas() {
       </Link>
       <span className={s.deudaCuando}>{cuando(d, hoy)}</span>
       <span className={s.deudaFin}>{d.fechaVencimiento ? fechaCorta(d.fechaVencimiento) : '—'}</span>
-      <span className={s.deudaPendiente}>
+      <span className={s.deudaPendiente} style={{ color: colorCifra('deuda', d.pendiente) }}>
         {formatEur(d.pendiente, true)}
         <small>{textoAvance(d.avance)} pagado</small>
       </span>
@@ -114,6 +115,7 @@ export default function CuotasDeudas() {
         <StatCard
           label="Pendiente"
           value={formatEur(sumar(conCuota, (d) => d.pendiente), true)}
+          color={colorCifra('deuda', sumar(conCuota, (d) => d.pendiente))}
           hint={`${conCuota.length} ${conCuota.length === 1 ? 'deuda' : 'deudas'} con cuota`}
         />
       </StatGrid>

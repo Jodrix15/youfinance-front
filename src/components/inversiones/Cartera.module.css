@@ -13,10 +13,6 @@
 .nota { margin: 6px 0; font-size: 12.5px; color: var(--tx2); }
 .nada { color: var(--tx3); }
 /* Más oscuros o claros que los de marca: aquí son texto pequeño. */
-.sube { color: #13795a; }
-.baja { color: #c93029; }
-:global([data-theme='dark']) .sube { color: #3fbf92; }
-:global([data-theme='dark']) .baja { color: #ff7b72; }
 
 /* ── Desplegables ── */
 .desplegable { position: relative; }

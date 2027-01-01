@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Menu, type OpcionMenu } from '@/components/inversiones/Desplegable'
 import { ICONO } from '@/components/inversiones/iconos'
+import { colorCifra } from '@/lib/cifras'
 import { formatEur, formatPct } from '@/lib/format'
 import { tipoDeudaLabel } from '@/lib/tiposDeuda'
 import { detalleDeuda, fecha, sumar, textoCuota, type Deuda } from './comun'
@@ -72,14 +73,14 @@ export default function TablaDeudas({ deudas, abierta, onAbrir, onPagar, onNueva
       </span>
       <span className={`${s.num} ${s.colAncha} ${s.colInteres}`}>{d.interes == null ? <Nada /> : formatPct(Number(d.interes))}</span>
       <span className={`${s.num} ${s.colAncha} ${s.colVence}`}>{d.fechaVencimiento ? fecha(d.fechaVencimiento) : <Nada />}</span>
-      <span className={`${s.num} ${s.pendiente}`}>{formatEur(d.pendiente)}<small className={s.enMovil}>{textoCuota(d)}</small></span>
+      <span className={`${s.num} ${s.pendiente}`} style={{ color: colorCifra('deuda', d.pendiente) }}>{formatEur(d.pendiente)}<small className={s.enMovil}>{textoCuota(d)}</small></span>
       {d.pendiente > 0
         ? <button type="button" className={`${s.suave} ${s.pagar}`} aria-label={`Pagar ${d.nombreDeuda}`} onClick={() => onPagar(d)}>Pagar</button>
         : <span className={s.colAncha} />}
     </div>
   )
 
-  const grupo = (clave: string, titulo: string, l: Deuda[], total?: string) => {
+  const grupo = (clave: string, titulo: string, l: Deuda[], total?: number) => {
     const abierto = cambiados.includes(clave) === (clave === 'saldadas')
     return (
       <div key={clave}>
@@ -89,7 +90,7 @@ export default function TablaDeudas({ deudas, abierta, onAbrir, onPagar, onNueva
           aria-expanded={abierto}
           onClick={() => setCambiados((c) => (c.includes(clave) ? c.filter((x) => x !== clave) : [...c, clave]))}
         >
-          <i aria-hidden="true">›</i>{titulo} ({l.length}){total && <b>{total}</b>}
+          <i aria-hidden="true">›</i>{titulo} ({l.length}){total != null && <b style={{ color: colorCifra('deuda', total) }}>{formatEur(total)}</b>}
         </button>
         {abierto && ordenar(l).map(fila)}
       </div>
@@ -131,7 +132,7 @@ export default function TablaDeudas({ deudas, abierta, onAbrir, onPagar, onNueva
       </div>
       {agrupar === 'no'
         ? ordenar(vivas).map(fila)
-        : [...grupos].sort((a, b) => pendiente(b[1]) - pendiente(a[1])).map(([t, l]) => grupo(`g-${t}`, t, l, formatEur(pendiente(l))))}
+        : [...grupos].sort((a, b) => pendiente(b[1]) - pendiente(a[1])).map(([t, l]) => grupo(`g-${t}`, t, l, pendiente(l)))}
       {vivas.length > 0 && (
         <div className={`${s.rejilla} ${s.total}`}>
           <span>Total</span>
@@ -139,7 +140,7 @@ export default function TablaDeudas({ deudas, abierta, onAbrir, onPagar, onNueva
           <span className={`${s.num} ${s.colAncha}`}>{cuotas > 0 ? <>{formatEur(cuotas)}<small>/mes</small></> : <Nada />}</span>
           <span className={`${s.colAncha} ${s.colInteres}`} />
           <span className={`${s.colAncha} ${s.colVence}`} />
-          <span className={`${s.num} ${s.pendiente}`}>{formatEur(pendiente(vivas))}</span>
+          <span className={`${s.num} ${s.pendiente}`} style={{ color: colorCifra('deuda', pendiente(vivas)) }}>{formatEur(pendiente(vivas))}</span>
           <span className={s.colAncha} />
         </div>
       )}

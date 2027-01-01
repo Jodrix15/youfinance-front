@@ -29,6 +29,7 @@ import {
   usePatrimonioEvolucion,
   useReabrirCuenta,
 } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur, formatPct } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
@@ -145,7 +146,7 @@ function Valor({ elemento, color }: { elemento: ElementoPatrimonio; color: strin
         <div>
           <small>{nombre}</small>
           <div className={s.neto}>
-            <b>{formatEur(Number(elemento.valor))}</b>
+            <b style={{ color: colorCifra(deuda ? 'deuda' : 'saldo', Number(elemento.valor)) }}>{formatEur(Number(elemento.valor))}</b>
             <CambioTexto cambio={cambio(ev, valores, frase)} deuda={deuda} completo />
           </div>
         </div>
@@ -190,7 +191,7 @@ function Posiciones({ elemento }: { elemento: ElementoPatrimonio }) {
           <span>{nombreActivo(i)}<small>{i.categoriaNombre}</small></span>
           <span className={s.valor}>
             <b>{formatEur(Number(i.capitalTotal))}</b>
-            <small className={Number(i.plusvalia) >= 0 ? s.sube : s.baja}>
+            <small style={{ color: colorCifra('signo', Number(i.plusvalia)) }}>
               {Number(i.plusvalia) > 0 && '+'}{formatEur(Number(i.plusvalia))} ({formatPct(Number(i.porcentajePlusvalia))})
             </small>
           </span>
@@ -226,7 +227,7 @@ function Pagos({ id }: { id: number }) {
             {c.tipo === 'PAGO' ? 'Pago' : 'Corrección a mano'}
             <small>{[fechaCorta(c.fecha), c.cuentaNombre && `desde ${c.cuentaNombre}`].filter(Boolean).join(' · ')}</small>
           </span>
-          <b className={Number(c.importe) < 0 ? s.sube : s.baja}>{Number(c.importe) > 0 && '+'}{formatEur(Number(c.importe))}</b>
+          <b style={{ color: colorCifra('subida', Number(c.importe)) }}>{Number(c.importe) > 0 && '+'}{formatEur(Number(c.importe))}</b>
         </div>
       ))}
       <PagarDeudaModal deuda={pagando} onClose={() => setPagando(null)} />
@@ -238,8 +239,8 @@ function Datos({ elemento: e }: { elemento: ElementoPatrimonio }) {
   const { data: deudas } = useDeudas()
   const { data: inversiones } = useInversiones()
   const deuda = e.clase === 'DEUDA' ? deudas?.find((d) => d.id === e.id) : undefined
-  const linea = (nombre: string, valor: string) => (
-    <div className={s.linea}><span>{nombre}</span><b>{valor}</b></div>
+  const linea = (nombre: string, valor: string, color?: string) => (
+    <div className={s.linea}><span>{nombre}</span><b style={{ color }}>{valor}</b></div>
   )
   const suyas = (inversiones ?? []).filter((i) => i.cuentaId === e.id)
   const suma = (f: (i: (typeof suyas)[number]) => number) => suyas.reduce((t, i) => t + Number(f(i)), 0)
@@ -255,14 +256,14 @@ function Datos({ elemento: e }: { elemento: ElementoPatrimonio }) {
           <hr />
           {linea('En posiciones', formatEur(enPosiciones))}
           {e.id != null && linea('En efectivo', formatEur(Number(e.valor) - enPosiciones))}
-          {linea('Plusvalía', formatEur(plusvalia))}
+          {linea('Plusvalía', formatEur(plusvalia), colorCifra('signo', plusvalia))}
         </>
       )}
       {deuda && (
         <>
           <hr />
           <ProgressBar value={Number(deuda.importeTotal) > 0 ? (Number(deuda.cantidadPagada) / Number(deuda.importeTotal)) * 100 : 0} />
-          {linea('Pagado', formatEur(Number(deuda.cantidadPagada)))}
+          {linea('Pagado', formatEur(Number(deuda.cantidadPagada)), colorCifra('pagado', Number(deuda.cantidadPagada)))}
           {linea('Total', formatEur(Number(deuda.importeTotal)))}
           {Number(deuda.cuota) > 0 && linea('Cuota', `${formatEur(Number(deuda.cuota))} al ${deuda.frecuencia === 'ANUAL' ? 'año' : 'mes'}`)}
           {deuda.fechaVencimiento && linea('Vence', fechaCorta(deuda.fechaVencimiento))}

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useCategorias, useMovimientos, usePresupuestos } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { formatEur } from '@/lib/format'
 import { diasEnMes, gastoReal, semanaDeDia, tramoSemana } from '@/lib/presupuestos'
 import { MESES_LARGOS } from '@/lib/recurrentes'
@@ -63,7 +64,7 @@ export default function PresupuestoWidget() {
                   <span className={s.dos}>
                     <span>{x.categoriaNombre ?? x.nombre ?? 'Partida'}</span>
                     {x.gastado === null ? <b>{formatEur(x.importe)}</b> : resto < 0
-                      ? <b className={s.baja}>{formatEur(-resto)} de más</b>
+                      ? <b style={{ color: colorCifra('signo', resto) }}>{formatEur(-resto)} de más</b>
                       : <b>quedan {formatEur(resto)}</b>}
                   </span>
                   {x.gastado !== null && (

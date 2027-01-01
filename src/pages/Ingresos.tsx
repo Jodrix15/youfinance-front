@@ -11,6 +11,7 @@ import Select from '@/components/ui/Select'
 import { Tabs } from '@/components/ui/Tabs'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { DonutChart } from '@/components/ui/DonutChart'
+import { colorCifra } from '@/lib/cifras'
 import { chartTheme, crosshairPlugin, hoverIndex, puntoHover, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur, formatPct } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/api'
@@ -192,7 +193,7 @@ export default function Ingresos() {
         // bloques de abajo sí dependen del periodo y avisan por su cuenta.
         <>
           <StatGrid>
-            <StatCard label="Total ingresos" value={formatEur(total)} color="var(--up)" />
+            <StatCard label="Total ingresos" value={formatEur(total)} color={colorCifra('ingreso', total)} />
             {FAMILIAS.map((f) => {
               const d = porFamilia[f.key]
               return (

@@ -5,6 +5,7 @@ import GraficoEvolucion from '@/components/patrimonio/GraficoEvolucion'
 import { cambio, fechaCorta } from '@/components/patrimonio/comun'
 import PanelLateral from '@/components/ui/PanelLateral'
 import { useCuentas, usePatrimonioEvolucion, usePreciosInversion, useTransacciones } from '@/hooks/useFinance'
+import { colorCifra } from '@/lib/cifras'
 import { formatCantidad, formatEur, formatPct, formatPrecio } from '@/lib/format'
 import type {
   CuentaInversionResponse,
@@ -61,7 +62,7 @@ const Partes = ({ de }: { de: ReturnType<typeof resumir> }) =>
   de ? <>{de.mayor}{de.mas > 0 && <small>y {de.mas} más</small>}</> : <>—</>
 
 const Plusvalia = ({ valor, pct }: { valor: number; pct: number | null }) => (
-  <span className={valor > 0 ? s.sube : valor < 0 ? s.baja : undefined}>
+  <span style={{ color: colorCifra('signo', valor) }}>
     {valor > 0 && '+'}{formatEur(valor)} ({valor > 0 && '+'}{formatPct(pct ?? 0)})
   </span>
 )
@@ -333,7 +334,7 @@ function DetalleCuenta({ cuenta: c, posiciones, periodo, marco, ir, onIr }: Prop
         <Dato nombre="Efectivo">{formatEur(c.efectivo)}</Dato>
         <Dato nombre="Capital aportado">{formatEur(c.capitalAportado)}</Dato>
         <Dato nombre="Plusvalía"><Plusvalia valor={c.plusvalia} pct={c.porcentajePlusvalia} /></Dato>
-        <Dato nombre="Rendimientos 12 m">{formatEur(c.rendimientos12m)}</Dato>
+        <Dato nombre="Rendimientos 12 m"><span style={{ color: colorCifra('signo', c.rendimientos12m) }}>{formatEur(c.rendimientos12m)}</span></Dato>
 
         <h3 className={s.apartado}>Posiciones</h3>
         {suyas.length === 0 && <p className={s.nota}>Ninguna todavía.</p>}
@@ -353,7 +354,7 @@ function DetalleCuenta({ cuenta: c, posiciones, periodo, marco, ir, onIr }: Prop
         {ultimos.map((m) => (
           <div key={m.id} className={s.enlaceFila}>
             <span>{tituloMovimiento(m)}<small>{fechaCorta(m.fechaTransaccion)}</small></span>
-            <b className={m.importe > 0 ? s.sube : undefined}>{m.importe > 0 && '+'}{formatEur(m.importe)}</b>
+            <b style={{ color: colorCifra('signo', m.importe) }}>{m.importe > 0 && '+'}{formatEur(m.importe)}</b>
           </div>
         ))}
       </PanelLateral>

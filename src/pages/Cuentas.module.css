@@ -11,10 +11,6 @@
 .cambio { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .cambio em { font-style: normal; font-weight: 400; color: var(--tx2); }
 /* Más oscuros o claros que los de marca: aquí son texto pequeño. */
-.sube { color: #13795a; }
-.baja { color: #c93029; }
-:global([data-theme='dark']) .sube { color: #3fbf92; }
-:global([data-theme='dark']) .baja { color: #ff7b72; }
 
 /* ── Patrimonio ── */
 .patrimonio { margin-bottom: 14px; }
@@ -64,10 +60,6 @@
 .valor { text-align: right; white-space: nowrap; }
 .valor b { display: block; font-size: 15px; }
 .valor small { display: block; }
-.valor small.sube { color: #13795a; }
-.valor small.baja { color: #c93029; }
-:global([data-theme='dark']) .valor small.sube { color: #3fbf92; }
-:global([data-theme='dark']) .valor small.baja { color: #ff7b72; }
 .deltaMovil { display: none; }
 .vacio { padding: 12px 16px; font-size: 13px; color: var(--tx2); border-top: 1px solid var(--border); }
 .apartada { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
