@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AsignarModal from '@/components/huchas/AsignarModal'
 import Asistente from '@/components/huchas/Asistente'
 import CuentasModal from '@/components/huchas/CuentasModal'
 import FilaHucha from '@/components/huchas/FilaHucha'
 import { IconoCuenta } from '@/components/huchas/campos'
-import { conSigno, mesTexto } from '@/components/huchas/comun'
+import { conSigno } from '@/components/huchas/comun'
 import Desplegable from '@/components/inversiones/Desplegable'
-import Icono from '@/components/patrimonio/Icono'
 import EmptyState from '@/components/ui/EmptyState'
 import Skeleton from '@/components/ui/Skeleton'
-import { useDeudas, useHuchas, useOrdenarHuchas, useRecuperarHucha } from '@/hooks/useFinance'
+import { useHuchas, useOrdenarHuchas, useRecuperarHucha } from '@/hooks/useFinance'
 import { apiErrorMessage } from '@/lib/api'
 import { formatEur } from '@/lib/format'
 import { notifyError, notifyOk } from '@/lib/notify'
@@ -20,12 +18,10 @@ import s from '@/components/huchas/Huchas.module.css'
 
 type Ventana = 'asignar' | 'cuentas' | 'nueva'
 
-/** Objetivos de ahorro dentro de las cuentas, y lo que queda por pagar de las deudas. */
+/** Objetivos de ahorro dentro de las cuentas. */
 export default function Huchas() {
-  const { t } = useTranslation()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const deudas = useLocation().pathname === '/huchas/deudas'
   const { data, isLoading, isError, error } = useHuchas()
   // Se abre desde la ficha de una cuenta con /huchas?nueva=ID.
   const nuevaEn = params.get('nueva')
@@ -62,12 +58,8 @@ export default function Huchas() {
 
   return (
     <div className="pantalla-fija">
-      <div className={s.cabecera}>
-        <nav className={s.pestanas} aria-label={t('nav.huchas')}>
-          <NavLink to="/huchas" end>Ahorrar</NavLink>
-          <NavLink to="/huchas/deudas">Pagar deudas</NavLink>
-        </nav>
-        {!deudas && data && data.huchas.length > 0 && (
+      {data && data.huchas.length > 0 && (
+        <div className={s.cabecera}>
           <div className={s.botones}>
             <Desplegable boton="Gestionar">
               {(cerrarMenu) => (
@@ -83,13 +75,11 @@ export default function Huchas() {
             <button type="button" className={s.suave} onClick={() => setAbierta('asignar')}>Asignar dinero</button>
             <button type="button" className={s.btn} onClick={nueva}>+ Nueva hucha</button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="pantalla-scroll">
-        {deudas ? (
-          <Deudas />
-        ) : isLoading ? (
+        {isLoading ? (
           <Skeleton height={320} radius="var(--r-lg)" />
         ) : isError || !data ? (
           <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>
@@ -238,45 +228,5 @@ function Lado({ resumen }: { resumen: ResumenHuchas }) {
         {linea('Hace falta al mes', formatEur(Number(resumen.haceFaltaMes)))}
       </section>
     </aside>
-  )
-}
-
-function Deudas() {
-  const { data, isLoading, isError, error } = useDeudas()
-  const navigate = useNavigate()
-  if (isLoading) return <Skeleton height={320} radius="var(--r-lg)" />
-  if (isError || !data) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>
-  const vivas = data.filter((d) => Number(d.cantidadPendiente) > 0)
-  if (vivas.length === 0)
-    return (
-      <div className="card">
-        <EmptyState message="No tienes nada pendiente de pagar." actionLabel="Ir a Deudas" onAction={() => navigate('/deudas')} />
-      </div>
-    )
-  return (
-    <>
-      <section className={`card ${s.objetivos}`} aria-label="Deudas">
-        <div className={s.tituloLista}>
-          <h2>Te queda por pagar</h2>
-          <b>{formatEur(vivas.reduce((n, d) => n + Number(d.cantidadPendiente), 0))}</b>
-        </div>
-        {vivas.map((d) => {
-          const total = Number(d.importeTotal)
-          const pct = total > 0 ? Math.max(0, Math.min(100, (Number(d.cantidadPagada) / total) * 100)) : 0
-          return (
-            <Link key={d.id} to={`/cuentas/d-${d.id}`} className={s.objetivo}>
-              <span className={`${s.dibujo} ${s.dibujoDeuda}`}><Icono clase="DEUDA" color="#fff" /></span>
-              <span className={s.que}>
-                <span className={s.quien}><b>{d.nombreDeuda}</b><small>{d.acreedor}</small></span>
-                <span className={s.como}><small>{d.fechaVencimiento ? `Hasta ${mesTexto(d.fechaVencimiento)}` : 'Sin fecha'}</small></span>
-              </span>
-              <span className={s.cifra}><b>{formatEur(Number(d.cantidadPendiente))}</b><small>{Math.floor(pct)} % pagado de {formatEur(total)}</small></span>
-              <span className={s.barra}><i style={{ width: `${pct}%` }} /></span>
-            </Link>
-          )
-        })}
-      </section>
-      <Link to="/deudas" className={s.enlace}>Gestionar en Deudas</Link>
-    </>
   )
 }

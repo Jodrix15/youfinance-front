@@ -91,7 +91,7 @@ export default function App() {
         <Route path="/cuentas/:id" element={<CuentaFicha />} />
         <Route path="/importar" element={<ImportarMovimientos />} />
         <Route path="/huchas" element={<Huchas />} />
-        <Route path="/huchas/deudas" element={<Huchas />} />
+        <Route path="/huchas/deudas" element={<Navigate to="/deudas" replace />} />
         <Route path="/huchas/:id" element={<HuchaFicha />} />
         <Route path="/ingresos" element={<Ingresos />} />
         <Route path="/recurrentes/:vista?" element={<Recurrentes />} />

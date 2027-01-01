@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useActualizarDeuda, useCrearDeuda } from '@/hooks/useFinance'
 import Modal from '@/components/ui/Modal'
+import PanelLateral from '@/components/ui/PanelLateral'
 import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
 import { notifyOk, notifyError } from '@/lib/notify'
@@ -26,8 +27,21 @@ const EMPTY = {
   tipo: '',
 }
 
+interface Props {
+  deuda: DeudaResponse | null
+  onClose: () => void
+  /** Se abre al lado de la lista en vez de encima. */
+  enPanel?: boolean
+  /** Se ha tocado algún campo y está sin guardar. */
+  onSucio?: () => void
+  /** En el panel: vuelve al detalle sin guardar. */
+  onVolver?: () => void
+  /** Con él, guardar no cierra. */
+  onGuardado?: () => void
+}
+
 /** Alta (`deuda` null) y edición de una deuda. Se monta al abrirse. */
-export default function DeudaModal({ deuda, onClose }: { deuda: DeudaResponse | null; onClose: () => void }) {
+export default function DeudaModal({ deuda, onClose, enPanel, onSucio, onVolver, onGuardado }: Props) {
   const crearDeuda = useCrearDeuda()
   const actualizarDeuda = useActualizarDeuda()
   const [form, setForm] = useState(() =>
@@ -54,6 +68,7 @@ export default function DeudaModal({ deuda, onClose }: { deuda: DeudaResponse | 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }))
     setErr(null)
+    onSucio?.()
   }
 
   async function submit(e: FormEvent) {
@@ -98,23 +113,28 @@ export default function DeudaModal({ deuda, onClose }: { deuda: DeudaResponse | 
         notifyOk('Deuda creada')
       } else {
         await actualizarDeuda.mutateAsync({ id: deuda.id, ...body })
-        notifyOk('Deuda actualizada')
+        // En el panel, abajo a la derecha taparía los botones.
+        notifyOk('Deuda actualizada', enPanel ? 'bottom-center' : undefined)
       }
-      onClose()
+      if (onGuardado) onGuardado()
+      else onClose()
     } catch (error) {
       notifyError(error)
     }
   }
 
+  const Contenedor = enPanel ? PanelLateral : Modal
+
   return (
-    <Modal
+    <Contenedor
       open
       onClose={onClose}
+      {...(enPanel && { onBack: onVolver })}
       maxWidth={560}
       title={!deuda ? 'Nueva deuda' : 'Editar deuda'}
       footer={
         <>
-          <button type="button" className="btn-ghost" onClick={onClose} disabled={saving}>
+          <button type="button" className="btn-ghost" onClick={onVolver ?? onClose} disabled={saving}>
             Cancelar
           </button>
           <button className={s.btn} type="submit" form={FORM_ID} disabled={saving}>
@@ -245,6 +265,6 @@ export default function DeudaModal({ deuda, onClose }: { deuda: DeudaResponse | 
           calculan solos.
         </p>
       </form>
-    </Modal>
+    </Contenedor>
   )
 }

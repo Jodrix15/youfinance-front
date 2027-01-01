@@ -63,7 +63,7 @@ export default function AppShell() {
     },
     '/deudas': {
       title: t('nav.deudas'),
-      subtitle: 'Controla lo que debes, a quién y cuánto te queda por pagar',
+      subtitle: 'Lo que debes, a quién y cuánto te queda por pagar',
     },
     '/inversiones': {
       title: t('nav.inversiones'),
@@ -79,7 +79,7 @@ export default function AppShell() {
     },
   }
   // Las pestañas tienen dirección propia, pero comparten encabezado.
-  const meta = pageMeta[pathname.replace(/^(\/recurrentes)\/.*|^(\/huchas)\/deudas$/, '$1$2')]
+  const meta = pageMeta[pathname.replace(/^(\/recurrentes)\/.*/, '$1')]
 
   // Evalúa logros al entrar y avisa con un toast de los recién desbloqueados.
   const { data: logros } = useLogros()

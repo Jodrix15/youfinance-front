@@ -1,270 +1,133 @@
-import {
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-} from 'react'
-import { Doughnut } from 'react-chartjs-2'
-import {
-  useDeudas,
-  useEliminarDeuda,
-  useResumenDeuda,
-} from '@/hooks/useFinance'
-import { useTheme } from '@/context/ThemeContext'
-import { useConfirm } from '@/components/ui/ConfirmProvider'
-import Skeleton from '@/components/ui/Skeleton'
-import EmptyState from '@/components/ui/EmptyState'
-import { notifyOk, notifyError } from '@/lib/notify'
-import { PALETTE, chartTheme } from '@/lib/chartSetup'
-import { formatEur, formatPct } from '@/lib/format'
-import { apiErrorMessage } from '@/lib/api'
-import { tipoDeudaLabel } from '@/lib/tiposDeuda'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import DeudaModal from '@/components/deudas/DeudaModal'
+import GraficoDeudas from '@/components/deudas/GraficoDeudas'
 import PagarDeudaModal from '@/components/deudas/PagarDeudaModal'
-import type { DeudaResponse } from '@/types/api'
+import PanelDeuda from '@/components/deudas/PanelDeuda'
+import TablaDeudas from '@/components/deudas/TablaDeudas'
+import { preparar, sumar, textoAvance } from '@/components/deudas/comun'
+import { useConfirm } from '@/components/ui/ConfirmProvider'
+import EmptyState from '@/components/ui/EmptyState'
+import Skeleton from '@/components/ui/Skeleton'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
-import s from './Deudas.module.css'
+import { useDeudas, useResumenDeuda } from '@/hooks/useFinance'
+import { apiErrorMessage } from '@/lib/api'
+import { formatEur } from '@/lib/format'
+import type { DeudaResponse } from '@/types/api'
+import lado from '@/components/inversiones/Cartera.module.css'
+import s from '@/components/deudas/Deudas.module.css'
 
+/** Lo que se debe: resumen, gráfico y tabla. Cada deuda se ve y se edita en el panel de al lado. */
 export default function Deudas() {
-  const { theme } = useTheme()
   const confirm = useConfirm()
-  const { data: deudas, isLoading, isError, error } = useDeudas()
-  const { data: resumen, isLoading: resumenLoading } = useResumenDeuda()
-  const eliminarDeuda = useEliminarDeuda()
-
-  // undefined = modal cerrado; null = alta; una deuda = su edición.
-  const [editando, setEditando] = useState<DeudaResponse | null | undefined>(undefined)
-  // Deuda que se está pagando desde una cuenta (null = modal cerrado).
+  const { data, isLoading, error } = useDeudas()
+  const resumen = useResumenDeuda()
+  const [vista, setVista] = useState<{ id: number; editar?: boolean } | null>(null)
+  const [nueva, setNueva] = useState(false)
+  // Deuda que se está pagando desde una cuenta (null = ventana cerrada).
   const [pagando, setPagando] = useState<DeudaResponse | null>(null)
+  // Hay algo escrito sin guardar en el panel.
+  const sucio = useRef(false)
+  const panel = useRef<HTMLDivElement>(null)
+  const abridor = useRef<HTMLElement | null>(null)
 
-  // Arrastrar-para-desplazar la fila de tarjetas de deuda
-  const gridRef = useRef<HTMLDivElement>(null)
-  const drag = useRef({ down: false, startX: 0, scrollLeft: 0 })
-  function onGridDown(e: ReactMouseEvent) {
-    const el = gridRef.current
-    if (!el) return
-    drag.current = { down: true, startX: e.pageX, scrollLeft: el.scrollLeft }
-    el.classList.add(s.dragging)
-  }
-  function onGridMove(e: ReactMouseEvent) {
-    if (!drag.current.down || !gridRef.current) return
-    e.preventDefault()
-    gridRef.current.scrollLeft = drag.current.scrollLeft - (e.pageX - drag.current.startX)
-  }
-  function endGridDrag() {
-    if (!drag.current.down) return
-    drag.current.down = false
-    gridRef.current?.classList.remove(s.dragging)
+  const deudas = useMemo(() => preparar(data ?? []), [data])
+
+  // Al cambiar lo que enseña el panel, el foco entra en él.
+  const clave = vista && `${vista.id}-${vista.editar ? 'editar' : 'ver'}`
+  useEffect(() => {
+    if (!clave) return
+    const campo = panel.current?.querySelector<HTMLElement>('form input')
+    ;(campo ?? panel.current?.querySelector<HTMLElement>('[role="dialog"]'))?.focus({ preventScroll: true })
+  }, [clave])
+
+  async function ir(v: typeof vista, guardado = false) {
+    if (sucio.current && !guardado && !(await confirm({
+      title: 'Cambios sin guardar',
+      message: '¿Salir sin guardar lo que has escrito?',
+      confirmText: 'Salir sin guardar',
+      cancelText: 'Seguir editando',
+    }))) return
+    sucio.current = false
+    if (!vista) abridor.current = document.activeElement as HTMLElement | null
+    setVista(v)
+    if (!v) abridor.current?.focus?.({ preventScroll: true })
   }
 
-  if (isLoading || resumenLoading) {
+  if (isLoading || resumen.isLoading)
     return (
-      <div>
-        <div className={s.header}>
-          <Skeleton width={140} height={26} />
-          <Skeleton width={320} height={14} style={{ marginTop: 8 }} />
-        </div>
-        <div className={s.kpis}>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className={s.kpi}>
-              <Skeleton width={90} height={11} />
-              <Skeleton width={110} height={24} style={{ marginTop: 10 }} />
-            </div>
-          ))}
-        </div>
-        <div className={`card ${s.cardBlock}`}>
-          <Skeleton width={120} height={13} style={{ marginBottom: 16 }} />
-          <div style={{ display: 'flex', gap: 12 }}>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} width={340} height={168} radius="var(--r-lg)" />
-            ))}
-          </div>
-        </div>
+      <div className={s.carga}>
+        {[90, 302, 260].map((alto) => <Skeleton key={alto} height={alto} radius="var(--r-lg)" />)}
       </div>
     )
-  }
-  if (isError) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>
+  const fallo = error ?? resumen.error
+  if (fallo) return <p style={{ color: 'var(--down)' }}>{apiErrorMessage(fallo)}</p>
 
-  const list: DeudaResponse[] = deudas ?? []
-  const totalPendiente = resumen?.totalPendiente ?? 0
-  const totalPagado = resumen?.totalPagado ?? 0
-  const totalConIntereses = resumen?.totalConIntereses ?? 0
-  const gastoMensual = resumen?.gastoMensualEstimado ?? 0
-  const numeroDeudas = resumen?.numeroDeudas ?? list.length
-
-  const t = chartTheme()
-
-  const doughnut = {
-    labels: list.map((d) => d.nombreDeuda),
-    datasets: [
-      {
-        data: list.map((d) => Number(d.cantidadPendiente || 0)),
-        backgroundColor: list.map((_, idx) => PALETTE[idx % PALETTE.length]),
-        borderColor: t.border,
-        borderWidth: 2,
-      },
-    ],
-  }
-
-  async function deleteDeuda(d: DeudaResponse) {
-    const ok = await confirm({
-      title: 'Eliminar deuda',
-      message: (
-        <>
-          ¿Seguro que quieres eliminar la deuda <strong>{d.nombreDeuda}</strong>?
-          Esta acción no se puede deshacer.
-        </>
-      ),
-      confirmText: 'Eliminar',
-      variant: 'danger',
-    })
-    if (!ok) return
-    try {
-      await eliminarDeuda.mutateAsync(d.id)
-      notifyOk('Deuda eliminada')
-    } catch (err) {
-      notifyError(err)
-    }
-  }
-
-  const saving = eliminarDeuda.isPending
+  const vivas = deudas.filter((d) => d.pendiente > 0)
+  const saldadas = deudas.length - vivas.length
+  const pagado = Number(resumen.data?.totalPagado ?? 0)
+  const total = Number(resumen.data?.totalConIntereses ?? 0)
+  const abierta = deudas.find((d) => d.id === vista?.id)
+  const ver = (id: number) => void ir({ id })
 
   return (
-    <div>
-      <StatGrid>
-        <StatCard label="Deuda pendiente" value={formatEur(totalPendiente)} color="var(--down)" />
-        <StatCard label="Total pagado" value={formatEur(totalPagado)} color="var(--up)" />
-        <StatCard label="Total con intereses" value={formatEur(totalConIntereses)} />
-        <StatCard label="Gasto mensual estimado" value={formatEur(gastoMensual)} />
-        <StatCard label="Nº de deudas" value={numeroDeudas} />
-      </StatGrid>
-
-      {list.length > 0 && (
-        <div className={s.charts}>
-          <div className="card">
-            <div className="sec-title">Reparto de deuda pendiente</div>
-            <div className={s.chartBox}>
-              <Doughnut
-                key={`d-${theme}`}
-                data={doughnut}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  cutout: '62%',
-                  plugins: {
-                    legend: {
-                      position: 'bottom',
-                      labels: { color: t.tick, boxWidth: 12, font: { size: 11 } },
-                    },
-                    tooltip: {
-                      callbacks: {
-                        label: (c) => {
-                          const arr = c.dataset.data as number[]
-                          const tot = arr.reduce((a, b) => a + Number(b || 0), 0)
-                          const pct = tot ? (Number(c.parsed) / tot) * 100 : 0
-                          return ` ${c.label}: ${formatEur(c.parsed)} · ${formatPct(pct)}`
-                        },
-                      },
-                    },
-                  },
-                }}
+    <div className="pantalla-fija">
+      <div className={`${lado.cuerpo} pantalla-cuerpo`} data-panel={abierta ? true : undefined}>
+        <div className={`${s.zona} pantalla-scroll`}>
+          {deudas.length === 0 ? (
+            <div className="card">
+              <EmptyState
+                message="No tienes deudas registradas. Añade la primera para llevar el control de lo que debes."
+                actionLabel="Añadir tu primera deuda"
+                onAction={() => setNueva(true)}
               />
             </div>
-          </div>
+          ) : (
+            <>
+              <StatGrid>
+                <StatCard
+                  label="Deuda pendiente"
+                  value={formatEur(Number(resumen.data?.totalPendiente ?? 0))}
+                  hint={`${vivas.length} ${vivas.length === 1 ? 'deuda' : 'deudas'}${saldadas ? ` y ${saldadas} ${saldadas === 1 ? 'saldada' : 'saldadas'}` : ''}`}
+                />
+                <StatCard label="Total pagado" value={formatEur(pagado)} hint={total > 0 ? `${textoAvance((pagado / total) * 100)} del total` : undefined} />
+                <StatCard label="Total con intereses" value={formatEur(total)} hint={`${formatEur(total - sumar(deudas, (d) => Number(d.importe)))} de intereses`} />
+                <StatCard
+                  label="Gasto mensual estimado"
+                  value={formatEur(Number(resumen.data?.gastoMensualEstimado ?? 0))}
+                  hint={vivas.length > 0 ? `${vivas.filter((d) => d.alMes > 0).length} de ${vivas.length} ${vivas.length === 1 ? 'tiene' : 'tienen'} cuota` : undefined}
+                />
+              </StatGrid>
+              <GraficoDeudas deudas={deudas} onAbrir={ver} />
+              <TablaDeudas deudas={deudas} abierta={abierta?.id} onAbrir={ver} onPagar={setPagando} onNueva={() => setNueva(true)} />
+            </>
+          )}
         </div>
-      )}
-
-      <div className={`card ${s.cardBlock}`}>
-        <div className="block-head">
-          <div className="sec-title">Mis deudas</div>
-          <button type="button" className={s.btn} onClick={() => setEditando(null)} disabled={saving}>
-            + Añadir deuda
-          </button>
-        </div>
-        {list.length === 0 ? (
-          <EmptyState
-            message="No tienes deudas registradas. Añade la primera para llevar el control de lo que debes."
-            actionLabel="Añadir tu primera deuda"
-            onAction={() => setEditando(null)}
-          />
-        ) : (
-          <div
-            className={s.debtGrid}
-            ref={gridRef}
-            onMouseDown={onGridDown}
-            onMouseMove={onGridMove}
-            onMouseUp={endGridDrag}
-            onMouseLeave={endGridDrag}
-          >
-            {list.map((d) => {
-              const totalDeuda = Number(d.importeTotal || 0)
-              const pagado = Number(d.cantidadPagada || 0)
-              const pct = totalDeuda > 0 ? Math.min(100, (pagado / totalDeuda) * 100) : 0
-              const year = d.fechaVencimiento ? d.fechaVencimiento.slice(0, 4) : null
-              return (
-                <div key={d.id} className={s.debtCard}>
-                  <div className={s.debtTop}>
-                    <div>
-                      <div className={s.debtName}>{d.nombreDeuda}</div>
-                      <div className={s.debtAcreedor}>
-                        {[tipoDeudaLabel(d.tipo), d.acreedor].filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    {d.interes != null && (
-                      <span className={s.badge}>{formatPct(d.interes)} de interés total</span>
-                    )}
-                  </div>
-                  <div className={s.debtAmount}>{formatEur(d.cantidadPendiente)}</div>
-                  <div className={s.debtMeta}>
-                    {year ? `Finaliza en ${year}` : 'Sin fecha de vencimiento'}
-                  </div>
-                  <div className={s.progressTrack}>
-                    <div className={s.progressFill} style={{ width: `${pct}%` }} />
-                  </div>
-                  <div className={s.debtFooter}>
-                    <span>Pagado {Math.round(pct)}%</span>
-                    <span>Total {formatEur(totalDeuda)}</span>
-                  </div>
-                  <div className="card-actions">
-                    {Number(d.cantidadPendiente) > 0 && (
-                      <button
-                        type="button"
-                        className="btn-card"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={() => setPagando(d)}
-                        disabled={saving}
-                      >
-                        Pagar
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-card"
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onClick={() => setEditando(d)}
-                      disabled={saving}
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className={s.cardDeleteBtn}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onClick={() => deleteDeuda(d)}
-                      disabled={saving}
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+        {vista && abierta && (
+          <div ref={panel} className={lado.panel}>
+            {vista.editar ? (
+              <DeudaModal
+                key={clave}
+                enPanel
+                deuda={abierta}
+                onSucio={() => { sucio.current = true }}
+                onVolver={() => void ir({ id: abierta.id })}
+                onGuardado={() => void ir({ id: abierta.id }, true)}
+                onClose={() => void ir(null)}
+              />
+            ) : (
+              <PanelDeuda
+                key={clave}
+                deuda={abierta}
+                onPagar={() => setPagando(abierta)}
+                onEditar={() => void ir({ id: abierta.id, editar: true })}
+                onClose={() => void ir(null)}
+              />
+            )}
           </div>
         )}
       </div>
-
       <PagarDeudaModal deuda={pagando} onClose={() => setPagando(null)} />
-
-      {editando !== undefined && <DeudaModal deuda={editando} onClose={() => setEditando(undefined)} />}
+      {nueva && <DeudaModal deuda={null} onClose={() => setNueva(false)} />}
     </div>
   )
 }
