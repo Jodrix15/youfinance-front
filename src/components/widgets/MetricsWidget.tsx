@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { cambio } from '@/components/patrimonio/comun'
@@ -57,9 +58,11 @@ export default function MetricsWidget() {
     },
   ]
 
+  const letras = Math.max(...tarjetas.map((x) => formatEur(Number(x.valor)).length))
+
   // Sin caja alrededor: se mueve cogiéndolo de cualquier tarjeta.
   return (
-    <section className={`${s.resumen} widget-drag-handle`} aria-label={titulo}>
+    <section className={`${s.resumen} widget-drag-handle`} style={{ '--n': letras } as CSSProperties} aria-label={titulo}>
       {tarjetas.map((x) => (
         <Link key={x.nombre} to={x.a} className={s.tarjeta} draggable={false}>
           <span>{x.nombre}</span>

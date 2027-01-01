@@ -64,3 +64,10 @@ it('gastos recurrentes solo enseña los pagos de los próximos 30 días', async 
   expect(screen.queryByText('Seguro')).toBeNull()
   expect(screen.getByText('20,00 €').getAttribute('style')).toContain('--baja')
 })
+
+it('el importe más largo del resumen decide el tamaño de las cifras, para que quepa entero', async () => {
+  resumen(-1234567.89, 70)
+  renderApp(<MetricsWidget />)
+  const cifra = await screen.findByText('-1.234.567,89 €')
+  expect(cifra.closest('section')!.style.getPropertyValue('--n')).toBe(String('-1.234.567,89 €'.length))
+})

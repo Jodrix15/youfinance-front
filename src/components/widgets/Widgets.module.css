@@ -120,7 +120,8 @@ a.parte:hover { background: var(--bg2); }
 .tarjeta:hover { border-color: var(--border2); }
 .tarjeta > * { flex: none; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tarjeta span { font-size: 13px; color: var(--tx2); }
-.tarjeta b { font-size: min(26px, 15cqi); line-height: 32px; letter-spacing: -0.5px; }
+/* `--n`: letras del importe más largo. Las cinco cifras van igual de grandes y caben enteras. */
+.tarjeta b { font-size: min(26px, 15cqi, calc(185cqi / var(--n, 1))); line-height: 32px; letter-spacing: -0.5px; }
 .tarjeta small { font-size: 12px; color: var(--tx2); }
 @media (min-width: 769px) and (max-width: 1279px) {
   .tarjeta { padding-inline: 12px; }
@@ -141,7 +142,7 @@ a.parte:hover { background: var(--bg2); }
 .pila .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; height: auto; }
 .pila .tarjeta { padding: 12px 16px; cursor: pointer; }
 .pila .tarjeta small { white-space: normal; }
-.pila .tarjeta b { font-size: min(19px, 15cqi); }
+.pila .tarjeta b { font-size: min(19px, 15cqi, calc(185cqi / var(--n, 1))); }
 .pila .tarjeta:first-child { grid-column: 1 / -1; }
 .pila .tarjeta:first-child b { font-size: 26px; line-height: 34px; }
 .pila .resumen > .opciones { opacity: 1; }
