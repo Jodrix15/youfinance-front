@@ -88,6 +88,11 @@ describe('pestañas', () => {
   })
 })
 
+it('un enlace puede abrir el detalle de un pago', async () => {
+  abrir('/recurrentes?pago=2')
+  expect(await screen.findByRole('dialog', { name: /Seguro del coche/ })).toBeInTheDocument()
+})
+
 describe('calendario', () => {
   it('enseña los anuales en su mes, sin abrir nada, y no los mensuales', async () => {
     abrir('/recurrentes/calendario')

@@ -15,10 +15,12 @@ export interface SerieLinea {
 }
 
 /** Valores en el tiempo. Un hueco en la línea es que ese día no se sabe cuánto había. */
-export default function GraficoEvolucion({ fechas, series, unidad = 'euros' }: {
+export default function GraficoEvolucion({ fechas, series, unidad = 'euros', leyenda = true }: {
   fechas: string[]
   series: SerieLinea[]
   unidad?: 'euros' | 'pct'
+  /** Sin ella, la página pone la suya. */
+  leyenda?: boolean
 }) {
   const { theme } = useTheme()
   const t = chartTheme()
@@ -52,7 +54,7 @@ export default function GraficoEvolucion({ fechas, series, unidad = 'euros' }: {
         interaction: hoverIndex,
         plugins: {
           legend: {
-            display: series.length > 1,
+            display: leyenda && series.length > 1,
             position: 'bottom',
             labels: { color: t.tick, usePointStyle: true, pointStyle: 'line', font: { size: 11 } },
           },

@@ -1,19 +1,21 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import Skeleton from '@/components/ui/Skeleton'
+import s from './Widgets.module.css'
+
 export function WidgetLoading() {
-  return <div style={{ color: 'var(--tx3)', fontSize: 12 }}>Cargando…</div>
+  return <Skeleton height="100%" radius="var(--r-md)" style={{ display: 'block', flex: 1, minHeight: 90 }} />
 }
 
 export function WidgetError({ message }: { message?: string }) {
-  return (
-    <div style={{ color: 'var(--down)', fontSize: 12 }}>
-      {message ?? 'No se pudieron cargar los datos.'}
-    </div>
-  )
+  return <p className={`${s.nada} ${s.baja}`}>{message ?? 'No se pudieron cargar los datos.'}</p>
 }
 
-export function WidgetEmpty({ message }: { message?: string }) {
+export function WidgetEmpty({ message, enlace }: { message?: ReactNode; enlace?: { a: string; texto: string } }) {
   return (
-    <div style={{ color: 'var(--tx3)', fontSize: 12 }}>
+    <p className={s.nada}>
       {message ?? 'Sin datos todavía.'}
-    </div>
+      {enlace && <Link to={enlace.a}>{enlace.texto}</Link>}
+    </p>
   )
 }

@@ -26,10 +26,12 @@ vi.mock('react-chartjs-2', () => ({
 const api = vi.mocked(financeApi)
 const anio = new Date().getFullYear()
 const mesHoy = new Date().getMonth() + 1
+// Un mes en negativo que no sea el de ahora, que es en el que se abre.
+const malo = mesHoy === 1 ? 2 : 1
 
 beforeEach(() => {
   api.flujoCaja.mockResolvedValue(
-    MESES_LARGOS.map((_, i) => ({ mes: i + 1, ingresos: 1000, gastos: i === 0 ? 1200 : 600 })) as never,
+    MESES_LARGOS.map((_, i) => ({ mes: i + 1, ingresos: 1000, gastos: i === malo - 1 ? 1200 : 600 })) as never,
   )
   api.gastosCategoria.mockResolvedValue([
     { categoria: 'Casa', color: null, total: 900 },
@@ -41,23 +43,23 @@ beforeEach(() => {
 it('empieza en el mes actual y pinta los gastos hacia abajo', async () => {
   renderApp(<FlujoCajaWidget />)
   expect(await screen.findByText(/40,0/)).toBeInTheDocument()
-  expect(screen.getByLabelText('Periodo')).toHaveTextContent(mayuscula(MESES_LARGOS[mesHoy - 1]))
+  expect(screen.getByRole('button', { name: /^Periodo/ })).toHaveTextContent(mayuscula(MESES_LARGOS[mesHoy - 1]))
   const { datasets } = (grafico.props as Grafico).data
-  expect(datasets.find((d) => d.label === 'Gastos')!.data[0]).toBe(-1200)
-  expect(datasets.find((d) => d.label === 'Ahorro')!.data[0]).toBe(-200)
+  expect(datasets.find((d) => d.label === 'Gastos')!.data[malo - 1]).toBe(-1200)
+  expect(datasets.find((d) => d.label === 'Ahorro')!.data[malo - 1]).toBe(-200)
 })
 
 it('al pulsar un mes, las cifras y el desglose son de ese mes', async () => {
   const user = userEvent.setup()
   renderApp(<FlujoCajaWidget />)
   await screen.findByText(/40,0/)
-  act(() => (grafico.props as Grafico).options.onClick({}, [{ index: 0 }]))
+  act(() => (grafico.props as Grafico).options.onClick({}, [{ index: malo - 1 }]))
   expect(screen.getByText(/-200,00/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Ver en qué' }))
-  const v = screen.getByRole('dialog', { name: `Enero ${anio}` })
+  const v = screen.getByRole('dialog', { name: `${mayuscula(MESES_LARGOS[malo - 1])} ${anio}` })
   expect(await within(v).findByText('Casa')).toBeInTheDocument()
-  expect(api.gastosCategoria).toHaveBeenCalledWith({ anio, mes: 1 })
-  expect(api.ingresosPorCategoria).toHaveBeenCalledWith({ anio, mes: 1 })
+  expect(api.gastosCategoria).toHaveBeenCalledWith({ anio, mes: malo })
+  expect(api.ingresosPorCategoria).toHaveBeenCalledWith({ anio, mes: malo })
   // Se gastó más de lo que entró: el reparto lo dice.
   await user.click(within(v).getByRole('button', { name: 'Reparto' }))
   expect(v).toHaveTextContent('Sale de tus ahor')

@@ -18,6 +18,8 @@
   --input-bg: #1c2230;
   --shadow: rgba(0, 0, 0, 0.4);
   --grid-line: rgba(255, 255, 255, 0.06);
+  /* Línea de ahorro del flujo de caja: complementa al verde y al rojo. */
+  --ahorro: #b9a7f0;
 }
 
 [data-theme='light'] {
@@ -35,6 +37,7 @@
   --input-bg: #f6f8fa;
   --shadow: rgba(0, 0, 0, 0.08);
   --grid-line: rgba(0, 0, 0, 0.07);
+  --ahorro: #6b4fc4;
 }
 
 /* Brand colors (iguales en ambos modos) */

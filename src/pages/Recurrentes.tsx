@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { NavLink, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { NavLink, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useRecurrentes } from '@/hooks/useFinance'
 import Skeleton from '@/components/ui/Skeleton'
@@ -23,6 +23,15 @@ export default function Recurrentes() {
   const [ventanas, setVentanas] = useState<Ventana[]>([])
   const abrir = useCallback((v: Ventana) => setVentanas((l) => [...l, v]), [])
   const cerrar = useCallback(() => setVentanas((l) => l.slice(0, -1)), [])
+
+  // Enlace de otras pantallas: ?pago=7 abre su detalle.
+  const [params, setParams] = useSearchParams()
+  const pedido = params.get('pago')
+  useEffect(() => {
+    if (!pedido) return
+    abrir({ tipo: 'detalle', id: Number(pedido) })
+    setParams({}, { replace: true })
+  }, [pedido, abrir, setParams])
 
   const recs = data ?? []
   const tipoPago = vista === 'suscripciones' ? 'SUSCRIPCION' : 'RECURRENTE'

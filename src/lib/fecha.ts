@@ -25,3 +25,18 @@ export function tituloDia(iso: string, hoy: Date = new Date()): { titulo: string
   if (iso === hoyISO(ayer)) return { titulo: 'Ayer', detalle: `${semana}, ${dia}` }
   return { titulo: semana.charAt(0).toUpperCase() + semana.slice(1), detalle: dia }
 }
+
+/** Días que faltan para una fecha; negativo si ya ha pasado. */
+export function diasHasta(iso: string, hoy: Date = new Date()): number {
+  // En UTC: con los cambios de hora un día local no siempre dura 24 horas.
+  return Math.round((Date.parse(iso) - Date.parse(hoyISO(hoy))) / 86_400_000)
+}
+
+/** «hoy», «mañana», «en 5 días» o «hace 2 días». */
+export function dentroDe(iso: string, hoy: Date = new Date()): string {
+  const n = diasHasta(iso, hoy)
+  if (n === 0) return 'hoy'
+  if (n === 1) return 'mañana'
+  if (n === -1) return 'ayer'
+  return n > 0 ? `en ${n} días` : `hace ${-n} días`
+}

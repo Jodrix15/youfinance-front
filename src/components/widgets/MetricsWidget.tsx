@@ -1,49 +1,71 @@
 import { useTranslation } from 'react-i18next'
-import { useResumenDashboard } from '@/hooks/useFinance'
+import { Link } from 'react-router-dom'
+import { cambio } from '@/components/patrimonio/comun'
+import { useGastosFijosMes, usePatrimonioEvolucion, useResumenDashboard } from '@/hooks/useFinance'
 import { formatEur } from '@/lib/format'
+import { mesDe, sumarMeses } from '@/lib/gastos'
+import type { EvolucionPatrimonio, ValoresPasados } from '@/types/api'
+import { useMarco } from './marco'
+import { ConSigno } from './piezas'
+import WidgetFrame, { OpcionesWidget } from './WidgetFrame'
 import { WidgetError, WidgetLoading } from './WidgetState'
-import s from './MetricsWidget.module.css'
+import s from './Widgets.module.css'
+
+/** Lo que ha cambiado en un mes, o desde cuándo se sabe si es menos. */
+function Cambio({ ev, valores, deuda }: { ev?: EvolucionPatrimonio; valores?: ValoresPasados; deuda?: boolean }) {
+  const { t } = useTranslation()
+  const c = cambio(ev, valores, t('metrics.enUnMes'))
+  if (!c) return <small>{ev ? t('metrics.sinAnteriores') : ' '}</small>
+  return <small><ConSigno valor={c.importe} alReves={deuda} centimos={false} /> {c.frase}</small>
+}
 
 export default function MetricsWidget() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { titulo } = useMarco()
   const { data, isLoading, isError } = useResumenDashboard()
+  const { data: ev } = usePatrimonioEvolucion('M1')
+  const mes = mesDe(new Date())
+  const { data: fijosAhora } = useGastosFijosMes(mes.anio, mes.mes)
 
-  if (isLoading) return <WidgetLoading />
-  if (isError || !data) return <WidgetError />
+  if (isLoading) return <WidgetFrame><WidgetLoading /></WidgetFrame>
+  if (isError || !data) return <WidgetFrame><WidgetError /></WidgetFrame>
 
-  const { patrimonioNeto, capitalCuentas, capitalInversion, capitalDeuda, gastoFijoProximoMes } =
-    data
+  const nombreMes = (n: number) => {
+    const m = sumarMeses(mes, n)
+    return new Intl.DateTimeFormat(i18n.language, { month: 'long' }).format(new Date(m.anio, m.mes - 1, 1))
+  }
+  const masFijos = fijosAhora && Math.round((Number(data.gastoFijoProximoMes) - Number(fijosAhora.total)) * 100) / 100
 
-  const metrics = [
+  const tarjetas = [
+    { a: '/cuentas', nombre: t('metrics.patrimonioNeto'), valor: data.patrimonioNeto, nota: <Cambio ev={ev} valores={ev?.total} /> },
+    { a: '/cuentas', nombre: t('metrics.cuentasAhorros'), valor: data.capitalCuentas, nota: <Cambio ev={ev} valores={ev?.cuentas} /> },
+    { a: '/inversiones', nombre: t('metrics.inversiones'), valor: data.capitalInversion, nota: <Cambio ev={ev} valores={ev?.inversiones} /> },
+    { a: '/deudas', nombre: t('metrics.deudaTotal'), valor: data.capitalDeuda, nota: <Cambio ev={ev} valores={ev?.deudas} deuda /> },
     {
-      label: t('metrics.patrimonioNeto'),
-      value: formatEur(patrimonioNeto),
-      color: patrimonioNeto >= 0 ? 'var(--up)' : 'var(--down)',
-    },
-    { label: t('metrics.cuentasAhorros'), value: formatEur(capitalCuentas), color: undefined },
-    {
-      label: t('metrics.inversiones'),
-      value: formatEur(capitalInversion),
-      color: capitalInversion >= 0 ? 'var(--up)' : 'var(--down)',
-    },
-    { label: t('metrics.deudaTotal'), value: formatEur(capitalDeuda), color: 'var(--down)' },
-    {
-      label: t('metrics.gastoFijoProximoMes'),
-      value: formatEur(gastoFijoProximoMes),
-      color: 'var(--amber)',
+      a: '/recurrentes',
+      nombre: t('metrics.gastoFijoDe', { month: nombreMes(1) }),
+      valor: data.gastoFijoProximoMes,
+      nota: (
+        <small>
+          {masFijos === undefined ? ' ' : masFijos === 0
+            ? t('metrics.igualQueEn', { month: nombreMes(0) })
+            : t(masFijos > 0 ? 'metrics.masQueEn' : 'metrics.menosQueEn', { amount: formatEur(Math.abs(masFijos)), month: nombreMes(0) })}
+        </small>
+      ),
     },
   ]
 
+  // Sin caja alrededor: se mueve cogiéndolo de cualquier tarjeta.
   return (
-    <div className={s.grid}>
-      {metrics.map((m) => (
-        <div key={m.label} className={s.card}>
-          <div className={s.label}>{m.label}</div>
-          <div className={s.value} style={m.color ? { color: m.color } : undefined}>
-            {m.value}
-          </div>
-        </div>
+    <section className={`${s.resumen} widget-drag-handle`} aria-label={titulo}>
+      {tarjetas.map((x) => (
+        <Link key={x.nombre} to={x.a} className={s.tarjeta} draggable={false}>
+          <span>{x.nombre}</span>
+          <b>{formatEur(Number(x.valor))}</b>
+          {x.nota}
+        </Link>
       ))}
-    </div>
+      <OpcionesWidget />
+    </section>
   )
 }

@@ -96,6 +96,11 @@ describe('filtros', () => {
     expect(api.inversiones).not.toHaveBeenCalled()
   })
 
+  it('un enlace puede traer ya el tipo y las fechas', async () => {
+    await abrir('/movimientos?tipo=GASTO&desde=2026-02-01&hasta=2026-02-28')
+    expect(ultimaBusqueda()).toMatchObject({ tipo: ['GASTO'], desde: '2026-02-01', hasta: '2026-02-28' })
+  })
+
   it('se eligen varias cuentas, categorías e importe y se aplican de una vez', async () => {
     const user = await abrir()
     const antes = api.movimientosPaginados.mock.calls.length

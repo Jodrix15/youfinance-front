@@ -1,69 +1,57 @@
-import { useRecurrentes } from '@/hooks/useFinance'
-import { useIsMobile } from '@/hooks/useMediaQuery'
+import { Link } from 'react-router-dom'
+import { useCategorias, useRecurrentes } from '@/hooks/useFinance'
+import { dentroDe, diasHasta } from '@/lib/fecha'
 import { formatEur } from '@/lib/format'
+import { MESES_CORTOS } from '@/lib/recurrentes'
+import { Cifra, Icono, Lista } from './piezas'
+import WidgetFrame from './WidgetFrame'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
-import c from './WidgetCard.module.css'
+import s from './Widgets.module.css'
 
+/** Los próximos pagos, el más cercano primero. */
 export default function RecurrentesWidget() {
   const { data, isLoading, isError } = useRecurrentes()
-  const isMobile = useIsMobile()
-
-  if (isLoading) return <WidgetLoading />
-  if (isError) return <WidgetError />
-  const activos = (data ?? []).filter((r) => r.active)
-  if (activos.length === 0) return <WidgetEmpty message="Sin gastos recurrentes activos." />
-
-  // En móvil la tabla de cuatro columnas no cabe: una fila por gasto con lo
-  // imprescindible (nombre e importe) y el total al pie.
-  if (isMobile) {
-    // Los gastos anuales se prorratean a mes para que el total sea comparable.
-    const totalMensual = activos.reduce((acc, r) => {
-      const importe = Number(r.importeActual ?? 0)
-      return acc + (r.frecuencia === 'ANUAL' ? importe / 12 : importe)
-    }, 0)
-
-    return (
-      <div>
-        <ul className={c.filas}>
-          {activos.map((r) => (
-            <li key={r.id} className={c.fila}>
-              <span className={c.nombre}>{r.nombre}</span>
-              <span className={c.importe}>
-                {r.importeActual != null ? formatEur(r.importeActual, true) : '—'}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className={c.pie} title="Los gastos anuales cuentan como su doceava parte">
-          <span className={c.pieLabel}>Total al mes</span>
-          <span className={c.pieValor}>{formatEur(totalMensual, true)}</span>
-        </div>
-      </div>
-    )
-  }
+  const { data: categorias } = useCategorias()
+  const activos = (data ?? [])
+    .filter((r) => r.active)
+    .sort((a, b) => (a.fechaProximoPago ?? '9').localeCompare(b.fechaProximoPago ?? '9') || a.nombre.localeCompare(b.nombre))
+  const pronto = activos.filter((r) => r.fechaProximoPago && diasHasta(r.fechaProximoPago) <= 30)
+  // Los anuales cuentan como su doceava parte.
+  const media = activos.reduce((a, r) => a + Number(r.importeActual ?? 0) / (r.frecuencia === 'ANUAL' ? 12 : 1), 0)
 
   return (
-    <table className="tbl">
-      <thead>
-        <tr>
-          <th>Nombre</th>
-          <th>Frecuencia</th>
-          <th style={{ textAlign: 'right' }}>Importe</th>
-          <th style={{ textAlign: 'right' }}>Próximo pago</th>
-        </tr>
-      </thead>
-      <tbody>
-        {activos.map((r) => (
-          <tr key={r.id}>
-            <td data-label="Nombre">{r.nombre}</td>
-            <td data-label="Frecuencia" style={{ textTransform: 'capitalize' }}>{r.frecuencia.toLowerCase()}</td>
-            <td data-label="Importe" style={{ textAlign: 'right' }}>
-              {r.importeActual != null ? formatEur(r.importeActual, true) : '—'}
-            </td>
-            <td data-label="Próximo pago" style={{ textAlign: 'right' }}>{r.fechaProximoPago ?? '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <WidgetFrame>
+      {isLoading ? <WidgetLoading /> : isError ? <WidgetError /> : activos.length === 0 ? (
+        <WidgetEmpty message="Sin gastos recurrentes activos." enlace={{ a: '/recurrentes', texto: 'Añadir uno' }} />
+      ) : (
+        <>
+          <Cifra valor={pronto.reduce((a, r) => a + Number(r.importeActual ?? 0), 0)}>en los próximos 30 días</Cifra>
+          <Lista
+            de={activos}
+            alto={48}
+            clave={(r) => r.id}
+            enlace={{ a: '/recurrentes', texto: 'Ver recurrentes' }}
+            pie={<span title="Los gastos anuales cuentan como su doceava parte">Media al mes: <b>{formatEur(media)}</b></span>}
+            fila={(r) => {
+              const f = r.fechaProximoPago
+              const cat = categorias?.find((c) => c.id === r.categoriaId)
+              return (
+                <Link to={`/recurrentes${r.tipoPago === 'SUSCRIPCION' ? '/suscripciones' : ''}?pago=${r.id}`}>
+                  <span className={s.dia} data-ya={(f && diasHasta(f) <= 3) || undefined}>
+                    <b>{f ? Number(f.slice(8)) : '—'}</b>{f && MESES_CORTOS[Number(f.slice(5, 7)) - 1]}
+                  </span>
+                  <Icono icono={cat?.icono} color={cat?.color} si="arrow-repeat" />
+                  <span className={s.texto}>
+                    <span>{r.nombre}</span>
+                    <small>{r.frecuencia === 'ANUAL' ? 'Anual' : 'Mensual'}{f && ` · ${dentroDe(f)}`}</small>
+                  </span>
+                  <span className={s.valor}><b>{formatEur(r.importeActual)}</b></span>
+                </Link>
+              )
+            }}
+          />
+        </>
+      )}
+    </WidgetFrame>
   )
 }

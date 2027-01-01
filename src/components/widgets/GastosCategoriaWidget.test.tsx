@@ -45,8 +45,8 @@ it('enseña cuánto cambia cada categoría y el total, y enlaza a su página', a
   renderApp(<GastosCategoriaWidget />)
   expect(await screen.findByText(/^\+50\s€$/)).toBeInTheDocument()
   expect(screen.getByText(/^−15\s€$/)).toBeInTheDocument()
-  expect(screen.getByText(/^\+35\s€$/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Comida' })).toHaveAttribute('href', '/categorias/3')
+  expect(screen.getByText(/^35,00\s€ más$/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Comida/ })).toHaveAttribute('href', '/categorias/3')
 })
 
 it('en un mes futuro no compara', async () => {
@@ -54,7 +54,7 @@ it('en un mes futuro no compara', async () => {
   renderApp(<GastosCategoriaWidget />)
   await screen.findByText(/^\+50\s€$/)
   await user.click(screen.getByRole('button', { name: 'Mes siguiente' }))
-  expect(screen.queryByText(/Cambio frente/)).toBeNull()
+  expect(screen.queryByText(/€ (más|menos)$/)).toBeNull()
 })
 
 it('el ritmo dice cuánto más se lleva y no dibuja los días que faltan', async () => {

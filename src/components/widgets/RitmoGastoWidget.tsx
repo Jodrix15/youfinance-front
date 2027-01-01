@@ -1,111 +1,135 @@
+import { useState } from 'react'
 import { Line } from 'react-chartjs-2'
+import { Menu } from '@/components/inversiones/Desplegable'
 import { useTheme } from '@/context/ThemeContext'
 import { useMovimientos } from '@/hooks/useFinance'
 import { chartTheme, crosshairPlugin, hoverIndex, puntoHover, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur } from '@/lib/format'
-import { gastoAcumulado, mesDe, sumarMeses } from '@/lib/gastos'
-import { MESES_LARGOS, mayuscula } from '@/lib/recurrentes'
+import { mesDe, ritmoDeGasto, type Comparacion } from '@/lib/gastos'
+import { MESES_CORTOS, MESES_LARGOS, mayuscula } from '@/lib/recurrentes'
+import { Cifra } from './piezas'
+import WidgetFrame from './WidgetFrame'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
+import s from './Widgets.module.css'
 
-/** Lo gastado este mes, día a día, sobre lo gastado el mes pasado. Solo datos reales. */
+const AZUL = '#2f81f7'
+const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+
+/** Lo que llevas gastado, comparado con lo que llevabas en otra época. Solo datos reales. */
 export default function RitmoGastoWidget() {
   const { theme } = useTheme()
   const { data, isLoading, isError } = useMovimientos()
-
-  if (isLoading) return <WidgetLoading />
-  if (isError) return <WidgetError />
-
+  const [con, setCon] = useState<Comparacion>('mes')
   const hoy = new Date()
-  const dia = hoy.getDate()
-  const mes = mesDe(hoy)
-  const anterior = sumarMeses(mes, -1)
-  const actual = gastoAcumulado(data ?? [], mes)
-  const pasado = gastoAcumulado(data ?? [], anterior)
-  if (!actual[dia - 1] && !pasado[pasado.length - 1])
-    return <WidgetEmpty message="Sin gastos este mes ni el pasado." />
+  const { anio, mes } = mesDe(hoy)
+  const r = ritmoDeGasto(data ?? [], con, hoy)
 
-  const nombre = mayuscula(MESES_LARGOS[mes.mes - 1])
-  const nombreAnterior = mayuscula(MESES_LARGOS[anterior.mes - 1])
-  const llevas = actual[dia - 1]
-  // El día 31 no existe en todos los meses: entonces cuenta el mes pasado entero.
-  const diaAnterior = Math.min(dia, pasado.length)
-  const diferencia = Math.round((llevas - pasado[diaAnterior - 1]) * 100) / 100
+  const opciones: { value: Comparacion; label: string }[] = [
+    { value: 'semana', label: 'Esta semana y la pasada' },
+    { value: 'mes', label: 'Este mes y el pasado' },
+    { value: 'mesAnioPasado', label: `Este mes y el mismo de ${anio - 1}` },
+    { value: 'media', label: 'Este mes y un mes medio' },
+    { value: 'anio', label: 'Este año y el pasado' },
+  ]
+  const esteMes = mayuscula(MESES_LARGOS[mes - 1])
+  const otro = r.otroMes && `${MESES_LARGOS[r.otroMes.mes - 1]}${con === 'mesAnioPasado' ? ` de ${r.otroMes.anio}` : ''}`
+  const [ahora, entonces, frase] = {
+    semana: ['Esta semana', 'La pasada', 'a estas alturas de la semana pasada'],
+    mes: [esteMes, mayuscula(otro ?? ''), ''],
+    mesAnioPasado: [esteMes, mayuscula(otro ?? ''), ''],
+    media: [esteMes, 'Mes medio', `un mes medio a día ${r.hastaDia}`],
+    anio: [String(anio), String(anio - 1), `a estas alturas de ${anio - 1}`],
+  }[con]
+  const que = frase || (r.hastaDia === 1 ? `el 1 de ${otro}` : `del 1 al ${r.hastaDia} de ${otro}`)
+  const porDias = !['semana', 'anio'].includes(con)
+  const etiquetas = con === 'semana' ? DIAS : con === 'anio' ? MESES_CORTOS.map(mayuscula)
+    : Array.from({ length: Math.max(r.actual.length, r.anterior.length) }, (_, i) => String(i + 1))
+  const diferencia = r.llevabas === null ? null : Math.round((r.llevas - r.llevabas) * 100) / 100
+  const vacio = !r.llevas && !r.anterior.at(-1)
 
-  const dias = Math.max(actual.length, pasado.length)
   const t = chartTheme()
-  const linea = { borderWidth: 2, pointRadius: 0, ...puntoHover() }
+  const linea = { borderWidth: 2, pointRadius: 0, stepped: porDias, cubicInterpolationMode: 'monotone' as const, ...puntoHover() }
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ marginBottom: 8, flexShrink: 0 }}>
-        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--tx1)' }}>{formatEur(llevas)}</div>
-        <div style={{ fontSize: 12, color: 'var(--tx2)' }}>
-          {diferencia === 0 ? (
-            'Lo mismo'
-          ) : (
-            <b style={{ color: diferencia > 0 ? 'var(--down)' : 'var(--up)' }}>
-              {formatEur(Math.abs(diferencia))} {diferencia > 0 ? 'más' : 'menos'}
-            </b>
-          )}{' '}
-          que el {diaAnterior} de {nombreAnterior.toLowerCase()}
-        </div>
-      </div>
-      <div style={{ flex: 1, minHeight: 0 }}>
-        <Line
-          key={theme}
-          plugins={[crosshairPlugin]}
-          data={{
-            labels: Array.from({ length: dias }, (_, i) => String(i + 1)),
-            datasets: [
-              {
-                label: nombre,
-                // Lo que queda de mes no se dibuja: aún no ha pasado.
-                data: actual.map((v, i) => (i < dia ? v : null)),
-                borderColor: '#2f81f7',
-                backgroundColor: 'rgba(47, 129, 247, 0.12)',
-                fill: true,
-                stepped: true,
-                ...linea,
-                // El día 1 una línea no se vería.
-                pointRadius: dia === 1 ? 4 : 0,
-              },
-              {
-                label: nombreAnterior,
-                data: pasado,
-                borderColor: t.tick,
-                backgroundColor: t.tick,
-                borderDash: [5, 4],
-                stepped: true,
-                ...linea,
-              },
-            ],
-          }}
-          options={{
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: false,
-            interaction: hoverIndex,
-            plugins: {
-              legend: { position: 'bottom', labels: { color: t.tick, usePointStyle: true, pointStyle: 'line', font: { size: 11 } } },
-              tooltip: {
-                ...tooltipTheme(),
-                callbacks: {
-                  title: (c) => `Hasta el día ${c[0]?.label ?? ''}`,
-                  label: (c) => ` ${c.dataset.label}: ${formatEur(Number(c.parsed.y))}`,
-                },
-              },
-            },
-            scales: {
-              x: { grid: { display: false }, ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 8, maxRotation: 0 } },
-              y: {
-                beginAtZero: true,
-                grid: { color: t.grid },
-                ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 6, callback: (v) => formatEur(Number(v), false) },
-              },
-            },
-          }}
-        />
-      </div>
-    </div>
+    <WidgetFrame controles={<Menu opciones={opciones} valor={con} onChange={setCon} ariaLabel="Comparar" />}>
+      {isLoading ? <WidgetLoading /> : isError ? <WidgetError /> : vacio ? (
+        <WidgetEmpty message="Sin gastos en ninguna de las dos épocas." />
+      ) : (
+        <>
+          <Cifra valor={r.llevas}>
+            {diferencia === null ? 'gastados · entonces aún no apuntabas' : (
+              <>
+                {diferencia === 0 ? 'Lo mismo' : (
+                  <strong className={diferencia > 0 ? s.baja : s.sube}>
+                    {formatEur(Math.abs(diferencia))} {diferencia > 0 ? 'más' : 'menos'}
+                  </strong>
+                )}{' '}
+                que {que}
+              </>
+            )}
+          </Cifra>
+          <div className={s.lienzo}>
+            <div>
+              <Line
+                key={`${theme}-${con}`}
+                plugins={[crosshairPlugin]}
+                data={{
+                  labels: etiquetas,
+                  datasets: [
+                    {
+                      label: ahora,
+                      data: r.actual,
+                      borderColor: AZUL,
+                      backgroundColor: `${AZUL}1f`,
+                      fill: true,
+                      ...linea,
+                      // Con un solo valor la línea no se vería.
+                      pointRadius: r.actual.filter((v) => v !== null).length === 1 ? 4 : 0,
+                    },
+                    {
+                      label: entonces,
+                      data: r.anterior,
+                      borderColor: t.tick,
+                      backgroundColor: t.tick,
+                      borderDash: [5, 4],
+                      ...linea,
+                    },
+                  ],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  animation: false,
+                  interaction: hoverIndex,
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                      ...tooltipTheme(),
+                      callbacks: {
+                        title: (c) => (porDias ? `Hasta el día ${c[0]?.label ?? ''}` : (c[0]?.label ?? '')),
+                        label: (c) => ` ${c.dataset.label}: ${formatEur(Number(c.parsed.y))}`,
+                      },
+                    },
+                  },
+                  scales: {
+                    x: { grid: { display: false }, ticks: { color: t.tick, font: { size: 11 }, maxTicksLimit: 12, maxRotation: 0 } },
+                    y: {
+                      beginAtZero: true,
+                      border: { display: false },
+                      grid: { color: t.grid },
+                      ticks: { color: t.tick, font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatEur(Number(v), false) },
+                    },
+                  },
+                }}
+              />
+            </div>
+          </div>
+          <div className={s.leyenda}>
+            <span><i style={{ background: AZUL }} />{ahora}</span>
+            <span><i style={{ background: 'var(--tx2)' }} />{entonces}</span>
+          </div>
+        </>
+      )}
+    </WidgetFrame>
   )
 }

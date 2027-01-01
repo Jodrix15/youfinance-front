@@ -23,7 +23,7 @@ import FiltroFechas from '@/components/movimientos/FiltroFechas'
 import FiltrosActivos from '@/components/movimientos/FiltrosActivos'
 import PanelFiltros from '@/components/movimientos/PanelFiltros'
 import { deLaPagina, type Orden } from '@/components/movimientos/comun'
-import { SIN_FILTROS, type Filtros } from '@/components/movimientos/filtros'
+import { SIN_FILTROS, TODOS_LOS_TIPOS, type Filtros } from '@/components/movimientos/filtros'
 import { apiErrorMessage } from '@/lib/api'
 import { descargarCsv, movimientosACsv, nombreFichero } from '@/lib/exportarCsv'
 import { hoyISO, tituloDia } from '@/lib/fecha'
@@ -129,6 +129,21 @@ export default function Movimientos({ ficha }: { ficha?: EnFicha }) {
   // Texto que llega del buscador general (?q=): se busca en todas las fechas y sale
   // de la dirección, para que después mande lo que se escriba aquí.
   const textoPedido = params.get('q')
+  // Y el periodo y el tipo que pide un enlace (?tipo=GASTO&desde=…&hasta=…).
+  const desdePedido = params.get('desde')
+  const hastaPedido = params.get('hasta')
+  const tipoPedido = params.get('tipo')
+  useEffect(() => {
+    if (enFicha || (!desdePedido && !hastaPedido && !tipoPedido)) return
+    setPeriodo({ desde: desdePedido ?? '', hasta: hastaPedido ?? '' })
+    setResto({ tipos: TODOS_LOS_TIPOS.filter((t) => t === tipoPedido), min: '', max: '' })
+    reiniciarLista()
+    setParams((p) => {
+      const quedan = new URLSearchParams(p)
+      for (const k of ['desde', 'hasta', 'tipo']) quedan.delete(k)
+      return quedan
+    }, { replace: true })
+  }, [enFicha, desdePedido, hastaPedido, tipoPedido, setParams])
   useEffect(() => {
     if (enFicha || textoPedido === null) return
     setSearch(textoPedido)

@@ -101,3 +101,89 @@ export const VERBO: Record<TipoMovimiento, string> = {
   INVERSION: 'Invertido',
   TRANSFERENCIA: 'Movido',
 }
+
+// ── Ritmo de gasto: lo que llevas ahora frente a otra época ──
+
+export type Comparacion = 'semana' | 'mes' | 'mesAnioPasado' | 'media' | 'anio'
+
+export interface Ritmo {
+  /** Gasto acumulado al final de cada tramo; null = aún no ha llegado. */
+  actual: (number | null)[]
+  /** Lo mismo en la otra época, entera. */
+  anterior: number[]
+  /** Lo que llevas, y lo que llevabas entonces a estas alturas. */
+  llevas: number
+  /** null = entonces aún no se apuntaba nada: no hay con qué comparar. */
+  llevabas: number | null
+  /** El mes con el que se compara, si es uno concreto. */
+  otroMes?: Mes
+  /** Último día que cuenta en el otro mes: el 31 no existe en todos. */
+  hastaDia: number
+}
+
+/** yyyy-mm-dd del día que cae `n` días después. */
+function masDias(d: Date, n: number): string {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+  return `${claveMes(mesDe(x))}-${p2(x.getDate())}`
+}
+
+function acumular(tramos: number[]): number[] {
+  let suma = 0
+  return tramos.map((n) => centimos((suma += n)))
+}
+
+export function ritmoDeGasto(movs: Movimiento[], con: Comparacion, hoy = new Date()): Ritmo {
+  const mes = mesDe(hoy)
+  const dia = hoy.getDate()
+  const gastos = movs.filter((m) => m.tipoMovimiento === 'GASTO' && m.fechaTransaccion)
+  const desde = movs.reduce((min, m) => (m.fechaTransaccion && m.fechaTransaccion < min ? m.fechaTransaccion : min), '9999')
+  const armar = (ahora: number[], antes: number[], pos: number, posAntes: number, inicio: string, mas?: Partial<Ritmo>): Ritmo => ({
+    // Lo que falta no se dibuja: aún no ha pasado.
+    actual: ahora.map((v, i) => (i <= pos ? v : null)),
+    anterior: antes,
+    llevas: ahora[pos],
+    llevabas: inicio < desde ? null : antes[posAntes],
+    hastaDia: posAntes + 1,
+    ...mas,
+  })
+
+  if (con === 'semana') {
+    const pos = (hoy.getDay() + 6) % 7
+    const semana = (primero: number) =>
+      acumular(Array.from({ length: 7 }, (_, i) => {
+        const fecha = masDias(hoy, primero + i)
+        return gastos.reduce((a, m) => a + (m.fechaTransaccion === fecha ? magnitud(m) : 0), 0)
+      }))
+    // Basta con que se apuntara algo antes de que acabara esa semana.
+    return armar(semana(-pos), semana(-pos - 7), pos, pos, masDias(hoy, -pos - 1))
+  }
+
+  if (con === 'anio') {
+    const porMes = (anio: number) =>
+      acumular(Array.from({ length: 12 }, (_, i) =>
+        gastos.reduce((a, m) => a + (m.fechaTransaccion.startsWith(claveMes({ anio, mes: i + 1 })) ? magnitud(m) : 0), 0)))
+    const antes = porMes(mes.anio - 1)
+    const igualDia = `${mes.anio - 1}-${p2(mes.mes)}-${p2(dia)}`
+    const aEstasAlturas = centimos(
+      gastos.reduce((a, m) => a + (m.fechaTransaccion >= `${mes.anio - 1}` && m.fechaTransaccion <= igualDia ? magnitud(m) : 0), 0),
+    )
+    const r = armar(porMes(mes.anio), antes, mes.mes - 1, mes.mes - 1, igualDia)
+    return { ...r, llevabas: r.llevabas === null ? null : aEstasAlturas }
+  }
+
+  const ahora = gastoAcumulado(gastos, mes)
+  if (con === 'media') {
+    // Como en `mediaMensual`: no cuentan los meses anteriores al primer apunte.
+    const meses = Array.from({ length: 12 }, (_, i) => sumarMeses(mes, -1 - i))
+      .filter((m) => claveMes(m) >= desde.slice(0, 7))
+      .map((m) => gastoAcumulado(gastos, m))
+    const antes = ahora.map((_, i) =>
+      meses.length ? centimos(meses.reduce((a, m) => a + m[Math.min(i, m.length - 1)], 0) / meses.length) : 0)
+    return { ...armar(ahora, antes, dia - 1, dia - 1, '9999'), llevabas: meses.length ? antes[dia - 1] : null }
+  }
+
+  const otroMes = con === 'mes' ? sumarMeses(mes, -1) : { anio: mes.anio - 1, mes: mes.mes }
+  const antes = gastoAcumulado(gastos, otroMes)
+  const posAntes = Math.min(dia, antes.length) - 1
+  return armar(ahora, antes, dia - 1, posAntes, `${claveMes(otroMes)}-${p2(posAntes + 1)}`, { otroMes })
+}

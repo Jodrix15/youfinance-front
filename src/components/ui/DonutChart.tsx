@@ -1,7 +1,7 @@
 import type { TooltipItem } from 'chart.js'
 import { Doughnut } from 'react-chartjs-2'
 import { useTheme } from '@/context/ThemeContext'
-import { chartTheme } from '@/lib/chartSetup'
+import { chartTheme, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur } from '@/lib/format'
 
 /**
@@ -14,12 +14,15 @@ export function DonutChart({
   values,
   colors,
   legend = true,
+  fina = false,
   tooltipLabel,
 }: {
   labels: string[]
   values: number[]
   colors: string[]
   legend?: boolean
+  /** Anillo más fino, para poner el total en el centro. */
+  fina?: boolean
   tooltipLabel?: (ctx: TooltipItem<'doughnut'>) => string
 }) {
   const { theme } = useTheme()
@@ -42,12 +45,14 @@ export function DonutChart({
       options={{
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '62%',
+        cutout: fina ? '70%' : '62%',
+        ...(fina && { animation: false as const }),
         plugins: {
           legend: legend
             ? { position: 'bottom', labels: { color: t.tick, boxWidth: 12, font: { size: 11 } } }
             : { display: false },
           tooltip: {
+            ...(fina && tooltipTheme()),
             callbacks: {
               label: tooltipLabel ?? ((c) => ` ${c.label}: ${formatEur(Number(c.parsed))}`),
             },

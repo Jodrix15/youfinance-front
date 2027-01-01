@@ -1,102 +1,72 @@
 import { useState } from 'react'
-import { useGastosFijosMes } from '@/hooks/useFinance'
+import { Link } from 'react-router-dom'
+import { useGastosFijosMes, useDeudas, useRecurrentes } from '@/hooks/useFinance'
 import { formatEur } from '@/lib/format'
+import { mesDe, sumarMeses } from '@/lib/gastos'
+import { MESES_CORTOS, MESES_LARGOS, cobrosDelMes, esAnual, mayuscula, sumaCobros } from '@/lib/recurrentes'
+import { Cifra, Icono, Pasos, Pie } from './piezas'
+import WidgetFrame from './WidgetFrame'
 import { WidgetError, WidgetLoading } from './WidgetState'
-
-const MESES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-]
+import s from './Widgets.module.css'
 
 export default function GastosFijosWidget() {
-  // Offset en meses respecto al mes actual (0 = este mes).
-  const [offset, setOffset] = useState(0)
+  // Meses desde el actual (0 = este).
+  const [n, setN] = useState(0)
+  const mes = sumarMeses(mesDe(new Date()), n)
+  // Importes del mes calculados en el backend; los nombres salen de las listas.
+  const { data, isLoading, isError } = useGastosFijosMes(mes.anio, mes.mes)
+  const { data: recs } = useRecurrentes()
+  const { data: deudas } = useDeudas()
 
-  const now = new Date()
-  const sel = new Date(now.getFullYear(), now.getMonth() + offset, 1)
-  const ym = { year: sel.getFullYear(), month: sel.getMonth() + 1 }
-  // Desglose del mes calculado en el backend (keepPreviousData evita parpadeo al navegar).
-  const { data, isLoading, isError } = useGastosFijosMes(ym.year, ym.month)
-
-  if (isLoading) return <WidgetLoading />
-  if (isError) return <WidgetError />
-
-  const suscripciones = Number(data?.suscripciones ?? 0)
-  const recurrentes = Number(data?.recurrentes ?? 0)
-  const cuotasDeuda = Number(data?.cuotasDeuda ?? 0)
+  const cobros = cobrosDelMes(recs ?? [], mes.anio, mes.mes - 1)
+  const nombres = (tipo: 'RECURRENTE' | 'SUSCRIPCION') =>
+    cobros.filter((c) => c.rec.tipoPago === tipo).map((c) => c.rec.nombre).join(', ')
+  const anuales = cobros.filter(esAnual)
+  // Una cuota anual se paga en el mes en que empezó la deuda (o en el que vence).
+  const conCuota = (deudas ?? []).filter((d) =>
+    Number(d.cuota) > 0 && Number(d.cantidadPendiente) > 0 &&
+    (d.frecuencia !== 'ANUAL' || Number((d.fechaInicio ?? d.fechaVencimiento)?.slice(5, 7)) === mes.mes))
   const total = Number(data?.total ?? 0)
-
-  const rows: [string, number][] = [
-    ['Suscripciones', suscripciones],
-    ['Recurrentes', recurrentes],
-    ['Cuotas de deuda', cuotasDeuda],
+  const filas = [
+    { nombre: 'Recurrentes', detalle: nombres('RECURRENTE'), valor: Number(data?.recurrentes ?? 0), icono: 'house', color: '#2f81f7', a: '/recurrentes' },
+    {
+      nombre: 'Cuotas de deuda',
+      detalle: conCuota.map((d) => d.nombreDeuda).join(', '),
+      valor: Number(data?.cuotasDeuda ?? 0), icono: 'bank', color: '#d85a30', a: '/deudas',
+    },
+    { nombre: 'Suscripciones', detalle: nombres('SUSCRIPCION'), valor: Number(data?.suscripciones ?? 0), icono: 'film', color: '#8b7ec8', a: '/recurrentes/suscripciones' },
   ]
 
-  const navBtn: React.CSSProperties = {
-    background: 'var(--bg3)',
-    color: 'var(--tx1)',
-    border: '1px solid var(--border)',
-    borderRadius: 6,
-    width: 24,
-    height: 24,
-    lineHeight: '22px',
-    cursor: 'pointer',
-    fontSize: 14,
-    padding: 0,
-  }
-
   return (
-    <div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 8,
-        }}
-      >
-        <button type="button" style={navBtn} onClick={() => setOffset((o) => o - 1)}
-          aria-label="Mes anterior">‹</button>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>
-          {MESES[ym.month - 1]} {ym.year}
-          {offset === 0 && (
-            <span style={{ color: 'var(--tx2)', fontWeight: 400 }}> · actual</span>
-          )}
-        </span>
-        <button type="button" style={navBtn} onClick={() => setOffset((o) => o + 1)}
-          aria-label="Mes siguiente">›</button>
-      </div>
-
-      {rows.map(([label, val]) => (
-        <div
-          key={label}
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '8px 0',
-            fontSize: 13,
-            borderBottom: '1px solid var(--border)',
-          }}
-        >
-          <span style={{ color: 'var(--tx2)' }}>{label}</span>
-          <span style={{ fontWeight: 600, color: 'var(--tx1)' }}>{formatEur(val, true)}</span>
-        </div>
-      ))}
-
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          paddingTop: 12,
-          marginTop: 2,
-          fontSize: 14,
-        }}
-      >
-        <span style={{ fontWeight: 700, color: 'var(--tx1)' }}>Total {MESES[ym.month - 1]}</span>
-        <span style={{ fontWeight: 700, color: 'var(--tx1)' }}>{formatEur(total, true)}</span>
-      </div>
-    </div>
+    <WidgetFrame controles={
+      <Pasos que="Mes" texto={`${mayuscula(MESES_CORTOS[mes.mes - 1])} ${mes.anio}`} onPaso={(x) => setN(n + x)} />
+    }>
+      {isLoading ? <WidgetLoading /> : isError ? <WidgetError /> : (
+        <>
+          <Cifra valor={total}>en {MESES_LARGOS[mes.mes - 1]}{n === 0 && ', el mes actual'}</Cifra>
+          <ul className={`${s.lista} ${s.repartida}`}>
+            {filas.map((f) => (
+              <li key={f.nombre} className={s.fila}>
+                <Link to={f.a}>
+                  <Icono icono={f.icono} color={f.color} />
+                  <span className={s.texto}>
+                    <span>{f.nombre}</span>
+                    {f.valor > 0 && f.detalle && <small title={f.detalle}>{f.detalle}</small>}
+                  </span>
+                  <span className={s.valor}>
+                    <b>{formatEur(f.valor)}</b>
+                    <small>{total > 0 ? `${Math.round((f.valor / total) * 100)} %` : '—'}</small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Pie enlace={{ a: '/recurrentes', texto: 'Ver recurrentes' }}>
+            {sumaCobros(anuales) > 0 &&
+              `Este mes hay ${anuales.length === 1 ? 'un pago anual' : 'pagos anuales'} de ${formatEur(sumaCobros(anuales))}`}
+          </Pie>
+        </>
+      )}
+    </WidgetFrame>
   )
 }

@@ -27,8 +27,9 @@ const tarjeta = async (nombre: string) =>
 
 beforeEach(() => {
   api.presupuestos.mockReset().mockResolvedValue([
-    presupuesto(1, 'Enero', 1),
-    presupuesto(2, 'Marzo', 3),
+    // El nombre no puede ser el de un mes: la página ya escribe el de ahora.
+    presupuesto(1, 'Casa enero', 1),
+    presupuesto(2, 'Casa marzo', 3),
     presupuesto(3, 'Sin fijos', 3, false),
   ] as never)
   api.categorias.mockReset().mockResolvedValue([])
@@ -40,8 +41,8 @@ beforeEach(() => {
 
 it('cada presupuesto resta los gastos fijos de su mes, los mismos del dashboard', async () => {
   renderApp(<Presupuestos />)
-  const enero = await tarjeta('Enero')
-  const marzo = await tarjeta('Marzo')
+  const enero = await tarjeta('Casa enero')
+  const marzo = await tarjeta('Casa marzo')
   await waitFor(() => expect(texto(enero)).toContain('Disponible1400,00 €'))
   await waitFor(() => expect(texto(marzo)).toContain('Disponible1100,00 €'))
   expect(texto(await tarjeta('Sin fijos'))).toContain('Disponible2000,00 €')
@@ -52,7 +53,7 @@ it('cada presupuesto resta los gastos fijos de su mes, los mismos del dashboard'
 it('si no se conocen los gastos fijos no inventa el disponible', async () => {
   api.gastosFijosMes.mockRejectedValue(new Error('sin red'))
   renderApp(<Presupuestos />)
-  const enero = await tarjeta('Enero')
+  const enero = await tarjeta('Casa enero')
   expect(within(enero).getAllByText('—')).toHaveLength(2)
   await userEvent.click(screen.getByRole('button', { name: '+ Nuevo presupuesto' }))
   const formulario = within(await screen.findByRole('dialog'))

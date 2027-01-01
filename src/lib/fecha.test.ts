@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tituloDia } from './fecha'
+import { dentroDe, diasHasta, tituloDia } from './fecha'
 
 describe('cabecera de un día', () => {
   const hoy = new Date(2027, 0, 1, 0, 30)
@@ -19,4 +19,11 @@ describe('cabecera de un día', () => {
       detalle: '28 de diciembre de 2026',
     })
   })
+})
+
+it('cuenta los días que faltan, también al cambiar de año y de hora', () => {
+  const hoy = new Date(2026, 11, 31, 23, 50)
+  expect(['2026-12-31', '2027-01-01', '2027-01-05', '2026-12-30', '2026-12-29'].map((d) => dentroDe(d, hoy)))
+    .toEqual(['hoy', 'mañana', 'en 5 días', 'ayer', 'hace 2 días'])
+  expect(diasHasta('2027-03-29', new Date(2027, 2, 27))).toBe(2)
 })

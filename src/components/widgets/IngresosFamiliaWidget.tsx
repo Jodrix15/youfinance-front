@@ -1,81 +1,49 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Menu } from '@/components/inversiones/Desplegable'
 import { useIngresosResumen } from '@/hooks/useFinance'
-import { formatEur, formatPct } from '@/lib/format'
-import { DonutChart } from '@/components/ui/DonutChart'
+import { mesDe } from '@/lib/gastos'
 import type { OrigenIngreso } from '@/types/api'
+import { Pie, Tarta } from './piezas'
+import WidgetFrame from './WidgetFrame'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
 
 // Colores en hex (no var CSS): Chart.js pinta sobre canvas y no resuelve variables.
-const FAMILIAS: { key: OrigenIngreso; label: string; color: string }[] = [
-  { key: 'ACTIVO', label: 'Activo', color: '#1d9e75' },
-  { key: 'PASIVO', label: 'Pasivo', color: '#2f81f7' },
-  { key: 'INVERSION', label: 'Inversión', color: '#8b7ec8' },
+const FAMILIAS: { key: OrigenIngreso | null; nombre: string; color: string }[] = [
+  { key: 'ACTIVO', nombre: 'Activo', color: '#1d9e75' },
+  { key: 'PASIVO', nombre: 'Pasivo', color: '#2f81f7' },
+  { key: 'INVERSION', nombre: 'Inversión', color: '#8b7ec8' },
+  { key: null, nombre: 'Sin clasificar', color: '#6e7681' },
 ]
 
-const SIN = { label: 'Sin clasificar', color: '#6e7681' }
+type Periodo = 'mes' | 'anio' | 'todo'
+const PERIODOS: { value: Periodo; label: string }[] = [
+  { value: 'mes', label: 'Este mes' },
+  { value: 'anio', label: 'Este año' },
+  { value: 'todo', label: 'Desde el principio' },
+]
 
 export default function IngresosFamiliaWidget() {
-  const { data, isLoading, isError } = useIngresosResumen()
-
-  if (isLoading) return <WidgetLoading />
-  if (isError) return <WidgetError />
-
-  const total = data?.total ?? 0
-  if (total === 0) return <WidgetEmpty message="Sin ingresos registrados." />
-
-  const porFamilia = (data?.familias ?? []).reduce<Record<string, number>>((acc, f) => {
-    acc[f.familia ?? 'SIN'] = Number(f.total || 0)
-    return acc
-  }, {})
-
-  const items = [
-    ...FAMILIAS.map((f) => ({ ...f, amount: porFamilia[f.key] ?? 0 })),
-    ...(porFamilia['SIN'] ? [{ key: 'SIN', ...SIN, amount: porFamilia['SIN'] }] : []),
-  ].filter((i) => i.amount > 0)
+  const [periodo, setPeriodo] = useState<Periodo>('todo')
+  const hoy = mesDe(new Date())
+  const { data, isLoading, isError } = useIngresosResumen(
+    periodo === 'mes' ? hoy : periodo === 'anio' ? { anio: hoy.anio } : undefined,
+  )
+  const partes = FAMILIAS.map(({ key, ...f }) => ({
+    ...f,
+    valor: Number(data?.familias.find((x) => (x.familia ?? null) === key)?.total ?? 0),
+    a: '/ingresos',
+  })).filter((p) => p.valor > 0)
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ height: 130, flexShrink: 0 }}>
-        <DonutChart
-          legend={false}
-          labels={items.map((i) => i.label)}
-          values={items.map((i) => i.amount)}
-          colors={items.map((i) => i.color)}
-          tooltipLabel={(c) => {
-            const pct = total ? (Number(c.parsed) / total) * 100 : 0
-            return ` ${c.label}: ${formatEur(Number(c.parsed))} · ${formatPct(pct)}`
-          }}
-        />
-      </div>
-      <div style={{ marginTop: 10, overflow: 'auto', flex: 1 }}>
-        {items.map((i) => (
-          <div
-            key={i.key}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 12 }}
-          >
-            <span
-              style={{ width: 10, height: 10, borderRadius: 2, background: i.color, flexShrink: 0 }}
-            />
-            <span style={{ flex: 1, color: 'var(--tx1)' }}>{i.label}</span>
-            <span style={{ fontWeight: 600, color: 'var(--tx1)' }}>{formatEur(i.amount)}</span>
-            <span style={{ color: 'var(--tx2)', width: 48, textAlign: 'right' }}>
-              {formatPct(total ? (i.amount / total) * 100 : 0)}
-            </span>
-          </div>
-        ))}
-      </div>
-      <Link
-        to="/ingresos"
-        style={{
-          marginTop: 8,
-          fontSize: 12,
-          color: 'var(--accent)',
-          textDecoration: 'none',
-          flexShrink: 0,
-        }}
-      >
-        Ver detalle de ingresos →
-      </Link>
-    </div>
+    <WidgetFrame controles={<Menu opciones={PERIODOS} valor={periodo} onChange={setPeriodo} ariaLabel="Periodo" />}>
+      {isLoading ? <WidgetLoading /> : isError ? <WidgetError /> : partes.length === 0 ? (
+        <WidgetEmpty message={periodo === 'todo' ? 'Sin ingresos registrados.' : `Sin ingresos ${periodo === 'mes' ? 'este mes' : 'este año'}.`} />
+      ) : (
+        <>
+          <Tarta partes={partes} total={Number(data?.total ?? 0)} debajo="en total" />
+          <Pie enlace={{ a: '/ingresos', texto: 'Ver ingresos' }} />
+        </>
+      )}
+    </WidgetFrame>
   )
 }

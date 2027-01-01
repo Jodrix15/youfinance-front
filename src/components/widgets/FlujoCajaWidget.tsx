@@ -1,21 +1,25 @@
 import { useState } from 'react'
 import { BarController, Chart as ChartJS, LineController } from 'chart.js'
 import { Chart } from 'react-chartjs-2'
-import Select from '@/components/ui/Select'
+import { Menu } from '@/components/inversiones/Desplegable'
 import { useFlujoCaja } from '@/hooks/useFinance'
 import { useTheme } from '@/context/ThemeContext'
 import { chartTheme, hoverIndex, tooltipTheme } from '@/lib/chartSetup'
 import { formatEur, formatPct } from '@/lib/format'
 import { MESES_CORTOS, MESES_LARGOS, mayuscula } from '@/lib/recurrentes'
 import DesgloseFlujo from './DesgloseFlujo'
+import { Pasos } from './piezas'
+import WidgetFrame from './WidgetFrame'
 import { WidgetError, WidgetLoading } from './WidgetState'
-import s from './FlujoCaja.module.css'
+import f from './FlujoCaja.module.css'
+import s from './Widgets.module.css'
 
 // El gráfico mezcla barras y línea: `Chart` no registra los controladores por sí solo.
 ChartJS.register(BarController, LineController)
 
 const VERDE = '#1d9e75'
 const ROJO = '#f85149'
+const PERIODOS = ['Todo el año', ...MESES_LARGOS.map(mayuscula)].map((label, i) => ({ value: String(i), label }))
 
 export default function FlujoCajaWidget() {
   const { theme } = useTheme()
@@ -28,9 +32,6 @@ export default function FlujoCajaWidget() {
   const [desglose, setDesglose] = useState(false)
   // Agregado por mes calculado en el backend.
   const { data: flujo, isLoading, isError } = useFlujoCaja(anio)
-
-  if (isLoading) return <WidgetLoading />
-  if (isError) return <WidgetError />
 
   function cambiarAnio(nuevo: number) {
     setAnio(nuevo)
@@ -49,34 +50,21 @@ export default function FlujoCajaWidget() {
   const tasa = ingresos > 0 ? (neto / ingresos) * 100 : null
 
   const t = chartTheme()
-  const tinta = getComputedStyle(document.documentElement).getPropertyValue('--tx1').trim() || '#8b949e'
+  const ahorro = getComputedStyle(document.documentElement).getPropertyValue('--ahorro').trim() || '#b9a7f0'
   // El mes elegido va a todo color y el resto, atenuado.
   const tono = (color: string) => meses.map((_, i) => (mes === null || mes === i + 1 ? color : `${color}59`))
   const esFuturo = (i: number) => anio > anioHoy || (anio === anioHoy && i + 1 > mesHoy)
 
   return (
-    <div className={s.widget}>
-      <div className={s.barra}>
-        <button type="button" className={s.nav} onClick={() => cambiarAnio(anio - 1)} aria-label="Año anterior">‹</button>
-        <strong>{anio}</strong>
-        <button type="button" className={s.nav} onClick={() => cambiarAnio(anio + 1)} aria-label="Año siguiente">›</button>
-        <div className={s.periodo}>
-          <Select
-            value={String(mes ?? 0)}
-            options={[
-              { value: '0', label: 'Todo el año' },
-              ...MESES_LARGOS.map((m, i) => ({ value: String(i + 1), label: mayuscula(m) })),
-            ]}
-            onChange={(v) => setMes(Number(v) || null)}
-            ariaLabel="Periodo"
-          />
-        </div>
-        <button type="button" className={`btn-ghost ${s.ver}`} onClick={() => setDesglose(true)}>
-          Ver en qué
-        </button>
-      </div>
-
-      <div className={s.grafico}>
+    <WidgetFrame controles={
+      <>
+        <Pasos que="Año" texto={String(anio)} onPaso={(n) => cambiarAnio(anio + n)} />
+        <Menu opciones={PERIODOS} valor={String(mes ?? 0)} onChange={(v) => setMes(Number(v) || null)} ariaLabel="Periodo" />
+      </>
+    }>
+      {isLoading ? <WidgetLoading /> : isError ? <WidgetError /> : (<>
+      <div className={s.lienzo} style={{ cursor: 'pointer' }}>
+       <div>
         <Chart
           key={`${theme}-${anio}`}
           type="bar"
@@ -89,11 +77,17 @@ export default function FlujoCajaWidget() {
                 data: meses.map((m, i) =>
                   esFuturo(i) && !m.ingresos && !m.gastos ? null : m.ingresos - m.gastos,
                 ),
-                borderColor: tinta,
-                backgroundColor: tinta,
-                borderWidth: 2,
-                pointRadius: 2,
-                pointHoverRadius: 4,
+                borderColor: ahorro,
+                backgroundColor: ahorro,
+                borderWidth: 2.5,
+                borderCapStyle: 'round' as const,
+                borderJoinStyle: 'round' as const,
+                cubicInterpolationMode: 'monotone' as const,
+                // Solo lleva punto el mes elegido.
+                pointRadius: meses.map((_, i) => (mes === i + 1 ? 4.5 : 0)),
+                pointHoverRadius: 5,
+                pointBorderColor: t.border,
+                pointBorderWidth: 2,
                 // El mes en curso no está cerrado: su tramo va discontinuo.
                 segment: {
                   borderDash: (c) => (anio === anioHoy && c.p1DataIndex >= mesHoy - 1 ? [4, 4] : undefined),
@@ -104,7 +98,7 @@ export default function FlujoCajaWidget() {
                 label: 'Ingresos',
                 data: meses.map((m) => m.ingresos),
                 backgroundColor: tono(VERDE),
-                borderRadius: 3,
+                borderRadius: 4,
                 maxBarThickness: 28,
               },
               {
@@ -113,7 +107,7 @@ export default function FlujoCajaWidget() {
                 label: 'Gastos',
                 data: meses.map((m) => -m.gastos),
                 backgroundColor: tono(ROJO),
-                borderRadius: 3,
+                borderRadius: 4,
                 maxBarThickness: 28,
               },
             ],
@@ -127,22 +121,7 @@ export default function FlujoCajaWidget() {
               if (puntos.length) setMes(puntos[0].index + 1)
             },
             plugins: {
-              legend: {
-                position: 'bottom',
-                onClick: () => undefined,
-                labels: {
-                  color: t.tick,
-                  boxWidth: 12,
-                  font: { size: 11 },
-                  // La muestra saldría atenuada: la toma de la primera barra.
-                  generateLabels: () =>
-                    ([['Ingresos', VERDE, 1], ['Gastos', ROJO, 2], ['Ahorro', tinta, 0]] as const).map(
-                      ([text, color, datasetIndex]) => ({
-                        text, datasetIndex, fillStyle: color, strokeStyle: color, fontColor: t.tick,
-                      }),
-                    ),
-                },
-              },
+              legend: { display: false },
               tooltip: {
                 ...tooltipTheme(),
                 callbacks: {
@@ -154,36 +133,40 @@ export default function FlujoCajaWidget() {
               },
             },
             scales: {
-              x: { stacked: true, grid: { display: false }, ticks: { color: t.tick, font: { size: 10 } } },
+              x: { stacked: true, grid: { display: false }, ticks: { color: t.tick, font: { size: 11 }, maxRotation: 0 } },
               y: {
+                suggestedMax: 100,
+                border: { display: false },
                 grid: { color: (c) => (c.tick.value === 0 ? t.tick : t.grid) },
                 ticks: {
                   color: t.tick,
-                  font: { size: 10 },
-                  maxTicksLimit: 6,
+                  font: { size: 11 },
+                  maxTicksLimit: 5,
                   callback: (v) => formatEur(Number(v), false),
                 },
               },
             },
           }}
         />
+       </div>
       </div>
-
-      <div className={s.cifras} aria-live="polite">
-        <span>Ingresos <strong style={{ color: 'var(--up)' }}>{formatEur(ingresos, true)}</strong></span>
-        <span>Gastos <strong style={{ color: 'var(--down)' }}>{formatEur(gastos, true)}</strong></span>
-        <span>
-          Ahorro <strong style={{ color: neto >= 0 ? 'var(--up)' : 'var(--down)' }}>{formatEur(neto, true)}</strong>
-        </span>
+      <div className={s.leyenda}>
+        <span><i data-cuadro style={{ background: VERDE }} />Ingresos</span>
+        <span><i data-cuadro style={{ background: ROJO }} />Gastos</span>
+        <span><i style={{ background: 'var(--ahorro)' }} />Ahorro</span>
+        <button type="button" className={s.enlace} onClick={() => setDesglose(true)}>Ver en qué</button>
+      </div>
+      <div className={f.cifras} aria-live="polite">
+        <span>Ingresos <b className={s.sube}>{formatEur(ingresos)}</b></span>
+        <span>Gastos <b className={s.baja}>{formatEur(gastos)}</b></span>
+        <span>Ahorro <b className={neto >= 0 ? s.sube : s.baja}>{formatEur(neto)}</b></span>
         <span title="Parte de los ingresos que no se ha gastado">
-          Tasa{' '}
-          <strong style={{ color: tasa == null ? 'var(--tx2)' : tasa >= 0 ? 'var(--up)' : 'var(--down)' }}>
-            {formatPct(tasa)}
-          </strong>
+          Tasa <b className={tasa == null ? undefined : tasa >= 0 ? s.sube : s.baja}>{formatPct(tasa)}</b>
         </span>
       </div>
+      </>)}
 
       {desglose && <DesgloseFlujo anio={anio} mes={mes} onClose={() => setDesglose(false)} />}
-    </div>
+    </WidgetFrame>
   )
 }

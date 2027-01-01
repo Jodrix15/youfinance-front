@@ -1,88 +1,47 @@
+import { Link } from 'react-router-dom'
 import { useDeudas, useResumenDeuda } from '@/hooks/useFinance'
-import { useIsMobile } from '@/hooks/useMediaQuery'
 import { formatEur } from '@/lib/format'
-import { ProgressBar } from '@/components/ui/ProgressBar'
+import { Cifra, Lista } from './piezas'
+import WidgetFrame from './WidgetFrame'
 import { WidgetEmpty, WidgetError, WidgetLoading } from './WidgetState'
-import c from './WidgetCard.module.css'
+import s from './Widgets.module.css'
+
+const pctDe = (parte: number, total: number) => (total > 0 ? Math.min(100, (parte / total) * 100) : 0)
 
 export default function DeudasWidget() {
   const { data, isLoading, isError } = useDeudas()
+  // Lo que queda y lo pagado en total, calculados en el backend.
   const resumen = useResumenDeuda()
-  const isMobile = useIsMobile()
-
-  if (isLoading || resumen.isLoading) return <WidgetLoading />
-  if (isError || resumen.isError) return <WidgetError />
-  if (!data || data.length === 0) return <WidgetEmpty message="Sin deudas activas. 🎉" />
-
-  // Total pendiente y progreso global calculados en el backend (resumen de deudas).
-  const total = resumen.data?.totalPendiente ?? 0
-  const pagado = Number(resumen.data?.totalPagado ?? 0)
-  const totalConIntereses = Number(resumen.data?.totalConIntereses ?? 0)
-  const pct = totalConIntereses > 0 ? Math.min(100, (pagado / totalConIntereses) * 100) : 0
-
-  const resumenGlobal = (
-    <div style={{ marginTop: 20 }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          marginBottom: 6,
-          fontSize: 11,
-          color: 'var(--tx2)',
-        }}
-      >
-        <span>
-          Total: <strong className="down">{formatEur(total, true)}</strong>
-        </span>
-        <span>Pagado {Math.round(pct)}%</span>
-      </div>
-      <ProgressBar value={pct} />
-    </div>
-  )
-
-  // En móvil, una fila por deuda con el pendiente a la derecha; el acreedor y el
-  // resto del detalle viven en la sección de Deudas.
-  if (isMobile) {
-    return (
-      <>
-        <ul className={c.filas}>
-          {data.map((d, i) => (
-            <li key={`${d.nombreDeuda}-${i}`} className={c.fila}>
-              <span className={c.nombre}>{d.nombreDeuda}</span>
-              <span className={`${c.importe} ${c.importeDown}`}>
-                {formatEur(d.cantidadPendiente, true)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {resumenGlobal}
-      </>
-    )
-  }
+  const activas = (data ?? []).filter((d) => Number(d.cantidadPendiente) > 0)
+  const pagado = pctDe(Number(resumen.data?.totalPagado ?? 0), Number(resumen.data?.totalConIntereses ?? 0))
 
   return (
-    <>
-      <table className="tbl">
-        <thead>
-          <tr>
-            <th style={{ width: '40%' }}>Nombre</th>
-            <th style={{ width: '30%' }}>Acreedor</th>
-            <th style={{ width: '30%', textAlign: 'right' }}>Pendiente</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d, i) => (
-            <tr key={`${d.nombreDeuda}-${i}`}>
-              <td data-label="Nombre">{d.nombreDeuda}</td>
-              <td data-label="Acreedor" style={{ color: 'var(--tx2)' }}>{d.acreedor || '—'}</td>
-              <td data-label="Pendiente" style={{ textAlign: 'right' }} className="down">
-                {formatEur(d.cantidadPendiente, true)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {resumenGlobal}
-    </>
+    <WidgetFrame>
+      {isLoading || resumen.isLoading ? <WidgetLoading /> : isError || resumen.isError ? <WidgetError /> : activas.length === 0 ? (
+        <WidgetEmpty message="Sin deudas activas. 🎉" />
+      ) : (
+        <>
+          <Cifra valor={resumen.data?.totalPendiente}>por pagar · llevas pagado el {Math.round(pagado)} %</Cifra>
+          <Lista
+            de={activas}
+            alto={62}
+            clave={(d) => d.id}
+            enlace={{ a: '/deudas', texto: 'Ver deudas' }}
+            fila={(d) => {
+              const pct = pctDe(Number(d.cantidadPagada), Number(d.importeTotal))
+              return (
+                <Link to="/deudas">
+                  <span className={s.texto}>
+                    <span className={s.dos}><span>{d.nombreDeuda}</span><b>{formatEur(d.cantidadPendiente)}</b></span>
+                    <span className={s.barra}><i style={{ width: `${pct}%` }} /></span>
+                    <span className={s.dos}><small>{d.acreedor || '—'}</small><small>{Math.round(pct)} % pagado</small></span>
+                  </span>
+                </Link>
+              )
+            }}
+          />
+        </>
+      )}
+    </WidgetFrame>
   )
 }

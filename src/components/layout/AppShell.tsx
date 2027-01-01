@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { financeApi, huchasApi } from '@/lib/finance'
 import { useLogros } from '@/hooks/useFinance'
 import { notifyOk } from '@/lib/notify'
+import { mayuscula } from '@/lib/recurrentes'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import PullToRefresh from '@/components/ui/PullToRefresh'
 import MovimientoModal from '@/components/cuentas/MovimientoModal'
@@ -12,9 +13,15 @@ import Buscador from './Buscador'
 import Topbar from './Topbar'
 import s from './AppShell.module.css'
 
+/** Sitio a la derecha del título de la sección, para el botón de la página. */
+export interface HuecoCabecera {
+  hueco: HTMLElement | null
+}
+
 export default function AppShell() {
+  const [hueco, setHueco] = useState<HTMLElement | null>(null)
   const queryClient = useQueryClient()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { pathname, search } = useLocation()
 
   // «+ Movimiento», disponible en todas las pantallas. Dentro de una cuenta, el
@@ -41,6 +48,10 @@ export default function AppShell() {
   // Título + subtítulo de cada sección para el encabezado global. Las rutas no
   // listadas (p. ej. el detalle de una cuenta) conservan su propia cabecera.
   const pageMeta: Record<string, { title: string; subtitle: string }> = {
+    '/': {
+      title: t('dashboard.title'),
+      subtitle: mayuscula(new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())),
+    },
     '/movimientos': {
       title: t('nav.movimientos'),
       subtitle: 'Todo lo que entra y sale. Pulsa lo que quieras cambiar.',
@@ -138,14 +149,17 @@ export default function AppShell() {
       <main className={s.main}>
         {meta && (
           <header className={s.pageHeader}>
-            <h1 className={s.pageTitle}>{meta.title}</h1>
-            <p className={s.pageSubtitle}>{meta.subtitle}</p>
+            <div>
+              <h1 className={s.pageTitle}>{meta.title}</h1>
+              <p className={s.pageSubtitle}>{meta.subtitle}</p>
+            </div>
+            <div ref={setHueco} />
           </header>
         )}
         <div className={s.mainInner}>
           <ErrorBoundary>
             <Suspense fallback={<div style={{ padding: 24, color: 'var(--tx2)' }}>Cargando…</div>}>
-              <Outlet />
+              <Outlet context={{ hueco } satisfies HuecoCabecera} />
             </Suspense>
           </ErrorBoundary>
         </div>

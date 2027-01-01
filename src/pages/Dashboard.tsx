@@ -1,20 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import GridLayout, { type Layout } from 'react-grid-layout'
 import { useQueryClient } from '@tanstack/react-query'
-import WidgetFrame from '@/components/widgets/WidgetFrame'
+import Personalizar from '@/components/widgets/Personalizar'
+import { MarcoContext } from '@/components/widgets/marco'
 import {
-  WIDGETS,
   WIDGET_MAP,
+  colocarAlFinal,
   defaultLayout,
   defaultVisible,
 } from '@/components/widgets/registry'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import {
   useDashboardConfig,
   useGuardarDashboardConfig,
 } from '@/hooks/useFinance'
 import { useIsMobile } from '@/hooks/useMediaQuery'
+import { toast } from '@/lib/notify'
+import type { HuecoCabecera } from '@/components/layout/AppShell'
+import w from '@/components/widgets/Widgets.module.css'
 import s from './Dashboard.module.css'
 
 // La config vive en el backend por usuario. localStorage se usa solo como caché
@@ -58,8 +64,7 @@ export default function Dashboard() {
   const [visible, setVisible] = useState<string[]>(() =>
     username ? loadVisible(username) : defaultVisible(),
   )
-  const [addOpen, setAddOpen] = useState(false)
-  const addRef = useRef<HTMLDivElement>(null)
+  const [personalizar, setPersonalizar] = useState(false)
 
   const configQuery = useDashboardConfig(username)
   const guardar = useGuardarDashboardConfig()
@@ -159,150 +164,161 @@ export default function Dashboard() {
   }
   useEffect(() => () => flushRef.current(), [])
 
-  useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (addRef.current && !addRef.current.contains(e.target as Node)) {
-        setAddOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', onClick)
-    return () => document.removeEventListener('mousedown', onClick)
-  }, [])
-
   const visibleLayout = useMemo(
-    () => layout.filter((l) => visible.includes(l.i)),
+    () =>
+      layout
+        .filter((l) => visible.includes(l.i) && WIDGET_MAP[l.i])
+        // El mínimo es el de ahora, no el que se guardó; si ya era más pequeño, se respeta.
+        .map((l) => ({ ...l, minW: Math.min(l.w, WIDGET_MAP[l.i].minW), minH: Math.min(l.h, WIDGET_MAP[l.i].minH) })),
     [layout, visible],
   )
 
+  /** Aviso con «Deshacer», que deja los widgets como estaban. */
+  function avisar(texto: string) {
+    const antes = { layout, visible }
+    toast(
+      (aviso) => (
+        <span className={s.aviso}>
+          {texto}
+          <button
+            type="button"
+            className={w.enlace}
+            onClick={() => {
+              setLayout(antes.layout)
+              setVisible(antes.visible)
+              toast.dismiss(aviso.id)
+            }}
+          >
+            {t('dashboard.undo')}
+          </button>
+        </span>
+      ),
+      // Uno solo: deshacer uno anterior se llevaría por delante lo de después.
+      { id: 'dashboard', duration: 7000 },
+    )
+  }
+
   function hideWidget(id: string) {
+    avisar(t('dashboard.hidden', { name: t(`widgets.${id}`) }))
     setVisible((v) => v.filter((x) => x !== id))
   }
 
   function addWidget(id: string) {
+    toast.dismiss('dashboard')
     setVisible((v) => (v.includes(id) ? v : [...v, id]))
-    // Si no existe en el layout guardado, coloca el widget en la parte inferior.
     setLayout((prev) => {
-      if (prev.some((l) => l.i === id)) return prev
-      const def = WIDGET_MAP[id].default
-      const maxY = prev.reduce((m, l) => Math.max(m, l.y + l.h), 0)
-      return [...prev, { i: id, ...def, y: maxY }]
+      const aLaVista = prev.filter((l) => l.i !== id && visible.includes(l.i))
+      return [...prev.filter((l) => l.i !== id), colocarAlFinal(aLaVista, id)]
     })
-    setAddOpen(false)
+    requestAnimationFrame(() => document.getElementById(`widget-${id}`)?.scrollIntoView({ block: 'center' }))
   }
 
-  const hidden = WIDGETS.filter((w) => !visible.includes(w.id))
+  function usarRecomendada() {
+    avisar(t('dashboard.recommendedDone'))
+    setLayout(defaultLayout())
+    setVisible(defaultVisible())
+  }
 
-  // En móvil los widgets se apilan en una columna (sin drag/resize) siguiendo
-  // el orden de lectura definido en el registro, no las coordenadas del layout
-  // de escritorio: apilada, la rejilla de 12 columnas deja de tener sentido.
+  // En móvil se apilan en una columna (sin mover ni cambiar de tamaño), en el
+  // orden en que se leen en el ordenador.
   const isMobile = useIsMobile()
   const { t } = useTranslation()
-  const mobileWidgets = useMemo(
-    () =>
-      visible
-        .filter((id) => WIDGET_MAP[id])
-        .sort((a, b) => WIDGET_MAP[a].mobileOrder - WIDGET_MAP[b].mobileOrder),
-    [visible],
+  const apilados = useMemo(() => [...visibleLayout].sort((a, b) => a.y - b.y || a.x - b.x), [visibleLayout])
+
+  const pintar = (id: string) => {
+    const { component: Comp, seccion } = WIDGET_MAP[id]
+    return (
+      <MarcoContext.Provider
+        value={{
+          titulo: t(`widgets.${id}`),
+          destino: { ruta: `/${seccion}`, nombre: t(`nav.${seccion}`) },
+          onOcultar: () => hideWidget(id),
+        }}
+      >
+        <Comp />
+      </MarcoContext.Provider>
+    )
+  }
+
+  // Al soltar un widget cogido por un enlace, el clic que llega después no navega.
+  const moviendo = useRef(false)
+  const cogidoEn = useRef([0, 0])
+
+  // El botón va en la cabecera de la sección, que es de AppShell.
+  const hueco = useOutletContext<HuecoCabecera | undefined>()?.hueco
+  const boton = (
+    <button type="button" className={s.btn} aria-expanded={personalizar} onClick={() => setPersonalizar((v) => !v)}>
+      {t('dashboard.customize')}
+    </button>
   )
 
   return (
-    <div>
-      <div className={s.header}>
-        <div>
-          <div className={s.title}>{t('dashboard.title')}</div>
-          <div className={s.sub}>{t('dashboard.subtitle')}</div>
-        </div>
-        <div className={s.spacer} />
-        <div className={s.actions} ref={addRef}>
-          <button className={s.btn} onClick={() => setAddOpen((o) => !o)}>
-            {t('dashboard.addWidget')}
-          </button>
-          {addOpen && (
-            <div className={s.addMenu}>
-              <div className={s.addTitle}>{t('dashboard.availableWidgets')}</div>
-              {WIDGETS.map((w) => {
-                const isVisible = visible.includes(w.id)
-                return (
-                  <button
-                    key={w.id}
-                    className={s.addItem}
-                    disabled={isVisible}
-                    onClick={() => addWidget(w.id)}
-                  >
-                    {t(`widgets.${w.id}`)}
-                    <span className={s.tag}>{isVisible ? t('dashboard.active') : t('dashboard.add')}</span>
-                  </button>
-                )
-              })}
-              {hidden.length === 0 && (
-                <div className={s.addTitle} style={{ borderBottom: 'none' }}>
-                  {t('dashboard.allVisible')}
-                </div>
-              )}
-            </div>
+    <div className="pantalla-fija">
+      {hueco === undefined ? boton : hueco && createPortal(boton, hueco)}
+
+      <div className={`pantalla-scroll ${s.zona}`}>
+        {visibleLayout.length === 0 ? (
+          <p className={w.nada} style={{ padding: '60px 0' }}>{t('dashboard.empty')}</p>
+        ) : isMobile ? (
+          <div className={w.pila}>
+            {apilados.map((l) => <div key={l.i} id={`widget-${l.i}`}>{pintar(l.i)}</div>)}
+          </div>
+        ) : null}
+        <div
+          ref={gridRef}
+          className={s.rejilla}
+          onClickCapture={(e) => {
+            if (!moviendo.current) return
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+        >
+          {!isMobile && gridWidth > 0 && visibleLayout.length > 0 && (
+            <GridLayout
+              className="layout"
+              width={gridWidth}
+              layout={visibleLayout}
+              cols={12}
+              rowHeight={30}
+              margin={[14, 14]}
+              containerPadding={[0, 0]}
+              isDraggable
+              isResizable
+              resizeHandles={['se']}
+              draggableHandle=".widget-drag-handle"
+              draggableCancel=".widget-no-drag"
+              onDragStart={(_l, _a, _n, _p, e) => { cogidoEn.current = [e.clientX, e.clientY] }}
+              onDrag={(_l, _a, _n, _p, e) => {
+                // Un clic con el pulso movido sigue siendo un clic.
+                const [x, y] = cogidoEn.current
+                if (Math.hypot(e.clientX - x, e.clientY - y) > 5) moviendo.current = true
+              }}
+              onDragStop={() => { setTimeout(() => { moviendo.current = false }, 50) }}
+              onLayoutChange={(next) => {
+                // Salvaguarda: si llega un layout vacío pero hay widgets visibles
+                // (p.ej. un render transitorio sin hijos), lo ignoramos para no borrar
+                // la configuración del usuario.
+                if (next.length === 0 && visible.length > 0) return
+                // Fusiona el layout de los visibles con las posiciones guardadas de los ocultos.
+                setLayout((prev) => {
+                  const hiddenLayouts = prev.filter((l) => !visible.includes(l.i))
+                  return [...next, ...hiddenLayouts]
+                })
+              }}
+            >
+              {visibleLayout.map((l) => <div key={l.i} id={`widget-${l.i}`}>{pintar(l.i)}</div>)}
+            </GridLayout>
           )}
         </div>
       </div>
 
-      {isMobile ? (
-        <div className={s.mobileList}>
-          {mobileWidgets.map((id) => {
-            const def = WIDGET_MAP[id]
-            const Comp = def.component
-            return (
-              // Sin altura definida el widget crece con su contenido; solo los
-              // que llevan un gráfico elástico fijan la suya.
-              <div key={id} style={def.mobileHeight ? { height: def.mobileHeight } : undefined}>
-                <WidgetFrame title={t(`widgets.${id}`)} onHide={() => hideWidget(id)}>
-                  <Comp />
-                </WidgetFrame>
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-      <div ref={gridRef}>
-        {gridWidth > 0 && (
-          <GridLayout
-            className="layout"
-            width={gridWidth}
-            layout={visibleLayout}
-            cols={12}
-            rowHeight={30}
-            margin={[14, 14]}
-            containerPadding={[0, 0]}
-            isDraggable
-            isResizable
-            resizeHandles={['se']}
-            draggableHandle=".widget-drag-handle"
-            draggableCancel=".widget-no-drag"
-            onLayoutChange={(next) => {
-              // Salvaguarda: si llega un layout vacío pero hay widgets visibles
-              // (p.ej. un render transitorio sin hijos), lo ignoramos para no borrar
-              // la configuración del usuario.
-              if (next.length === 0 && visible.length > 0) return
-              // Fusiona el layout de los visibles con las posiciones guardadas de los ocultos.
-              setLayout((prev) => {
-                const hiddenLayouts = prev.filter((l) => !visible.includes(l.i))
-                return [...next, ...hiddenLayouts]
-              })
-            }}
-          >
-            {visibleLayout.map((l) => {
-              const def = WIDGET_MAP[l.i]
-              if (!def) return null
-              const Comp = def.component
-              return (
-                <div key={l.i}>
-                  <WidgetFrame title={t(`widgets.${l.i}`)} onHide={() => hideWidget(l.i)}>
-                    <Comp />
-                  </WidgetFrame>
-                </div>
-              )
-            })}
-          </GridLayout>
-        )}
-      </div>
+      {personalizar && (
+        <Personalizar
+          visibles={visible}
+          onCambiar={(id, ver) => (ver ? addWidget(id) : hideWidget(id))}
+          onRecomendada={usarRecomendada}
+          onClose={() => setPersonalizar(false)}
+        />
       )}
     </div>
   )

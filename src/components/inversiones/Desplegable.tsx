@@ -62,7 +62,7 @@ export default function Desplegable({
         type="button"
         className={s.suave}
         aria-expanded={abierto}
-        aria-label={ariaLabel && `${ariaLabel}: ${boton}`}
+        aria-label={ariaLabel && (boton ? `${ariaLabel}: ${boton}` : ariaLabel)}
         onClick={() => {
           if (!abierto) onAbrir?.()
           setAbierto(!abierto)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Movimiento } from '@/types/api'
 import {
-  diaDeCorte, gastoAcumulado, gastoPorCategoria, mediaMensual, primerMes, sumarMeses, totalesPorMes,
+  diaDeCorte, gastoAcumulado, gastoPorCategoria, mediaMensual, primerMes, ritmoDeGasto, sumarMeses, totalesPorMes,
 } from './gastos'
 
 const mov = (fechaTransaccion: string, importe: number, resto = {}) =>
@@ -54,5 +54,41 @@ describe('media mensual', () => {
   it('sin meses terminados no hay media', () => {
     expect(mediaMensual(meses, '2026-04', hoy)).toBeNull()
     expect(mediaMensual(meses, null, hoy)).toBeNull()
+  })
+})
+
+describe('ritmo de gasto', () => {
+  const hoy = new Date(2027, 2, 31) // miércoles, 31 de marzo
+
+  it('compara con los mismos días del mes pasado, aunque sea más corto', () => {
+    const r = ritmoDeGasto([mov('2027-02-01', -10), mov('2027-02-28', -40), mov('2027-03-02', -30)], 'mes', hoy)
+    expect(r).toMatchObject({ llevas: 30, llevabas: 50, otroMes: { anio: 2027, mes: 2 }, hastaDia: 28 })
+  })
+  it('no cuenta lo que entonces venía después, y deja sin valor los días que faltan', () => {
+    const r = ritmoDeGasto([mov('2026-12-01', -5), mov('2026-12-20', -90), mov('2027-01-01', -7)], 'mes', new Date(2027, 0, 1))
+    expect(r).toMatchObject({ llevas: 7, llevabas: 5 })
+    expect(r.actual.slice(0, 2)).toEqual([7, null])
+    expect(r.anterior.at(-1)).toBe(95)
+  })
+  it('la semana empieza en lunes y puede cruzar el año', () => {
+    // El 1 de enero de 2027 es viernes.
+    const movs = [mov('2026-12-21', -8), mov('2026-12-26', -50), mov('2026-12-28', -3), mov('2027-01-01', -4)]
+    const r = ritmoDeGasto(movs, 'semana', new Date(2027, 0, 1))
+    expect(r).toMatchObject({ llevas: 7, llevabas: 8 })
+    expect(r.actual).toEqual([3, 3, 3, 3, 7, null, null])
+  })
+  it('este año se compara con el pasado hasta el mismo día', () => {
+    const movs = [mov('2026-01-15', -100), mov('2026-03-31', -20), mov('2026-04-01', -500), mov('2027-02-01', -60)]
+    expect(ritmoDeGasto(movs, 'anio', hoy)).toMatchObject({ llevas: 60, llevabas: 120 })
+  })
+  it('el mes medio solo cuenta los meses desde el primer apunte', () => {
+    const movs = [mov('2027-01-10', -100), mov('2027-02-10', -50), mov('2027-03-10', -10)]
+    expect(ritmoDeGasto(movs, 'media', hoy)).toMatchObject({ llevas: 10, llevabas: 75 })
+  })
+  it('si entonces no se apuntaba nada, no hay con qué comparar', () => {
+    const movs = [mov('2027-03-10', -10)]
+    for (const con of ['semana', 'mes', 'mesAnioPasado', 'media', 'anio'] as const) {
+      expect(ritmoDeGasto(movs, con, con === 'semana' ? new Date(2027, 2, 10) : hoy).llevabas).toBeNull()
+    }
   })
 })
