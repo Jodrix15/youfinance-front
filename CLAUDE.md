@@ -28,7 +28,7 @@ Lo mismo se hace igual en todas las secciones. Hay pantallas anteriores a estas 
 - En móvil o en ventanas muy bajas baja la página entera; esas clases ya lo hacen.
 
 ### Pestañas, desplegables y filtros
-- Pestañas solo para las partes de un menú (Recurrentes, Suscripciones, Calendario). Siempre se abre la primera.
+- Pestañas solo para las partes de un menú (Recurrentes, Suscripciones, Deudas, Calendario). Siempre se abre la primera.
 - Elegir qué gráfico se ve, su tipo, el periodo, la agrupación o la unidad (euros o porcentaje) va en desplegables compactos, en la barra del bloque. No en pestañas ni en filas de botones.
 - Ese desplegable es `Menu`, de `components/inversiones/Desplegable.tsx`.
 - Los filtros ocupan poco: buscador, fechas y un botón «Filtros» que lo agrupa todo. Los activos se ven debajo y se quitan de uno en uno o todos a la vez. Referencia: `pages/Movimientos.tsx`.
@@ -73,7 +73,8 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - El valor de una posición con cantidad lo calcula el back (cantidad × precio). Mientras el precio no sea automático se puede escribir lo que vale («Cambiar valor actual»): lo que se guarda es el precio, valor ÷ cantidad.
 - Una hucha está en una sola cuenta corriente y no cambia su saldo: es una parte de él. Lo libre y lo que hay en cada una lo calcula el back. `vistaPrevia`, en `components/huchas/comun.ts`, repite su cuenta solo para el alta.
 - La ficha de una cuenta enseña todos sus movimientos con la misma lista que Movimientos (`<Movimientos ficha={…}>`): lo que se cambie en una sale en la otra. Ahí no hay columna Cuenta, el detalle va en el hueco del panel de la ficha y lo que va a las huchas sale en gris, solo sin filtros.
-- Deudas tiene dos pestañas con dirección propia: Debo (`/deudas`) y Me deben (`/deudas/me-deben`, `?prestamo=` abre uno).
+- Deudas tiene dos pestañas con dirección propia: Debo (`/deudas`, `?deuda=` abre una) y Me deben (`/deudas/me-deben`, `?prestamo=` abre uno).
+- La pestaña Deudas de Recurrentes solo resume las cuotas (`lib/cuotas.ts`) y enlaza a Deudas: allí no se edita ni se paga nada.
 - Para sumar gastos o ingresos de movimientos se usa `magnitud` (`lib/gastos`) o `propio`, nunca `importe`: una parte puede ser de otros o dinero que vuelve. Los saldos sí usan `importe`. Cómo sale en la lista lo dice `enPrestamos` (`movimientos/comun`).
 - Lo que le deben al usuario no suma en el patrimonio hasta que vuelve.
 - En Trofeos el back decide qué se ha conseguido, desde cuándo y qué está en riesgo o en pausa; el front pone los textos (`trofeos` de i18n) y los dibujos. Una pista o un escalón nuevo necesita su texto en los tres idiomas.

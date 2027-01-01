@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import DeudaModal from './DeudaModal'
 import GraficoDeudas from './GraficoDeudas'
 import PagarDeudaModal from './PagarDeudaModal'
@@ -26,6 +27,16 @@ export default function Debo() {
   const [pagando, setPagando] = useState<DeudaResponse | null>(null)
 
   const deudas = useMemo(() => preparar(data ?? []), [data])
+
+  // Una en concreto, pedida desde otra pantalla (?deuda=3).
+  const [params, setParams] = useSearchParams()
+  const pedida = Number(params.get('deuda'))
+  useEffect(() => {
+    if (!pedida || !data) return
+    if (data.some((d) => d.id === pedida)) void ir({ id: pedida })
+    setParams({}, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedida, data])
 
   if (isLoading || resumen.isLoading)
     return (

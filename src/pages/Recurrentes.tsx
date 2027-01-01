@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, useParams, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useRecurrentes } from '@/hooks/useFinance'
 import Skeleton from '@/components/ui/Skeleton'
 import { apiErrorMessage } from '@/lib/api'
 import Calendario from '@/components/recurrentes/Calendario'
+import CuotasDeudas from '@/components/recurrentes/CuotasDeudas'
 import DetallePago from '@/components/recurrentes/DetallePago'
 import FormularioPago from '@/components/recurrentes/FormularioPago'
 import ImporteMesModal from '@/components/recurrentes/ImporteMesModal'
@@ -15,7 +16,7 @@ import PagosMes from '@/components/recurrentes/PagosMes'
 import type { Ventana } from '@/components/recurrentes/comun'
 import s from '@/components/recurrentes/Recurrentes.module.css'
 
-/** Recurrentes, suscripciones y calendario: tres pestañas, cada una con su dirección. */
+/** Recurrentes, suscripciones, cuotas de deudas y calendario: cada pestaña con su dirección. */
 export default function Recurrentes() {
   const { t } = useTranslation()
   const { vista } = useParams()
@@ -44,14 +45,21 @@ export default function Recurrentes() {
         <nav className={s.pestanas} aria-label={t('nav.recurrentes')}>
           <NavLink to="/recurrentes" end>{t('nav.recurrentes')}</NavLink>
           <NavLink to="/recurrentes/suscripciones">{t('nav.suscripciones')}</NavLink>
+          <NavLink to="/recurrentes/deudas">{t('nav.deudas')}</NavLink>
           <NavLink to="/recurrentes/calendario">{t('nav.calendario')}</NavLink>
         </nav>
-        <button type="button" className={s.btn} onClick={() => abrir({ tipo: 'alta', tipoPago })}>
-          + {tipoPago === 'SUSCRIPCION' ? 'Añadir suscripción' : 'Añadir recurrente'}
-        </button>
+        {vista === 'deudas' ? (
+          <Link className={`btn-ghost ${s.irDeudas}`} to="/deudas">Gestionar deudas</Link>
+        ) : (
+          <button type="button" className={s.btn} onClick={() => abrir({ tipo: 'alta', tipoPago })}>
+            + {tipoPago === 'SUSCRIPCION' ? 'Añadir suscripción' : 'Añadir recurrente'}
+          </button>
+        )}
       </div>
 
-      {isLoading ? (
+      {vista === 'deudas' ? (
+        <CuotasDeudas />
+      ) : isLoading ? (
         <Skeleton width="100%" height={320} radius="var(--r-lg)" />
       ) : isError ? (
         <p style={{ color: 'var(--down)' }}>{apiErrorMessage(error)}</p>

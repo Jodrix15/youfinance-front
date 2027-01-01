@@ -13,6 +13,7 @@ vi.mock('@/lib/finance', () => ({
   userApi: {},
   financeApi: {
     recurrentes: vi.fn(),
+    deudas: vi.fn(),
     categorias: vi.fn(),
     crearCategoria: vi.fn(),
     crearRecurrente: vi.fn(),
@@ -81,7 +82,7 @@ describe('pestañas', () => {
     expect(await screen.findByRole('button', { name: /^Alquiler\s*Casa/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Música\s*Casa/ })).toBeNull()
     expect(within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Recurrentes', 'Suscripciones', 'Calendario',
+      'Recurrentes', 'Suscripciones', 'Deudas', 'Calendario',
     ])
     await user.click(screen.getByRole('link', { name: 'Suscripciones' }))
     expect(screen.getByRole('button', { name: /^Música\s*Casa/ })).toBeInTheDocument()
@@ -287,5 +288,35 @@ describe('pagos', () => {
         mes, cuentaId: 9, importe: 705, fecha: expect.stringContaining(mes),
       }),
     )
+  })
+})
+
+describe('deudas', () => {
+  const deuda = {
+    importe: 9000, importeTotal: 10000, cantidadPagada: 4000, cantidadPendiente: 6000, acreedor: 'Banco', interes: 5,
+    frecuencia: 'MENSUAL', fechaInicio: alta, fechaVencimiento: `${anio + 2}-11-14`, tipo: 'COCHE',
+  }
+
+  it('resume las cuotas y cada una lleva a su deuda', async () => {
+    api.deudas.mockResolvedValue([
+      { ...deuda, id: 1, nombreDeuda: 'Coche', cuota: 210 },
+      { ...deuda, id: 2, nombreDeuda: 'Máster', cuota: 90 },
+      { ...deuda, id: 3, nombreDeuda: 'Tarjeta', cuota: 0 },
+      { ...deuda, id: 4, nombreDeuda: 'Saldada', cuota: 500, cantidadPendiente: 0 },
+    ] as never)
+    abrir('/recurrentes/deudas')
+    const grupo = await screen.findByRole('region', { name: 'Mensuales' })
+    expect(grupo).toHaveTextContent('2 cuotas, 300,00')
+    expect(within(grupo).getByRole('link', { name: /^Coche/ })).toHaveAttribute('href', '/deudas?deuda=1')
+    expect(screen.getByText(/fuera de este resumen: Tarjeta/)).toBeInTheDocument()
+    expect(screen.queryByText('Saldada')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Gestionar deudas' })).toHaveAttribute('href', '/deudas')
+    expect(screen.queryByRole('button', { name: /Añadir/ })).toBeNull()
+  })
+
+  it('sin cuotas lo dice y manda a Deudas', async () => {
+    api.deudas.mockResolvedValue([])
+    abrir('/recurrentes/deudas')
+    expect(await screen.findByText(/No tienes deudas por pagar/)).toBeInTheDocument()
   })
 })

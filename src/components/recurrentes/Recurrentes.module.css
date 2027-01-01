@@ -76,6 +76,11 @@ li.fila:hover { background: var(--bg2); }
 .filaEstado { position: relative; z-index: 1; }
 .filaEstado small { font-size: 12px; color: var(--tx2); }
 .cabecera .filaEstado { z-index: auto; }
+/* Cuotas de deudas */
+.irDeudas { padding: 6px 14px; margin-bottom: 8px; font-size: 13px; text-align: center; white-space: nowrap; }
+.filaDeuda { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 130px 110px; }
+.deudaPendiente { text-align: right; }
+.deudaPendiente small { display: block; font-size: 12px; color: var(--tx2); }
 /* Pagado, pendiente o sin enlazar */
 .estado { padding: 3px 9px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--tx2); background: none; border: 1px dashed var(--border2); border-radius: 999px; cursor: pointer; }
 .estado:hover { color: var(--tx1); border-color: var(--accent); }
@@ -171,17 +176,24 @@ li.fila:hover { background: var(--bg2); }
 @media (max-width: 1100px) {
   .fila { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 100px 104px 50px; }
   .filaTendencia { display: none; }
+  .filaDeuda { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px 100px; }
 }
 @media (max-width: 768px) {
   .cabeceraPagina { flex-direction: column-reverse; align-items: stretch; gap: 4px; }
   .cabeceraPagina .btn { padding: 10px; }
-  .pestanas a { flex: 1; padding-inline: 4px; text-align: center; }
+  .pestanas a { flex: 1 1 auto; padding-inline: 4px; font-size: 13px; text-align: center; }
   .cabecera, .filaCuando { display: none; }
   .fila { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; padding: 10px 14px; }
   .filaProximo { grid-area: 2 / 1; font-size: 12px; color: var(--tx2); }
   .filaImporte { grid-area: 1 / 2; }
   .filaEstado { grid-area: 2 / 2; justify-self: end; }
   .filaActivo { grid-area: 1 / 3 / 3 / 4; }
+  .filaDeuda { grid-template-columns: minmax(0, 1fr) auto; }
+  .deudaFin { display: none; }
+  .deudaCuando { grid-area: 2 / 1; font-size: 12px; color: var(--tx2); }
+  .deudaPendiente { grid-area: 2 / 2; font-size: 12px; color: var(--tx2); }
+  .deudaPendiente::before { content: 'Quedan '; }
+  .deudaPendiente small { display: none; }
   .hueco { display: none; }
   .barra button { min-height: 38px; }
   .navFecha button { width: 40px; }
