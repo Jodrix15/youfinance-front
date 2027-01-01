@@ -6,22 +6,23 @@
 
 /* ── Marco ── */
 .marco { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--r-lg); container: widget / inline-size; }
-.cabecera { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 50px; padding: 10px 46px 4px 18px; cursor: grab; user-select: none; }
+.cabecera { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 48px; padding: 14px 46px 6px 18px; cursor: grab; user-select: none; }
 .cabecera:active { cursor: grabbing; }
-.titulo { flex: 1 0 auto; max-width: 100%; line-height: 32px; font-size: 14px; font-weight: 600; color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.asa { position: absolute; left: 5px; top: 19px; width: 8px; height: 13px; opacity: 0; background: radial-gradient(circle, var(--tx3) 1.2px, transparent 1.5px) 0 0 / 4px 4.5px; }
+.titulo { flex: 1 0 auto; max-width: 100%; line-height: 28px; font-size: 14px; font-weight: 600; color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asa { position: absolute; left: 5px; top: 21px; width: 8px; height: 13px; opacity: 0; background: radial-gradient(circle, var(--tx3) 1.2px, transparent 1.5px) 0 0 / 4px 4.5px; }
 .marco:hover .asa, .marco:focus-within .asa { opacity: 1; }
 .cuerpo { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 18px 14px; }
 
 /* Los desplegables de la cabecera, más bajos que en el resto de la app. */
-.controles { flex: none; display: flex; align-items: center; gap: 8px; cursor: default; }
-.controles [aria-expanded] { padding: 5px 10px; font-size: 12.5px; }
+/* 1 px más abajo: con las letras que bajan de la línea, el título se ve algo más bajo que ellos. */
+.controles { flex: none; position: relative; top: 1px; display: flex; align-items: center; gap: 8px; cursor: default; }
+.controles [aria-expanded] { padding: 3px 10px; font-size: 12.5px; line-height: 20px; }
 .controles [aria-expanded]::after { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 1px 3px 8px; border: solid var(--tx2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .controles [role='group'] { max-height: 300px; overflow-y: auto; }
 .pasos { display: flex; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .pasos button { width: 26px; height: 26px; display: grid; place-items: center; font-size: 17px; line-height: 1; color: var(--tx2); background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; }
 .pasos button:hover { background: var(--bg3); }
-.opciones { position: absolute; right: 10px; top: 13px; cursor: default; }
+.opciones { position: absolute; right: 10px; top: 14px; cursor: default; }
 .opciones [aria-expanded] { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; color: var(--tx2); background: none; border: 0; }
 .opciones [aria-expanded]:hover { background: var(--bg3); }
 .opciones [aria-expanded] svg { width: 16px; height: 16px; margin: 0; stroke-width: 2.6; stroke-linecap: round; }
@@ -48,7 +49,8 @@
 .nada a { display: block; margin-top: 6px; font-weight: 600; }
 
 /* ── Listas ── */
-.lista { flex: 1; min-height: 0; overflow: hidden; list-style: none; }
+/* Si no caben todas, se desplaza. La barra va en el margen, separada de los importes. */
+.lista { flex: 1; min-height: 0; margin-right: -8px; padding-right: 8px; overflow: hidden auto; list-style: none; }
 .fila { border-top: 1px solid var(--border); }
 .fila:first-child { border: 0; }
 .fila > :is(a, button, div) { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; font: inherit; text-align: left; color: var(--tx1); background: none; border: 0; }
@@ -76,7 +78,7 @@
 .barra i[data-mal] { background: var(--down); }
 .barra u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--tx1); }
 /* Pocas filas y siempre las mismas: se reparten el alto en vez de quitarse. */
-.repartida { display: flex; flex-direction: column; overflow-y: auto; }
+.repartida { display: flex; flex-direction: column; }
 .repartida > .fila { flex: 0 1 62px; min-height: 38px; }
 
 /* ── Tarta con su lista al lado ── */
@@ -85,7 +87,7 @@
 .rosco > div:last-child { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.25; pointer-events: none; }
 .rosco b { font-size: min(16px, 11.8cqi); letter-spacing: -0.3px; }
 .rosco small { font-size: min(11.5px, 9cqi); color: var(--tx2); }
-.partes { flex: 1; min-width: 0; max-height: 100%; overflow: hidden auto; font-size: 13px; list-style: none; }
+.partes { flex: 1; min-width: 0; max-height: 100%; margin-right: -8px; padding-right: 8px; overflow: hidden auto; font-size: 13px; list-style: none; }
 .parte { display: grid; grid-template-columns: minmax(0, 1fr) 86px 48px; gap: 8px; align-items: center; height: 29px; text-align: right; white-space: nowrap; color: var(--tx1); border-radius: 5px; }
 .conCambio .parte { grid-template-columns: minmax(0, 1fr) 86px 44px 58px; }
 a.parte:hover { background: var(--bg2); }
@@ -118,12 +120,14 @@ a.parte:hover { background: var(--bg2); }
 
 /* ── Resumen: tarjetas sin caja alrededor ── */
 .resumen { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 100%; user-select: none; }
-.tarjeta { min-width: 0; padding: 13px 16px; color: var(--tx1); background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--r-lg); cursor: grab; container-type: inline-size; }
+.tarjeta { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 0 16px; color: var(--tx1); background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--r-lg); cursor: grab; container-type: inline-size; }
 .tarjeta:hover { border-color: var(--border2); }
-.tarjeta > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Las tres líneas caben justas en las dos filas de la rejilla. */
+.tarjeta > * { flex: none; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tarjeta span { font-size: 12.5px; color: var(--tx2); }
-.tarjeta b { font-size: min(22px, 15cqi); line-height: 1.35; letter-spacing: -0.4px; }
-.tarjeta small { font-size: 12px; white-space: normal; color: var(--tx2); }
+.tarjeta b { font-size: min(22px, 15cqi); line-height: 27px; letter-spacing: -0.4px; }
+.tarjeta small { font-size: 12px; color: var(--tx2); }
+.prevision { color: var(--amber); }
 @media (min-width: 769px) and (max-width: 1279px) {
   .tarjeta { padding-inline: 12px; }
 }
@@ -140,10 +144,11 @@ a.parte:hover { background: var(--bg2); }
 .pila :is(.tarta, .partes, .lista) { flex: none; max-height: none; }
 .pila .rosco { flex: none; width: 136px; height: 136px; }
 .pila .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; height: auto; }
-.pila .tarjeta { cursor: pointer; }
+.pila .tarjeta { padding: 12px 16px; cursor: pointer; }
+.pila .tarjeta small { white-space: normal; }
 .pila .tarjeta b { font-size: min(19px, 15cqi); }
 .pila .tarjeta:first-child { grid-column: 1 / -1; }
-.pila .tarjeta:first-child b { font-size: 26px; }
+.pila .tarjeta:first-child b { font-size: 26px; line-height: 34px; }
 .pila .resumen > .opciones { opacity: 1; }
 
 /* ── Panel por encima del dashboard ── */

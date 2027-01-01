@@ -36,15 +36,18 @@ export default function MetricsWidget() {
   }
   const masFijos = fijosAhora && Math.round((Number(data.gastoFijoProximoMes) - Number(fijosAhora.total)) * 100) / 100
 
+  // Verde si es positivo y rojo si es negativo. Lo que se debe, siempre en rojo.
+  const signo = (v: number) => (v > 0 ? s.sube : v < 0 ? s.baja : undefined)
   const tarjetas = [
-    { a: '/cuentas', nombre: t('metrics.patrimonioNeto'), valor: data.patrimonioNeto, nota: <Cambio ev={ev} valores={ev?.total} /> },
-    { a: '/cuentas', nombre: t('metrics.cuentasAhorros'), valor: data.capitalCuentas, nota: <Cambio ev={ev} valores={ev?.cuentas} /> },
-    { a: '/inversiones', nombre: t('metrics.inversiones'), valor: data.capitalInversion, nota: <Cambio ev={ev} valores={ev?.inversiones} /> },
-    { a: '/deudas', nombre: t('metrics.deudaTotal'), valor: data.capitalDeuda, nota: <Cambio ev={ev} valores={ev?.deudas} deuda /> },
+    { a: '/cuentas', nombre: t('metrics.patrimonioNeto'), valor: data.patrimonioNeto, color: signo(Number(data.patrimonioNeto)), nota: <Cambio ev={ev} valores={ev?.total} /> },
+    { a: '/cuentas', nombre: t('metrics.cuentasAhorros'), valor: data.capitalCuentas, color: signo(Number(data.capitalCuentas)), nota: <Cambio ev={ev} valores={ev?.cuentas} /> },
+    { a: '/inversiones', nombre: t('metrics.inversiones'), valor: data.capitalInversion, color: signo(Number(data.capitalInversion)), nota: <Cambio ev={ev} valores={ev?.inversiones} /> },
+    { a: '/deudas', nombre: t('metrics.deudaTotal'), valor: data.capitalDeuda, color: signo(-Number(data.capitalDeuda)), nota: <Cambio ev={ev} valores={ev?.deudas} deuda /> },
     {
       a: '/recurrentes',
       nombre: t('metrics.gastoFijoDe', { month: nombreMes(1) }),
       valor: data.gastoFijoProximoMes,
+      color: s.prevision,
       nota: (
         <small>
           {masFijos === undefined ? ' ' : masFijos === 0
@@ -61,7 +64,7 @@ export default function MetricsWidget() {
       {tarjetas.map((x) => (
         <Link key={x.nombre} to={x.a} className={s.tarjeta} draggable={false}>
           <span>{x.nombre}</span>
-          <b>{formatEur(Number(x.valor))}</b>
+          <b className={x.color}>{formatEur(Number(x.valor))}</b>
           {x.nota}
         </Link>
       ))}

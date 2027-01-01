@@ -37,6 +37,19 @@ export function gastoAcumulado(movs: Movimiento[], mes: Mes): number[] {
   return porDia.map((d) => centimos((suma += d)))
 }
 
+/** Lo que entra y lo que sale cada día del mes, con el mismo criterio que el flujo de caja del back. */
+export function flujoPorDia(movs: Movimiento[], mes: Mes): { ingresos: number; gastos: number }[] {
+  const dias = Array.from({ length: diasDelMes(mes) }, () => ({ ingresos: 0, gastos: 0 }))
+  const clave = claveMes(mes)
+  for (const m of movs) {
+    if (!delMes(m, clave) || (m.tipoMovimiento !== 'INGRESO' && m.tipoMovimiento !== 'GASTO')) continue
+    const dia = dias[diaDe(m) - 1]
+    const campo = m.tipoMovimiento === 'INGRESO' ? 'ingresos' : 'gastos'
+    dia[campo] = centimos(dia[campo] + magnitud(m))
+  }
+  return dias
+}
+
 /**
  * Hasta qué día se compara un mes con el anterior. Un mes a medias se compara con
  * los mismos días del anterior; uno terminado, entero con entero.

@@ -66,8 +66,14 @@ it('en «Personalizar» se encienden y se vuelve a la colocación recomendada', 
 })
 
 it('un widget nuevo va al final, o al lado del último si cabe', () => {
-  const fin = Math.max(...defaultLayout().map((l) => l.y + l.h))
+  // En la recomendada, el último es de media pantalla y tiene sitio a la derecha.
+  const ultimo = defaultLayout().at(-1)!
   const primero = colocarAlFinal(defaultLayout(), 'huchas')
-  expect(primero).toMatchObject({ x: 0, y: fin })
-  expect(colocarAlFinal([...defaultLayout(), primero], 'cartera')).toMatchObject({ x: 6, y: fin })
+  expect(primero).toMatchObject({ x: 6, y: ultimo.y })
+  expect(colocarAlFinal([...defaultLayout(), primero], 'cartera')).toMatchObject({ x: 0, y: primero.y + primero.h })
+})
+
+it('el resumen mide siempre lo mismo, aunque se guardara más alto', () => {
+  expect(defaultLayout().find((l) => l.i === 'metrics')).toMatchObject({ w: 12, h: 2 })
+  expect(WIDGETS.find((w) => w.id === 'metrics')!.altoFijo).toBe(true)
 })

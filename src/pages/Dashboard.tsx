@@ -169,6 +169,7 @@ export default function Dashboard() {
       layout
         .filter((l) => visible.includes(l.i) && WIDGET_MAP[l.i])
         // El mínimo es el de ahora, no el que se guardó; si ya era más pequeño, se respeta.
+        .map((l) => (WIDGET_MAP[l.i].altoFijo ? { ...l, h: WIDGET_MAP[l.i].h, maxH: WIDGET_MAP[l.i].h } : l))
         .map((l) => ({ ...l, minW: Math.min(l.w, WIDGET_MAP[l.i].minW), minH: Math.min(l.h, WIDGET_MAP[l.i].minH) })),
     [layout, visible],
   )

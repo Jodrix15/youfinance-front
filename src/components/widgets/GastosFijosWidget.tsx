@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useGastosFijosMes, useDeudas, useRecurrentes } from '@/hooks/useFinance'
+import { useGastosFijosMes, useRecurrentes } from '@/hooks/useFinance'
 import { formatEur } from '@/lib/format'
 import { mesDe, sumarMeses } from '@/lib/gastos'
-import { MESES_CORTOS, MESES_LARGOS, cobrosDelMes, esAnual, mayuscula, sumaCobros } from '@/lib/recurrentes'
+import { MESES_CORTOS, cobrosDelMes, esAnual, mayuscula, sumaCobros } from '@/lib/recurrentes'
 import { Cifra, Icono, Pasos, Pie } from './piezas'
 import WidgetFrame from './WidgetFrame'
 import { WidgetError, WidgetLoading } from './WidgetState'
@@ -13,28 +13,17 @@ export default function GastosFijosWidget() {
   // Meses desde el actual (0 = este).
   const [n, setN] = useState(0)
   const mes = sumarMeses(mesDe(new Date()), n)
-  // Importes del mes calculados en el backend; los nombres salen de las listas.
+  // Importes del mes calculados en el backend.
   const { data, isLoading, isError } = useGastosFijosMes(mes.anio, mes.mes)
   const { data: recs } = useRecurrentes()
-  const { data: deudas } = useDeudas()
 
-  const cobros = cobrosDelMes(recs ?? [], mes.anio, mes.mes - 1)
-  const nombres = (tipo: 'RECURRENTE' | 'SUSCRIPCION') =>
-    cobros.filter((c) => c.rec.tipoPago === tipo).map((c) => c.rec.nombre).join(', ')
-  const anuales = cobros.filter(esAnual)
-  // Una cuota anual se paga en el mes en que empezó la deuda (o en el que vence).
-  const conCuota = (deudas ?? []).filter((d) =>
-    Number(d.cuota) > 0 && Number(d.cantidadPendiente) > 0 &&
-    (d.frecuencia !== 'ANUAL' || Number((d.fechaInicio ?? d.fechaVencimiento)?.slice(5, 7)) === mes.mes))
+  const anuales = cobrosDelMes(recs ?? [], mes.anio, mes.mes - 1).filter(esAnual)
+  const meses = `${Math.abs(n)} ${Math.abs(n) === 1 ? 'mes' : 'meses'}`
   const total = Number(data?.total ?? 0)
   const filas = [
-    { nombre: 'Recurrentes', detalle: nombres('RECURRENTE'), valor: Number(data?.recurrentes ?? 0), icono: 'house', color: '#2f81f7', a: '/recurrentes' },
-    {
-      nombre: 'Cuotas de deuda',
-      detalle: conCuota.map((d) => d.nombreDeuda).join(', '),
-      valor: Number(data?.cuotasDeuda ?? 0), icono: 'bank', color: '#d85a30', a: '/deudas',
-    },
-    { nombre: 'Suscripciones', detalle: nombres('SUSCRIPCION'), valor: Number(data?.suscripciones ?? 0), icono: 'film', color: '#8b7ec8', a: '/recurrentes/suscripciones' },
+    { nombre: 'Recurrentes', valor: Number(data?.recurrentes ?? 0), icono: 'house', color: '#2f81f7', a: '/recurrentes' },
+    { nombre: 'Cuotas de deuda', valor: Number(data?.cuotasDeuda ?? 0), icono: 'bank', color: '#d85a30', a: '/deudas' },
+    { nombre: 'Suscripciones', valor: Number(data?.suscripciones ?? 0), icono: 'film', color: '#8b7ec8', a: '/recurrentes/suscripciones' },
   ]
 
   return (
@@ -43,16 +32,13 @@ export default function GastosFijosWidget() {
     }>
       {isLoading ? <WidgetLoading /> : isError ? <WidgetError /> : (
         <>
-          <Cifra valor={total}>en {MESES_LARGOS[mes.mes - 1]}{n === 0 && ', el mes actual'}</Cifra>
+          <Cifra valor={total}>{n === 0 ? 'mes actual' : n < 0 ? `hace ${meses}` : `en ${meses}`}</Cifra>
           <ul className={`${s.lista} ${s.repartida}`}>
             {filas.map((f) => (
               <li key={f.nombre} className={s.fila}>
                 <Link to={f.a}>
                   <Icono icono={f.icono} color={f.color} />
-                  <span className={s.texto}>
-                    <span>{f.nombre}</span>
-                    {f.valor > 0 && f.detalle && <small title={f.detalle}>{f.detalle}</small>}
-                  </span>
+                  <span className={s.texto}><span>{f.nombre}</span></span>
                   <span className={s.valor}>
                     <b>{formatEur(f.valor)}</b>
                     <small>{total > 0 ? `${Math.round((f.valor / total) * 100)} %` : '—'}</small>

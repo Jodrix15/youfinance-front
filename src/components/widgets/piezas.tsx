@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type Key, type ReactNode } from 'react'
+import type { CSSProperties, Key, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { DonutChart } from '@/components/ui/DonutChart'
@@ -69,8 +69,8 @@ export const Pie = ({ children, enlace }: { children?: ReactNode; enlace: { a: s
 const MAX_EN_PILA = 6
 
 /**
- * Lista que no se corta a medias: enseña las filas que caben enteras y el enlace
- * del pie dice cuántas faltan.
+ * Lista que se desplaza dentro del widget si no cabe. En el móvil no: enseña las
+ * primeras y el enlace del pie dice cuántas faltan.
  */
 export function Lista<T>({ de, alto, clave, fila, pie, enlace }: {
   de: T[]
@@ -81,24 +81,11 @@ export function Lista<T>({ de, alto, clave, fila, pie, enlace }: {
   pie?: ReactNode
   enlace: { a: string; texto: string }
 }) {
-  const ref = useRef<HTMLUListElement>(null)
-  const apilada = useIsMobile()
-  const [caben, setCaben] = useState(Infinity)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || apilada) return
-    // Sin medida (aún no se ha pintado) no se quita ninguna.
-    const medir = () => setCaben(el.clientHeight ? Math.max(1, Math.floor((el.clientHeight + 1) / alto)) : Infinity)
-    medir()
-    const ro = new ResizeObserver(medir)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [alto, apilada])
-  const n = apilada ? MAX_EN_PILA : caben
+  const n = useIsMobile() ? MAX_EN_PILA : de.length
   const faltan = de.length - n
   return (
     <>
-      <ul ref={ref} className={s.lista}>
+      <ul className={s.lista}>
         {de.slice(0, n).map((x) => (
           <li key={clave(x)} className={s.fila} style={{ height: alto }}>{fila(x)}</li>
         ))}

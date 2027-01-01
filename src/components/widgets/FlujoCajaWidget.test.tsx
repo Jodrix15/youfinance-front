@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { financeApi } from '@/lib/finance'
 import { MESES_LARGOS, mayuscula } from '@/lib/recurrentes'
@@ -10,7 +10,7 @@ vi.mock('@/lib/finance', () => ({
   prestamosApi: { todos: async () => [] },
   authApi: {},
   userApi: {},
-  financeApi: { flujoCaja: vi.fn(), gastosCategoria: vi.fn(), ingresosPorCategoria: vi.fn() },
+  financeApi: { flujoCaja: vi.fn(), movimientos: vi.fn(), gastosCategoria: vi.fn(), ingresosPorCategoria: vi.fn() },
 }))
 vi.mock('@/context/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }))
 type Grafico = {
@@ -38,24 +38,40 @@ beforeEach(() => {
     { categoria: 'Casa', color: null, total: 900 },
     { categoria: 'Comida', color: null, total: 300 },
   ])
+  const dia = (d: string) => `${anio}-${String(malo).padStart(2, '0')}-${d}`
+  api.movimientos.mockResolvedValue([
+    { tipoMovimiento: 'INGRESO', importe: 1000, fechaTransaccion: dia('01') },
+    { tipoMovimiento: 'GASTO', importe: -1200, fechaTransaccion: dia('03') },
+    { tipoMovimiento: 'TRANSFERENCIA', importe: -50, fechaTransaccion: dia('03') },
+  ] as never)
   api.ingresosPorCategoria.mockResolvedValue([{ categoria: 'Nómina', familia: 'ACTIVO', color: null, total: 1000 }])
 })
 
-it('empieza en el mes actual y pinta los gastos hacia abajo', async () => {
+/** Las cifras de abajo. */
+const cifras = () => [...document.querySelectorAll('[aria-live]')].at(-1)!.textContent!.replace(/\s/g, ' ')
+const serie = (nombre: string) => (grafico.props as Grafico).data.datasets.find((d) => d.label === nombre)!.data
+const cargado = () => screen.findByText(/^-?[\d.]+,00\s€$/, { selector: '[aria-live] span:first-child b' })
+
+it('empieza en todo el año, mes a mes, con los gastos hacia abajo', async () => {
   renderApp(<FlujoCajaWidget />)
-  expect(await screen.findByText(/40,0/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /^Periodo/ })).toHaveTextContent(mayuscula(MESES_LARGOS[mesHoy - 1]))
-  const { datasets } = (grafico.props as Grafico).data
-  expect(datasets.find((d) => d.label === 'Gastos')!.data[malo - 1]).toBe(-1200)
-  expect(datasets.find((d) => d.label === 'Ahorro')!.data[malo - 1]).toBe(-200)
+  await cargado()
+  expect(screen.getByRole('button', { name: /^Periodo/ })).toHaveTextContent('Todo el año')
+  expect(cifras()).toContain('Gastos 7800,00 €')
+  expect(serie('Gastos')).toHaveLength(12)
+  expect(serie('Gastos')[malo - 1]).toBe(-1200)
+  expect(serie('Ahorro')[malo - 1]).toBe(-200)
 })
 
-it('al pulsar un mes, las cifras y el desglose son de ese mes', async () => {
+it('al elegir un mes, el gráfico, las cifras y el desglose son de ese mes', async () => {
   const user = userEvent.setup()
   renderApp(<FlujoCajaWidget />)
-  await screen.findByText(/40,0/)
+  await cargado()
   act(() => (grafico.props as Grafico).options.onClick({}, [{ index: malo - 1 }]))
-  expect(screen.getByText(/-200,00/)).toBeInTheDocument()
+  await waitFor(() => expect(cifras()).toContain('Ahorro -200,00 €'))
+  // Un valor por día, y el ahorro se va sumando. Las transferencias no cuentan.
+  expect(serie('Ingresos')).toHaveLength(new Date(anio, malo, 0).getDate())
+  expect(serie('Gastos').slice(0, 4)).toEqual([-0, -0, -1200, -0])
+  if (malo < mesHoy) expect(serie('Ahorro acumulado').slice(0, 4)).toEqual([1000, 1000, -200, -200])
   await user.click(screen.getByRole('button', { name: 'Ver en qué' }))
   const v = screen.getByRole('dialog', { name: `${mayuscula(MESES_LARGOS[malo - 1])} ${anio}` })
   expect(await within(v).findByText('Casa')).toBeInTheDocument()
@@ -69,7 +85,7 @@ it('al pulsar un mes, las cifras y el desglose son de ese mes', async () => {
 it('otro año se abre entero', async () => {
   const user = userEvent.setup()
   renderApp(<FlujoCajaWidget />)
-  await screen.findByText(/40,0/)
+  await cargado()
   await user.click(screen.getByRole('button', { name: 'Año anterior' }))
   expect(api.flujoCaja).toHaveBeenLastCalledWith(anio - 1)
   expect(await screen.findByText('Todo el año')).toBeInTheDocument()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Movimiento } from '@/types/api'
 import {
-  diaDeCorte, gastoAcumulado, gastoPorCategoria, mediaMensual, primerMes, ritmoDeGasto, sumarMeses, totalesPorMes,
+  diaDeCorte, flujoPorDia, gastoAcumulado, gastoPorCategoria, mediaMensual, primerMes, ritmoDeGasto, sumarMeses, totalesPorMes,
 } from './gastos'
 
 const mov = (fechaTransaccion: string, importe: number, resto = {}) =>
@@ -91,4 +91,16 @@ describe('ritmo de gasto', () => {
       expect(ritmoDeGasto(movs, con, con === 'semana' ? new Date(2027, 2, 10) : hoy).llevabas).toBeNull()
     }
   })
+})
+
+it('el flujo por días suma lo suyo de cada uno y deja fuera lo que no es ingreso ni gasto', () => {
+  const dias = flujoPorDia([
+    mov('2026-02-01', 900, { tipoMovimiento: 'INGRESO' }), mov('2026-02-01', -0.1), mov('2026-02-01', -0.2),
+    // De este gasto le deben la mitad.
+    mov('2026-02-28', -40, { propio: -20 }), mov('2026-03-01', -5), mov('2026-02-02', -7, { tipoMovimiento: 'INVERSION' }),
+  ], feb)
+  expect(dias).toHaveLength(28)
+  expect(dias[0]).toEqual({ ingresos: 900, gastos: 0.3 })
+  expect(dias[1]).toEqual({ ingresos: 0, gastos: 0 })
+  expect(dias[27]).toEqual({ ingresos: 0, gastos: 20 })
 })
