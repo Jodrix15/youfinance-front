@@ -17,7 +17,7 @@ import { formatEur, formatPct } from '@/lib/format'
 import type { MotivoSinPrecio, RangoPatrimonio } from '@/types/api'
 import s from '@/components/inversiones/Cartera.module.css'
 
-const FORMULARIOS: Vista['tipo'][] = ['editar', 'datos', 'comprar', 'vender', 'sacar', 'nueva']
+const FORMULARIOS: Vista['tipo'][] = ['editar', 'valor', 'datos', 'comprar', 'vender', 'sacar', 'nueva']
 const MOTIVO: Record<MotivoSinPrecio, string> = {
   NO_ENCONTRADO: 'no se ha encontrado su ISIN',
   OTRA_DIVISA: 'solo está en otra divisa',

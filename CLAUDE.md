@@ -70,7 +70,7 @@ Referencia: `src/components/recurrentes/FormularioPago.tsx`.
 - El front no decide reglas de negocio. Activar o dar de baja un recurrente se hace con el `Toggle` y lo resuelve el back; el formulario solo edita datos.
 - En Cuentas se ve todo (corrientes, inversiones y deudas) y se cambia nombre, grupo y si cuenta en el patrimonio. Las posiciones se gestionan en Inversiones y los datos de una deuda, en Deudas.
 - Inversiones se abre desde fuera con `/inversiones?cuenta=ID` o `?posicion=ID`.
-- El valor de una posición con cantidad lo calcula el back (cantidad × precio): no se escribe.
+- El valor de una posición con cantidad lo calcula el back (cantidad × precio). Mientras el precio no sea automático se puede escribir lo que vale («Cambiar valor actual»): lo que se guarda es el precio, valor ÷ cantidad.
 - Una hucha está en una sola cuenta corriente y no cambia su saldo: es una parte de él. Lo libre y lo que hay en cada una lo calcula el back. `vistaPrevia`, en `components/huchas/comun.ts`, repite su cuenta solo para el alta.
 - Las huchas se gestionan en Huchas (`/huchas`, ficha en `/huchas/ID`, alta desde una cuenta con `/huchas?nueva=ID`). En Cuentas y en la ficha de la cuenta, pulsar una abre su `PanelHucha` (meter, sacar, editar), sin salir de la página.
 - El dinero que va a una hucha no es un movimiento: no sale en Movimientos. Un gasto pagado con una hucha sí, con «con {hucha}».

@@ -17,6 +17,7 @@ import CuentaInversionModal from './CuentaInversionModal'
 import FormularioClasificacion from './FormularioClasificacion'
 import FormularioOperacion, { FormularioSacar } from './FormularioOperacion'
 import FormularioPosicion from './FormularioPosicion'
+import FormularioValor from './FormularioValor'
 import { RepartirInversionModal } from './RepartirInversionModal'
 import Variacion from './Variacion'
 import { DIVISAS, resumir, SECTORES, ZONAS } from './clasificacion'
@@ -27,7 +28,9 @@ import s from './Cartera.module.css'
 
 /** Lo que enseña el panel. `de` es a lo que se vuelve con la flecha. */
 export type Vista = (
-  | { tipo: 'posicion' | 'editar' | 'datos' | 'comprar' | 'vender'; id: number }
+  // `completar`: se abre para poner la cantidad que falta.
+  | { tipo: 'editar'; id: number; completar?: boolean }
+  | { tipo: 'posicion' | 'valor' | 'datos' | 'comprar' | 'vender'; id: number }
   | { tipo: 'cuenta' | 'sacar'; id: number }
   | { tipo: 'nueva'; id?: number }
   | { tipo: 'faltan' | 'anadir' }
@@ -116,7 +119,7 @@ export default function PanelInversiones(props: Props) {
         </p>
         {lista.length === 0 && <p>Ya están todas.</p>}
         {lista.map((p) => (
-          <button key={p.id} type="button" className={s.enlaceFila} onClick={() => ir({ tipo: 'editar', id: p.id })}>
+          <button key={p.id} type="button" className={s.enlaceFila} onClick={() => ir({ tipo: 'editar', id: p.id, completar: true })}>
             <span><b>{nombreActivo(p)}</b><small>{p.cuentaNombre ?? 'Sin cuenta'} · {formatEur(p.capitalTotal)}</small></span>
             <span aria-hidden="true">›</span>
           </button>
@@ -151,7 +154,7 @@ export default function PanelInversiones(props: Props) {
             formId={formId}
             posicion={p}
             cuentas={cuentas}
-            completar={faltaCantidad(p)}
+            completar={vista.completar}
             onGuardando={setGuardando}
             onGuardada={(nueva) => {
               const quedan = posiciones.some((x) => x.id !== p.id && faltaCantidad(x))
@@ -162,6 +165,14 @@ export default function PanelInversiones(props: Props) {
         </PanelLateral>
         <RepartirInversionModal inversion={separando} onClose={() => { setSeparando(null); cerrar() }} />
       </>
+    )
+
+  if (vista.tipo === 'valor')
+    return (
+      <PanelLateral {...marco} title={nombre} footer={pieFormulario('Guardar')}>
+        <FormularioValor formId={formId} posicion={p} onGuardando={setGuardando}
+          onGuardada={(nueva) => onIr({ tipo: 'posicion', id: nueva.id }, true)} />
+      </PanelLateral>
     )
 
   if (vista.tipo === 'datos')
@@ -204,9 +215,7 @@ export default function PanelInversiones(props: Props) {
           >
             Eliminar
           </button>
-          <button type="button" className={faltaCantidad(p) ? s.boton : 'btn-ghost'} onClick={() => ir({ tipo: 'editar', id: p.id })}>
-            {faltaCantidad(p) ? 'Añadir cantidad' : 'Editar'}
-          </button>
+          <button type="button" className="btn-ghost" onClick={() => ir({ tipo: 'editar', id: p.id })}>Editar</button>
         </>
       }
     >
@@ -245,7 +254,15 @@ function DetallePosicion({ posicion: p, total, periodo, variaciones, ir }: Props
       <div className={s.acciones}>
         <button type="button" className={s.boton} onClick={() => ir({ tipo: 'comprar', id: p.id })}>{conCantidad ? 'Comprar' : 'Aportar'}</button>
         <button type="button" className={s.suave} onClick={() => ir({ tipo: 'vender', id: p.id })}>{conCantidad ? 'Vender' : 'Retirar'}</button>
+        {!p.precioAutomatico && (
+          <button type="button" className={`${s.suave} ${s.entera}`} onClick={() => ir({ tipo: 'valor', id: p.id })}>Cambiar valor actual</button>
+        )}
       </div>
+      {faltaCantidad(p) && (
+        <Dato nombre="Cantidad">
+          <button type="button" className={s.enlace} onClick={() => ir({ tipo: 'editar', id: p.id, completar: true })}>Añadir cantidad</button>
+        </Dato>
+      )}
       {conCantidad && (
         <>
           <Dato nombre="Precio" nota={p.precioFecha ? `${p.precioAutomatico ? 'Automático · cierre del' : 'A mano ·'} ${fechaCorta(p.precioFecha)}` : undefined}>{formatPrecio(p.precio)}</Dato>

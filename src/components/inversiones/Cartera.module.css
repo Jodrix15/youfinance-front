@@ -124,6 +124,7 @@ button.fila:hover, .fila[aria-pressed='true'] { background: var(--bg2); }
 .centro .variacion { display: inline-block; }
 .grande { font-size: 27px; font-weight: 700; line-height: 1.35; letter-spacing: -0.6px; color: var(--tx1); }
 .minilienzo { height: 120px; margin: 12px 0 4px; }
+.acciones .entera { grid-column: 1 / -1; }
 .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
 .dato { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
 .dato b { text-align: right; color: var(--tx1); overflow-wrap: anywhere; }

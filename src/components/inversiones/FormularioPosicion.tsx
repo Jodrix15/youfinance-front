@@ -194,7 +194,7 @@ export default function FormularioPosicion({
             ...(activo || p?.precioAutomatico ? [{ value: 'auto' as const, label: 'Precio automático' }] : []),
             { value: 'precio', label: 'Precio a mano' },
             // Quien ya tiene cantidad no la pierde sin decir que no cotiza.
-            ...(p?.cantidad == null ? [{ value: 'pendiente' as const, label: 'Aún no sé la cantidad: escribo el valor' }] : []),
+            ...(p?.cantidad == null ? [{ value: 'pendiente' as const, label: 'Escribo el valor, sin cantidad' }] : []),
             { value: 'valor', label: 'No cotiza: escribo el valor' },
           ]}
         />
